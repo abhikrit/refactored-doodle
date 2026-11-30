@@ -118,7 +118,7 @@ async function seedSecurityAsync() {
   // Vendors are named in that same sentence, and native nopCommerce does let a vendor into the
   // admin area with a restricted view: the seller portal of PAY section 11.1 is those pages.
   // The native admin payment actions stay blocked for them (BR-PAY-082).
-  for (const role of ['Vendors', 'Catalogue', 'Finance', 'Logistics', 'Warehouse', 'Support', 'Compliance', 'Agent', 'Risk', 'PlatformTeam', 'Operations', 'PrivacyOfficer', 'SecurityOfficer']) {
+  for (const role of ['Vendors', 'Catalogue', 'Finance', 'Logistics', 'Warehouse', 'Support', 'Compliance', 'Agent', 'Risk', 'PlatformTeam', 'Operations', 'PrivacyOfficer', 'SecurityOfficer', 'Procurement']) {
     try { await grantAsync('Security.AccessAdminPanel', role); } catch { /* role not seeded */ }
   }
   // "Administration.Core.Approvals.Act: Administrators and the roles named on approval steps"
@@ -324,6 +324,9 @@ async function seedCustomersAsync(clientId) {
     { email: 'privacy@example.com', firstName: 'Privacy', lastName: 'Officer', roles: ['PrivacyOfficer'], password: 'demo' },
     // the PAY chapter's risk staff: risk rules, thresholds and the review queue
     { email: 'risk@example.com', firstName: 'Risk', lastName: 'Analyst', roles: ['Risk'], password: 'demo' },
+    // the SEL chapter's procurement staff: the approved supplier panels are theirs alone
+    // (section 4: Marketplace.Core.Panels.CreateEditDelete, default role Procurement)
+    { email: 'procurement@example.com', firstName: 'Procurement', lastName: 'Officer', roles: ['Procurement'], password: 'demo' },
     // a seller signs in to the admin area, where the Vendors role scopes what they see
     {
       email: 'seller@example.com', firstName: 'Seller', lastName: 'Account', roles: ['Registered', 'Vendors'], password: 'demo', vendorName: 'Chikondi Crafts',

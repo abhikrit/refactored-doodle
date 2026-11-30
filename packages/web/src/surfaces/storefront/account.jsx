@@ -234,6 +234,8 @@ export const ACCOUNT_NAV = [
   // PAY-009 and PAY-033: the shopper's own money in the shop, and what they owe on account
   { to: '/account/wallet', label: 'Wallet' },
   { to: '/account/statement', label: 'Statement' },
+  // SEL-012: the buyer rates the seller of a completed order
+  { to: '/account/rate-a-seller', label: 'Rate a seller' },
 ];
 
 /**

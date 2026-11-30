@@ -342,6 +342,11 @@
     "sel.commissioninvoice.duedays": "number",
     "sel.commissioninvoice.gracedays": "number",
     "sel.commissioninvoice.pauseonoverdue": "boolean",
+    "sel.kpi.perioddays": "number",
+    "sel.ratings.approvalrequired": "boolean",
+    "sel.ratings.scale": "number",
+    "sel.panels.renewalleaddays": "number",
+    "sel.invitations.expirydays": "number",
     "sel.payout.verificationmethod": "object"
   },
   "removedIn500": {

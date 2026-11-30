@@ -1,6 +1,6 @@
 # Trace report
 
-Generated 2026-11-30T15:36:10.160Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
+Generated 2026-11-30T16:15:59.176Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
 
 ## 1. Reconciliation
 
@@ -11,15 +11,15 @@ its criteria tested and the rest not is partial, and is never counted as built.
 
 | State | Features | Meaning |
 |---|---|---|
-| Built and passing | 147 | Every AC of the feature has a passing test named by the AC ID |
+| Built and passing | 155 | Every AC of the feature has a passing test named by the AC ID |
 | Partly covered | 3 | Some ACs have passing tests, the rest have none yet |
 | Held, prototype default | 68 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
 | Mocked externally | 23 | External-system feature standing behind a mock adapter (P-3) |
-| Not built | 193 | Scaffolded in Session 0, built in its own session |
+| Not built | 185 | Scaffolded in Session 0, built in its own session |
 | **Total** | **434** | reconciles: yes |
 
 Acceptance criteria in the product: 2850. Criteria with a test in this repository:
-1029 (1029 passing, 0 failing).
+1060 (1060 passing, 0 failing).
 
 ## 2. Coverage by area and wave
 
@@ -31,7 +31,7 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 | 1 Foundation | SEC | Security, audit and compliance | 15 | 15 | 0 | 0 | 0 | 0 |
 | 2 Catalogue | CAT | Catalogue and listings | 43 | 0 | 0 | 9 | 0 | 34 |
 | 2 Catalogue | INV | Inventory and warehouses | 13 | 0 | 0 | 1 | 0 | 12 |
-| 2 Catalogue | SEL | Sellers and marketplace onboarding | 25 | 17 | 0 | 0 | 0 | 8 |
+| 2 Catalogue | SEL | Sellers and marketplace onboarding | 25 | 25 | 0 | 0 | 0 | 0 |
 | 2 Catalogue | SRC | Search, discovery and merchandising | 27 | 0 | 0 | 4 | 1 | 22 |
 | 3 Buy | CHK | Cart and checkout | 19 | 19 | 0 | 0 | 0 | 0 |
 | 3 Buy | ORD | Orders and B2B transactions (RFQ, contracts, requisitions, offers, group buying) | 28 | 0 | 2 | 11 | 0 | 15 |
@@ -55,7 +55,7 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 | Client | Requirements | Mapped to a feature | Demonstrated in the prototype | Project service |
 |---|---|---|---|---|
 | KTDA | 95 | 80 | 39 | 17 |
-| Malawi Post | 411 | 374 | 145 | 38 |
+| Malawi Post | 411 | 374 | 150 | 38 |
 
 "Demonstrated in the prototype" means at least one feature that delivers the requirement has a
 passing AC-named test here. It is not a compliance statement: the compliance status of each
@@ -944,6 +944,17 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-SEL-009-01-05 | PRD-SEL-009 | node (API and rules) | pass |
 | AC-SEL-010-01-01 | PRD-SEL-010 | node (API and rules) | pass |
 | AC-SEL-010-01-02 | PRD-SEL-010 | node (API and rules) | pass |
+| AC-SEL-011-01-01 | PRD-SEL-011 | node (API and rules) | pass |
+| AC-SEL-011-01-02 | PRD-SEL-011 | node (API and rules) | pass |
+| AC-SEL-011-02-01 | PRD-SEL-011 | node (API and rules) | pass |
+| AC-SEL-011-02-02 | PRD-SEL-011 | node (API and rules) | pass |
+| AC-SEL-011-02-03 | PRD-SEL-011 | node (API and rules) | pass |
+| AC-SEL-011-02-04 | PRD-SEL-011 | node (API and rules) | pass |
+| AC-SEL-012-01-01 | PRD-SEL-012 | node (API and rules) | pass |
+| AC-SEL-012-01-02 | PRD-SEL-012 | node (API and rules) | pass |
+| AC-SEL-012-01-03 | PRD-SEL-012 | node (API and rules) | pass |
+| AC-SEL-012-02-01 | PRD-SEL-012 | node (API and rules) | pass |
+| AC-SEL-012-02-02 | PRD-SEL-012 | node (API and rules) | pass |
 | AC-SEL-013-01-01 | PRD-SEL-013 | node (API and rules) | pass |
 | AC-SEL-013-01-02 | PRD-SEL-013 | node (API and rules) | pass |
 | AC-SEL-013-01-03 | PRD-SEL-013 | node (API and rules) | pass |
@@ -953,6 +964,15 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-SEL-013-02-04 | PRD-SEL-013 | node (API and rules) | pass |
 | AC-SEL-013-02-05 | PRD-SEL-013 | node (API and rules) | pass |
 | AC-SEL-013-02-06 | PRD-SEL-013 | node (API and rules) | pass |
+| AC-SEL-014-01-01 | PRD-SEL-014 | node (API and rules) | pass |
+| AC-SEL-014-01-02 | PRD-SEL-014 | node (API and rules) | pass |
+| AC-SEL-014-02-01 | PRD-SEL-014 | node (API and rules) | pass |
+| AC-SEL-014-02-02 | PRD-SEL-014 | node (API and rules) | pass |
+| AC-SEL-015-01-01 | PRD-SEL-015 | node (API and rules) | pass |
+| AC-SEL-015-01-02 | PRD-SEL-015 | node (API and rules) | pass |
+| AC-SEL-015-01-03 | PRD-SEL-015 | node (API and rules) | pass |
+| AC-SEL-015-02-01 | PRD-SEL-015 | node (API and rules) | pass |
+| AC-SEL-015-02-02 | PRD-SEL-015 | node (API and rules) | pass |
 | AC-SEL-016-01-01 | PRD-SEL-016 | node (API and rules) | pass |
 | AC-SEL-016-01-02 | PRD-SEL-016 | node (API and rules) | pass |
 | AC-SEL-016-01-03 | PRD-SEL-016 | node (API and rules) | pass |
@@ -983,6 +1003,17 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-SEL-019-01-03 | PRD-SEL-019 | node (API and rules) | pass |
 | AC-SEL-019-01-04 | PRD-SEL-019 | node (API and rules) | pass |
 | AC-SEL-019-01-05 | PRD-SEL-019 | node (API and rules) | pass |
+| AC-SEL-020-01-01 | PRD-SEL-020 | node (API and rules) | pass |
+| AC-SEL-020-01-02 | PRD-SEL-020 | node (API and rules) | pass |
+| AC-SEL-020-01-03 | PRD-SEL-020 | node (API and rules) | pass |
+| AC-SEL-020-01-04 | PRD-SEL-020 | node (API and rules) | pass |
+| AC-SEL-021-01-01 | PRD-SEL-021 | node (API and rules) | pass |
+| AC-SEL-021-01-02 | PRD-SEL-021 | node (API and rules) | pass |
+| AC-SEL-022-01-01 | PRD-SEL-022 | node (API and rules) | pass |
+| AC-SEL-022-01-02 | PRD-SEL-022 | node (API and rules) | pass |
+| AC-SEL-023-01-01 | PRD-SEL-023 | node (API and rules) | pass |
+| AC-SEL-023-02-01 | PRD-SEL-023 | node (API and rules) | pass |
+| AC-SEL-023-02-02 | PRD-SEL-023 | node (API and rules) | pass |
 | AC-SEL-024-01-01 | PRD-SEL-024 | node (API and rules) | pass |
 | AC-SEL-024-01-02 | PRD-SEL-024 | node (API and rules) | pass |
 | AC-SEL-024-01-03 | PRD-SEL-024 | node (API and rules) | pass |
@@ -1195,19 +1226,19 @@ in the user interface and here.
 | PRD-SEL-008 | Seller dashboard and onboarding checklist | SEL | P1 | 2 | built | 3 | 3 | - |
 | PRD-SEL-009 | Seller staff accounts | SEL | P1 | 2 | built | 5 | 5 | - |
 | PRD-SEL-010 | Seller categorisation | SEL | P2 | 2 | built | 2 | 2 | - |
-| PRD-SEL-011 | Seller performance monitoring | SEL | P1 | 2 | not-built | 6 | 0 | - |
-| PRD-SEL-012 | Seller ratings | SEL | P1 | 2 | not-built | 5 | 0 | - |
+| PRD-SEL-011 | Seller performance monitoring | SEL | P1 | 2 | built | 6 | 6 | - |
+| PRD-SEL-012 | Seller ratings | SEL | P1 | 2 | built | 5 | 5 | - |
 | PRD-SEL-013 | Block and watch lists | SEL | P1 | 2 | built | 9 | 9 | - |
-| PRD-SEL-014 | Approved supplier panels | SEL | P2 | 2 | not-built | 4 | 0 | - |
-| PRD-SEL-015 | Bulk participant import and invitation | SEL | P2 | 2 | not-built | 5 | 0 | - |
+| PRD-SEL-014 | Approved supplier panels | SEL | P2 | 2 | built | 4 | 4 | - |
+| PRD-SEL-015 | Bulk participant import and invitation | SEL | P2 | 2 | built | 5 | 5 | - |
 | PRD-SEL-016 | Commission and fee rules | SEL | P1 | 2 | built | 6 | 6 | - |
 | PRD-SEL-017 | Seller settlements and payouts | SEL | P1 | 2 | built | 15 | 15 | WF-ENG / PAY-DIRECT / LIC-01 |
 | PRD-SEL-018 | Seller locations and fulfilment opt-in | SEL | P1 | 2 | built | 4 | 4 | - |
 | PRD-SEL-019 | Seller vacation mode | SEL | P1 | 2 | built | 5 | 5 | - |
-| PRD-SEL-020 | Seller notifications | SEL | P1 | 2 | not-built | 4 | 0 | - |
-| PRD-SEL-021 | Seller onboarding funnel report | SEL | P1 | 2 | not-built | 2 | 0 | - |
-| PRD-SEL-022 | Seller diversity tracking | SEL | P3 | 2 | not-built | 2 | 0 | - |
-| PRD-SEL-023 | Seller training content | SEL | P1 | 2 | not-built | 3 | 0 | - |
+| PRD-SEL-020 | Seller notifications | SEL | P1 | 2 | built | 4 | 4 | - |
+| PRD-SEL-021 | Seller onboarding funnel report | SEL | P1 | 2 | built | 2 | 2 | - |
+| PRD-SEL-022 | Seller diversity tracking | SEL | P3 | 2 | built | 2 | 2 | - |
+| PRD-SEL-023 | Seller training content | SEL | P1 | 2 | built | 3 | 3 | - |
 | PRD-SEL-024 | Seller blacklisting | SEL | P1 | 2 | built | 5 | 5 | - |
 | PRD-SEL-025 | Commission invoicing to sellers | SEL | P2 | 2 | built | 6 | 6 | PH-INF / PO-REC-v8 / PAY-DIRECT / LIC-01 / E-INV / PAID-STUB / DOC-LIB |
 | PRD-CAT-001 | Category taxonomy | CAT | P1 | 2 | not-built | 8 | 0 | - |

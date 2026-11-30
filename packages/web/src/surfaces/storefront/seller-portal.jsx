@@ -466,6 +466,7 @@ export function VendorPage() {
   const { id } = useParams();
   const [vendor, setVendor] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [rating, setRating] = useState(null);
   const [products, setProducts] = useState([]);
 
   useEffect(() => {
@@ -473,6 +474,7 @@ export function VendorPage() {
       .then((all) => setVendor(all.find((v) => String(v.id) === String(id)) ?? null))
       .catch(() => setVendor(null));
     api.get(`/sellers/${id}/vacation-notice?surface=vendor`).then(setNotice).catch(() => {});
+    api.get(`/sellers/${id}/rating-summary`).then(setRating).catch(() => {});
     api.get('/catalogue/products')
       .then((all) => setProducts(all.filter((p) => String(p.vendorId) === String(id))))
       .catch(() => setProducts([]));
@@ -492,6 +494,27 @@ export function VendorPage() {
       {/* widget zone vendordetails_top */}
       {notice?.show && (
         <Alert tone="info" title="This seller is away">{notice.notice.text}</Alert>
+      )}
+
+      {/* SEL-012: the seller's own rating, beside the native vendor reviews link */}
+      {rating?.ok === true && (
+        <div className="flex flex-wrap items-center gap-3 text-[13px]">
+          {rating.count > 0
+            ? (
+              <>
+                <Badge tone="green">
+                  {`${rating.average} out of ${rating.scale ?? 5}`}
+                </Badge>
+                <span className="text-nop-muted">
+                  {`${rating.count} ${rating.count === 1 ? 'buyer has' : 'buyers have'} rated this seller`}
+                </span>
+              </>
+            )
+            : <span className="text-nop-muted">No buyer has rated this seller yet.</span>}
+          <Link to={rating.nativeVendorReviews.link} className="underline">
+            {`Reviews of this seller's products (${rating.nativeVendorReviews.productReviews})`}
+          </Link>
+        </div>
       )}
 
       {vendor.description && <p className="text-[13px] text-gray-700">{vendor.description}</p>}

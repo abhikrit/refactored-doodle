@@ -42,6 +42,8 @@ export function SellerPortalNav({ here }) {
     { to: '/account/seller/vacation', label: 'Time away' },
     { to: '/account/seller/statements', label: 'Your money' },
     { to: '/account/seller/commission-invoices', label: 'Commission invoices' },
+    { to: '/account/seller/performance', label: 'How you are doing' },
+    { to: '/account/seller/help', label: 'Help for sellers' },
     { to: '/account/seller/terms', label: 'Seller terms' },
   ];
   return (

@@ -74,13 +74,48 @@ export async function sendSelEventAsync({
 }) {
   let recipients = null;
   if (to) {
-    const customer = await repository('Customer').getOneAsync((c) => c.email === to);
+    // SEL knows a seller, a customer or an address; TRK wants a person with a language, so the
+    // seller's owner is resolved here rather than leaving TRK to guess
+    let customer = null;
+    let email = typeof to === 'string' ? to : (to.email ?? null);
+    let resolvedBy = 'the address SEL was given';
+    if (typeof to !== 'string') {
+      if (to.customerId) {
+        customer = await repository('Customer').getByIdAsync(Number(to.customerId));
+        resolvedBy = 'the customer SEL named';
+      } else if (to.vendorId) {
+        const owners = await repository('Customer')
+          .getAllAsync((c) => Number(c.vendorId) === Number(to.vendorId));
+        customer = owners[0] ?? null;
+        if (!customer) {
+          const vendor = await repository('Vendor').getByIdAsync(Number(to.vendorId));
+          email = email ?? vendor?.email ?? null;
+          resolvedBy = 'the seller record, which has no user of its own yet';
+        } else {
+          resolvedBy = 'the owner of the seller account';
+        }
+      } else if (email) {
+        customer = await repository('Customer').getOneAsync((c) => c.email === email);
+      }
+    } else {
+      customer = await repository('Customer').getOneAsync((c) => c.email === email);
+    }
+    if (!customer && !email) {
+      await repository('Log').insertAsync({
+        level: 'Warning',
+        shortMessage: `A seller notification had nobody to go to: ${code}`,
+        fullMessage: JSON.stringify(to),
+        feature: 'PRD-SEL-020',
+        createdOnUtc: new Date().toISOString(),
+      });
+      return { ok: false, noRecipient: true, logged: true, code };
+    }
     recipients = [{
       customer: customer ?? null,
-      email: to,
+      email: customer?.email ?? email,
       phone: customer?.phone ?? null,
       languageId: customer?.languageId ?? null,
-      resolvedBy: 'the address SEL was given',
+      resolvedBy,
     }];
   }
   const result = await sendNotificationAsync({
@@ -97,4 +132,85 @@ export async function sendSelEventAsync({
     return { ok: false, refusedByTrk: true, logged: true, code };
   }
   return { ok: true, ...result };
+}
+
+/* ============================================== PRD-SEL-020 the seller notices ====== */
+
+// AC-SEL-020-01-03: CRM publishes Complaint.Created; the SEL consumer only enqueues the notice,
+// and the job below sends it. The complaint reference and the response due date come from the
+// event, because CRM-004 owns both.
+const complaintQueue = [];
+
+export const enqueueComplaintNoticeAsync = async (payload = {}) => {
+  complaintQueue.push({
+    vendorId: payload.vendorId ?? payload.sellerId ?? null,
+    ticketReference: payload.ticketReference ?? payload.ticket ?? null,
+    category: payload.category ?? null,
+    responseDueOnUtc: payload.responseDueOnUtc ?? payload.dueOnUtc ?? null,
+    storeId: payload.storeId ?? 1,
+    queuedOnUtc: new Date().toISOString(),
+  });
+  return { ok: true, queued: complaintQueue.length };
+};
+
+export const complaintQueueState = () => complaintQueue.map((job) => ({ ...job }));
+
+/** The job that drains the queue: one SEL event code per complaint, through TRK-005. */
+export async function runComplaintNoticeTaskAsync({ storeId = 1, gateways = null } = {}) {
+  const sent = [];
+  while (complaintQueue.length > 0) {
+    const job = complaintQueue.shift();
+    if (!job.vendorId) continue;
+    // eslint-disable-next-line no-await-in-loop
+    const told = await sendSelEventAsync({
+      code: 'Sel.Core.ComplaintRegistered',
+      to: { vendorId: job.vendorId },
+      tokens: {
+        reference: job.ticketReference ?? '',
+        category: job.category ?? '',
+        dueOn: job.responseDueOnUtc ?? '',
+      },
+      storeId: job.storeId ?? storeId,
+      gateways,
+    });
+    sent.push({
+      vendorId: job.vendorId,
+      ticketReference: job.ticketReference,
+      responseDueOnUtc: job.responseDueOnUtc,
+      sent: told?.ok === true,
+      channels: told?.channels ?? null,
+      fallbackUsed: told?.fallbackUsed ?? false,
+    });
+  }
+  return {
+    ok: true,
+    sent,
+    owner: 'PRD-CRM-004 owns the complaint itself and is not built in this wave',
+    contract: 'IC-TRK-04 SendEvent',
+  };
+}
+
+/**
+ * AC-SEL-020-01-01: the order events a seller is told about use the native vendor templates,
+ * which TRK-005 owns as the IWorkflowMessageService override; SEL adds no template of its own.
+ */
+export async function orderNoticeStateAsync({ storeId = 1 } = {}) {
+  const templates = await repository('MessageTemplate').getAllAsync(() => true);
+  const rows = NATIVE_VENDOR_TEMPLATES.map((name) => {
+    const template = templates.find((t) => t.name === name || t.systemName === name) ?? null;
+    return {
+      name,
+      installed: template !== null,
+      active: template?.isActive ?? null,
+      sentThrough: 'PRD-TRK-005 (the IWorkflowMessageService override)',
+    };
+  });
+  return {
+    ok: true,
+    templates: rows,
+    furtherChannels: 'where TRK-005 maps the event to SMS or an app message, the seller gets that too',
+    language: 'the seller s own language, which TRK resolves',
+    rule: 'BR-SEL-022',
+    storeId: Number(storeId),
+  };
 }

@@ -155,6 +155,7 @@ export function AccountSellerApplication() {
   const [state, setState] = useState(null);
   const [documents, setDocuments] = useState(null);
   const [checklist, setChecklist] = useState(null);
+  const [onboarding, setOnboarding] = useState(null);
   const [form, setForm] = useState({
     typeId: '', fileName: '', issuedOn: '', expiresOn: '',
   });
@@ -164,6 +165,7 @@ export function AccountSellerApplication() {
     api.get('/sellers/my-application').then(setState).catch(() => setState({ ok: false }));
     api.get('/sellers/my-documents').then(setDocuments).catch(() => setDocuments(null));
     api.get('/sellers/my-checklist').then(setChecklist).catch(() => setChecklist(null));
+    api.get('/sellers/onboarding-content').then(setOnboarding).catch(() => setOnboarding(null));
   }, []);
   useEffect(load, [load]);
 
@@ -253,6 +255,18 @@ export function AccountSellerApplication() {
                 ))}
               </ul>
             )}
+          {(onboarding?.links ?? []).length > 0 && (
+            <div className="mt-4 border-t border-gray-100 pt-3">
+              <h3 className="text-[13px] font-semibold mb-1.5">Worth reading while you wait</h3>
+              <ul className="text-[13px] space-y-1">
+                {onboarding.links.map((link) => (
+                  <li key={link.systemName}>
+                    <Link to={link.to} className="underline brand-text">{link.title}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </Panel>
       )}
 

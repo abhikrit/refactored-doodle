@@ -35,7 +35,10 @@ import {
   documentTypesAsync, requirementsAsync, uploadAsync, attachExistingAsync, reviewAsync,
   runExpiryTaskAsync, reviewQueueAsync, requestPauseAsync, UPLOAD_CONTEXT, PAUSE_REASON,
 } from './services/documents.js';
-import { registerSelEventCodes, selEventCodesRegistered } from './services/notifications.js';
+import {
+  registerSelEventCodes, selEventCodesRegistered, enqueueComplaintNoticeAsync,
+  runComplaintNoticeTaskAsync, complaintQueueState, orderNoticeStateAsync,
+} from './services/notifications.js';
 import {
   saveTierAsync, tiersAsync, saveSellerTypeAsync, sellerTypesAsync, assignTypeAndTierAsync,
   submitToQueueAsync, takeForReviewAsync, approvalBlockersAsync, approveApplicationAsync,
@@ -92,6 +95,24 @@ import {
   runInvoicingTaskAsync, recordFiscalAcceptanceAsync, runOverdueTaskAsync, recordAllocationAsync,
   commissionInvoiceViewAsync, invoicingSettingsAsync, INVOICE_HOLD,
 } from './services/commission-invoices.js';
+import {
+  runKpiTaskAsync, saveThresholdAsync, thresholdsAsync, performanceViewAsync, interventionsAsync,
+  funnelReportAsync, recordSignUpStartAsync, diversityReportAsync, KPI, ACTION,
+} from './services/performance.js';
+import {
+  canRateAsync, rateSellerAsync, moderateRatingAsync, reportRatingAsync, decideReportAsync,
+  sellerRatingSummaryAsync, ratingModerationViewAsync, ratingSettingsAsync,
+} from './services/ratings.js';
+import {
+  addToPanelAsync, removeFromPanelAsync, panelMembersForCategoryAsync, registerPanelProvider,
+  runPanelTaskAsync, panelViewAsync, runImportAsync, importViewAsync, openInvitationAsync,
+  acceptInvitationAsync as acceptParticipantInvitationAsync, runInvitationExpiryTaskAsync,
+  resendInvitationAsync, IMPORT_TEMPLATE,
+} from './services/panels.js';
+import {
+  saveTrainingTopicAsync, trainingTopicsAsync, sellerHelpPageAsync, onboardingLinksAsync,
+  TRAINING_AUDIENCE,
+} from './services/training.js';
 
 export default definePlugin({
   area: 'SEL',
@@ -236,6 +257,18 @@ export default definePlugin({
     // IC-SEL-02: PAY-010 asks SEL-016 for the commission and fee rules in force when the order
     // was placed; SEL records nothing on the split itself.
     registerCommissionRuleProvider();
+    // BR-SEL-019: who may be invited to quote in a category, which ORD-012 / ORD-013 ask
+    registerPanelProvider();
+
+    // AC-SEL-020-01-03: a complaint against a seller - the consumer only enqueues the notice
+    ctx.events.subscribe('Complaint.Created', {
+      area: 'SEL',
+      feature: 'PRD-SEL-020',
+      name: 'enqueue the seller notification of a complaint',
+      fn: async (payload) => {
+        try { await enqueueComplaintNoticeAsync(payload); } catch { /* a consumer never breaks the action */ }
+      },
+    });
 
     // section 12.3: the paid and refunded order events only enqueue work (SEL-025, SEL-017)
     ctx.events.subscribe('ListingPublishedEvent', {
@@ -1208,6 +1241,180 @@ export default definePlugin({
       return commissionInvoiceViewAsync({ vendorId: customer.vendorId, storeId: req.storeId });
     }));
 
+    /* -- PRD-SEL-011 the performance monitoring ------------------------------------------ */
+    r.get('/admin/performance', gate('Marketplace.Core.Reports.View'), send((req) => performanceViewAsync({
+      storeId: req.storeId,
+      from: req.query.from ?? null,
+      to: req.query.to ?? null,
+      sellerTypeId: req.query.sellerTypeId ?? null,
+      tierId: req.query.tierId ?? null,
+    })));
+    r.post('/admin/performance/thresholds', gate('Marketplace.Core.Rules.CreateEditDelete'), send((req) => saveThresholdAsync({
+      id: req.body?.id ?? null,
+      kpi: req.body?.kpi,
+      comparator: req.body?.comparator ?? 'above',
+      value: req.body?.value,
+      periodDays: req.body?.periodDays ?? null,
+      action: req.body?.action ?? ACTION.Warn,
+      sellerTypeId: req.body?.sellerTypeId ?? null,
+      tierId: req.body?.tierId ?? null,
+      actor: req.actorEmail ?? 'administrator',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/performance/run-task', gate('Marketplace.Core.Reports.View'), send(async (req) => runKpiTaskAsync({
+      at: req.body?.at ?? null,
+      periodDays: req.body?.periodDays ?? null,
+      storeId: req.storeId,
+      gateways: await messageGatewaysAsync(),
+    })));
+    r.get('/admin/interventions', gate('Marketplace.Core.Reports.View'), send((req) => interventionsAsync({
+      vendorId: req.query.vendorId ?? null,
+    })));
+    r.get('/my-performance', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      return performanceViewAsync({ vendorId: customer.vendorId, storeId: req.storeId });
+    }));
+
+    /* -- PRD-SEL-021 and PRD-SEL-022 the reports ----------------------------------------- */
+    r.get('/admin/reports/onboarding-funnel', gate('Marketplace.Core.Reports.View'), send((req) => funnelReportAsync({
+      from: req.query.from ?? null,
+      to: req.query.to ?? null,
+      sellerTypeId: req.query.sellerTypeId ?? null,
+      tierId: req.query.tierId ?? null,
+      storeId: req.storeId,
+    })));
+    r.get('/admin/reports/diversity', gate('Marketplace.Core.Reports.View'), send(async (req) => diversityReportAsync({
+      storeId: req.storeId,
+      from: req.query.from ?? null,
+      to: req.query.to ?? null,
+      maySeeSellers: await authorizeAsync('Marketplace.Core.Applications.View', await me(req)) === true,
+    })));
+
+    /* -- PRD-SEL-012 the seller ratings -------------------------------------------------- */
+    r.get('/ratings/can-rate/:orderId', send(async (req) => canRateAsync({
+      orderId: req.params.orderId,
+      vendorId: req.query.vendorId ?? null,
+      customer: await me(req),
+      storeId: req.storeId,
+    })));
+    r.post('/ratings', send(async (req) => rateSellerAsync({
+      orderId: req.body?.orderId,
+      vendorId: req.body?.vendorId ?? null,
+      score: req.body?.score,
+      comment: req.body?.comment ?? null,
+      customer: await me(req),
+      storeId: req.storeId,
+    })));
+    r.get('/:vendorId/rating-summary', send((req) => sellerRatingSummaryAsync({
+      vendorId: req.params.vendorId, storeId: req.storeId,
+    })));
+    r.get('/admin/ratings', gate('Marketplace.Core.Ratings.Moderate'), send((req) => ratingModerationViewAsync({
+      storeId: req.storeId,
+    })));
+    r.post('/admin/ratings/:id/moderate', gate('Marketplace.Core.Ratings.Moderate'), send((req) => moderateRatingAsync({
+      ratingId: req.params.id,
+      decision: req.body?.decision,
+      reason: req.body?.reason ?? null,
+      moderator: req.actorEmail ?? 'moderator',
+      storeId: req.storeId,
+    })));
+    r.post('/ratings/:id/report', send(async (req) => reportRatingAsync({
+      ratingId: req.params.id,
+      reportedBy: (await me(req))?.email ?? 'a visitor',
+      reason: req.body?.reason,
+      storeId: req.storeId,
+    })));
+    r.post('/admin/rating-reports/:id/decide', gate('Marketplace.Core.Ratings.Moderate'), send((req) => decideReportAsync({
+      reportId: req.params.id,
+      decision: req.body?.decision,
+      note: req.body?.note ?? null,
+      moderator: req.actorEmail ?? 'moderator',
+      storeId: req.storeId,
+    })));
+
+    /* -- PRD-SEL-014 the approved supplier panels ---------------------------------------- */
+    r.get('/admin/panels', gate('Marketplace.Core.Panels.CreateEditDelete'), send((req) => panelViewAsync({
+      storeId: req.storeId,
+    })));
+    r.post('/admin/panels', gate('Marketplace.Core.Panels.CreateEditDelete'), send((req) => addToPanelAsync({
+      vendorId: req.body?.vendorId,
+      categoryId: req.body?.categoryId,
+      validFrom: req.body?.validFrom ?? null,
+      validTo: req.body?.validTo,
+      actor: req.actorEmail ?? 'procurement',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/panels/:id/remove', gate('Marketplace.Core.Panels.CreateEditDelete'), send((req) => removeFromPanelAsync({
+      membershipId: req.params.id,
+      reason: req.body?.reason ?? null,
+      actor: req.actorEmail ?? 'procurement',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/panels/category/:categoryId', gate('Marketplace.Core.Panels.CreateEditDelete'), send((req) => panelMembersForCategoryAsync({
+      categoryId: req.params.categoryId, storeId: req.storeId,
+    })));
+    r.post('/admin/panels/run-task', gate('Marketplace.Core.Panels.CreateEditDelete'), send(async (req) => runPanelTaskAsync({
+      at: req.body?.at ?? null, storeId: req.storeId, gateways: await messageGatewaysAsync(),
+    })));
+
+    /* -- PRD-SEL-015 the bulk import and its invitations --------------------------------- */
+    r.get('/admin/imports', gate('Marketplace.Core.Import.CreateEditDelete'), send((req) => importViewAsync({
+      storeId: req.storeId,
+    })));
+    r.get('/admin/imports/template', gate('Marketplace.Core.Import.CreateEditDelete'), send(() => ({
+      ok: true, template: IMPORT_TEMPLATE,
+    })));
+    r.post('/admin/imports', gate('Marketplace.Core.Import.CreateEditDelete'), send(async (req) => runImportAsync({
+      fileName: req.body?.fileName ?? null,
+      rows: req.body?.rows ?? [],
+      actor: req.actorEmail ?? 'client staff',
+      storeId: req.storeId,
+      gateways: await messageGatewaysAsync(),
+    })));
+    r.post('/admin/imports/run-expiry-task', gate('Marketplace.Core.Import.CreateEditDelete'), send((req) => runInvitationExpiryTaskAsync({
+      at: req.body?.at ?? null, storeId: req.storeId,
+    })));
+    r.post('/admin/invitations/:id/resend', gate('Marketplace.Core.Import.CreateEditDelete'), send(async (req) => resendInvitationAsync({
+      invitationId: req.params.id, storeId: req.storeId, gateways: await messageGatewaysAsync(),
+    })));
+    r.get('/invitations/:token', send((req) => openInvitationAsync({ token: req.params.token })));
+    r.post('/invitations/:token/accept', send((req) => acceptParticipantInvitationAsync({
+      token: req.params.token, password: req.body?.password ?? null, storeId: req.storeId,
+    })));
+
+    /* -- PRD-SEL-023 the seller help and onboarding content ------------------------------ */
+    r.get('/help', send(async (req) => sellerHelpPageAsync({
+      customer: await me(req), storeId: req.storeId,
+    })));
+    r.get('/onboarding-content', send(async (req) => onboardingLinksAsync({
+      customer: await me(req), storeId: req.storeId,
+    })));
+    r.get('/admin/training-topics', gate('Marketplace.Core.Rules.CreateEditDelete'), send((req) => trainingTopicsAsync({
+      storeId: req.storeId,
+    })));
+    r.post('/admin/training-topics', gate('Marketplace.Core.Rules.CreateEditDelete'), send((req) => saveTrainingTopicAsync({
+      id: req.body?.id ?? null,
+      systemName: req.body?.systemName,
+      title: req.body?.title,
+      body: req.body?.body ?? null,
+      audience: req.body?.audience ?? TRAINING_AUDIENCE.sellers,
+      templates: req.body?.templates ?? [],
+      published: req.body?.published !== false,
+      actor: req.actorEmail ?? 'administrator',
+      storeId: req.storeId,
+    })));
+
+    /* -- PRD-SEL-020 the seller notifications -------------------------------------------- */
+    r.get('/notifications/event-codes', send(() => selEventCodesRegistered()));
+    r.get('/notifications/order-templates', send((req) => orderNoticeStateAsync({ storeId: req.storeId })));
+    r.post('/notifications/complaint-queue/run', gate('Marketplace.Core.Applications.View'), send(async (req) => runComplaintNoticeTaskAsync({
+      storeId: req.storeId, gateways: await messageGatewaysAsync(),
+    })));
+    r.get('/notifications/complaint-queue', gate('Marketplace.Core.Applications.View'), send(() => ({
+      ok: true, queued: complaintQueueState(),
+    })));
+
     /* -- the seller list and dashboard read model ---------------------------------------- */
     r.get('/', send(() => sellersAsync()));
     r.get('/event-codes', send(() => selEventCodesRegistered()));
@@ -1222,14 +1429,16 @@ export default definePlugin({
       partial: true,
       owns: [
         'PRD-SEL-001', 'PRD-SEL-002', 'PRD-SEL-003', 'PRD-SEL-004', 'PRD-SEL-005', 'PRD-SEL-006',
-        'PRD-SEL-007', 'PRD-SEL-008', 'PRD-SEL-009', 'PRD-SEL-010', 'PRD-SEL-013', 'PRD-SEL-016',
-        'PRD-SEL-017', 'PRD-SEL-018', 'PRD-SEL-019', 'PRD-SEL-024', 'PRD-SEL-025',
+        'PRD-SEL-007', 'PRD-SEL-008', 'PRD-SEL-009', 'PRD-SEL-010', 'PRD-SEL-011', 'PRD-SEL-012',
+        'PRD-SEL-013', 'PRD-SEL-014', 'PRD-SEL-015', 'PRD-SEL-016', 'PRD-SEL-017', 'PRD-SEL-018',
+        'PRD-SEL-019', 'PRD-SEL-020', 'PRD-SEL-021', 'PRD-SEL-022', 'PRD-SEL-023', 'PRD-SEL-024',
+        'PRD-SEL-025',
       ],
       heldWithPrototypeDefault: [
         'PRD-SEL-001', 'PRD-SEL-002', 'PRD-SEL-003', 'PRD-SEL-005', 'PRD-SEL-006', 'PRD-SEL-007',
         'PRD-SEL-017', 'PRD-SEL-025',
       ],
-      note: `Batches A to D: the block, watch and allow lists (Platform core, ${eventCodes.registered} SEL event codes registered with TRK-005), the seller application and profile, the seller terms through IAM-016 (decision ONE-RECORD), the KYC documents with their review and expiry task, the verification workflow with its tiers, upgrades and appeals through ADM-006 (${WORKFLOW_HOLD.decision}), the identity and registry checks through IAM-020 (IC-IAM-02) and the payout accounts with their maker-checker change approval (${PAYOUT_HOLD.decision}). The marketplace rules with their versions (checked by the CAT-002 publish host as an IC-CAT-04 provider), the onboarding checklist and dashboard widget, the seller's own staff under a profile (BR-SEL-010), the seller type and what it drives, the locations and the fulfilment opt-in (BR-SEL-024), vacation mode (BR-SEL-018) and blacklisting with its linked identifiers and appeals (BR-SEL-017). The commission and fee rules answered to PAY-010 through IC-SEL-02 (BR-SEL-011), the settlements with their charges, payouts and statements (${SETTLEMENT_HOLD.decision}) and the commission invoices of the direct-payment model (${INVOICE_HOLD.decision}). The ratings, panels, imports, performance and reports are later batches. ${SELLER_DECISION.note}`,
+      note: `PRD-SEL in full (batches A to E): the block, watch and allow lists (Platform core, ${eventCodes.registered} SEL event codes registered with TRK-005), the seller application and profile, the seller terms through IAM-016 (decision ONE-RECORD), the KYC documents with their review and expiry task, the verification workflow with its tiers, upgrades and appeals through ADM-006 (${WORKFLOW_HOLD.decision}), the identity and registry checks through IAM-020 (IC-IAM-02) and the payout accounts with their maker-checker change approval (${PAYOUT_HOLD.decision}). The marketplace rules with their versions (checked by the CAT-002 publish host as an IC-CAT-04 provider), the onboarding checklist and dashboard widget, the seller's own staff under a profile (BR-SEL-010), the seller type and what it drives, the locations and the fulfilment opt-in (BR-SEL-024), vacation mode (BR-SEL-018) and blacklisting with its linked identifiers and appeals (BR-SEL-017). The commission and fee rules answered to PAY-010 through IC-SEL-02 (BR-SEL-011), the settlements with their charges, payouts and statements (${SETTLEMENT_HOLD.decision}) and the commission invoices of the direct-payment model (${INVOICE_HOLD.decision}). The performance monitoring with its thresholds and interventions (BR-SEL-014), the seller ratings with their moderation (BR-SEL-015), the approved supplier panels (BR-SEL-019), the bulk participant import and its invitations (BR-SEL-020), the seller notifications through TRK-005 (BR-SEL-022), the onboarding funnel and diversity reports (BR-SEL-023) and the seller training content. ${SELLER_DECISION.note}`,
     });
     return { eventCodes: eventCodes.registered, uploadContext: UPLOAD_CONTEXT, termsPolicy: TERMS_POLICY };
   },
