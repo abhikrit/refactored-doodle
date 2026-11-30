@@ -26,7 +26,8 @@ function useCurrency() {
 /* --------------------------------------------------------------- product box -- */
 
 export function ProductBox({
-  product, onAdd, view = 'grid', promise = null, onCompare = null,
+  product, onAdd, view = 'grid', promise = null, onCompare = null, onQuickView = null,
+  onWishlist = null,
 }) {
   const currency = useCurrency();
   const price = product.callForPrice ? 'Call for price' : money(product.finalPrice, product.currency ?? currency);
@@ -84,15 +85,23 @@ export function ProductBox({
         {promise?.pickup && (
           <p className="text-[12px] text-emerald-700 mt-0.5">{promise.pickup.message}</p>
         )}
-        {onCompare && (
-          <button
-            type="button"
-            onClick={() => onCompare(product)}
-            className="mt-1.5 self-start text-[11.5px] underline text-nop-muted hover:brand-text"
-          >
-            Add to compare list
-          </button>
-        )}
+        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px]">
+          {onQuickView && (
+            <button type="button" onClick={() => onQuickView(product)} className="underline text-nop-muted hover:brand-text">
+              Quick view
+            </button>
+          )}
+          {onWishlist && (
+            <button type="button" onClick={() => onWishlist(product)} className="underline text-nop-muted hover:brand-text">
+              Add to wishlist
+            </button>
+          )}
+          {onCompare && (
+            <button type="button" onClick={() => onCompare(product)} className="underline text-nop-muted hover:brand-text">
+              Add to compare list
+            </button>
+          )}
+        </div>
         <div className="mt-3 flex items-end justify-between gap-2">
           <div>
             <div className="text-[16px] text-store-text">{price}</div>
@@ -247,6 +256,9 @@ export function ProductList({ mode = 'search' }) {
   const [districts, setDistricts] = useState(null);
   const [outlets, setOutlets] = useState([]);
   const [promises, setPromises] = useState({});
+  // PRD-SRC-027 the quick view, PRD-SRC-010 the wish list, PRD-SRC-011 the saved search
+  const [quickView, setQuickView] = useState(null);
+  const currency = useCurrency();
 
   const query = useMemo(() => ({
     q: params.get('q') ?? '',
@@ -314,6 +326,37 @@ export function ProductList({ mode = 'search' }) {
     const res = await api.post('/checkout-area/cart/items', { productId: p.id, quantity: 1 });
     await refreshCart();
     setNotice(res.ok ? `${p.name} was added to your shopping cart.` : res.warnings.join(' '));
+  };
+
+  const openQuickView = async (p) => {
+    const res = await api.get(`/search/products/${p.id}/quick-view`).catch(() => null);
+    setQuickView(res?.ok === true ? res : null);
+  };
+
+  const wishlist = async (p) => {
+    const res = await api.post('/search/wishlist', { productId: p.id })
+      .catch((err) => ({ ok: false, message: err.message }));
+    setNotice(res.ok === true
+      ? `${p.name} was saved to your wishlist.`
+      : (res.enabled === false ? 'The wishlist is switched off in this shop.' : (res.message ?? 'It was not saved.')));
+  };
+
+  const saveThisSearch = async () => {
+    const res = await api.post('/search/saved-searches', {
+      name: query.q ? `Search: ${query.q}` : 'Saved search',
+      query: {
+        q: query.q,
+        categoryId: query.categoryId,
+        vendorId: query.vendorId,
+        manufacturerId: query.manufacturerId,
+        minPrice: query.minPrice,
+        maxPrice: query.maxPrice,
+        inStockOnly: query.inStockOnly,
+      },
+    }).catch((err) => ({ ok: false, message: err.message }));
+    setNotice(res.ok === true
+      ? 'This search was saved. We will tell you when new products match it.'
+      : (res.message ?? 'The search was not saved.'));
   };
 
   const compare = async (p) => {
@@ -669,6 +712,37 @@ export function ProductList({ mode = 'search' }) {
           <Alert tone="warning">{data.message}</Alert>
         ) : null}
 
+        {mode === 'search' && query.q !== '' && (
+          <p className="mb-3">
+            <button type="button" onClick={saveThisSearch} className="text-[12.5px] underline text-nop-muted hover:brand-text">
+              Save this search and tell me about new matches
+            </button>
+          </p>
+        )}
+
+        {quickView && (
+          <div className="mb-4 border border-nop-border bg-white p-4">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-[16px] font-medium">{quickView.product.name}</h2>
+              <button type="button" onClick={() => setQuickView(null)} className="text-[12px] underline text-nop-muted">
+                Close
+              </button>
+            </div>
+            <p className="text-[13px] text-gray-700 mt-1">{quickView.product.shortDescription}</p>
+            <p className="text-[13px] mt-2">
+              {quickView.product.callForPrice ? 'Call for price' : money(quickView.product.price, currency)}
+              {quickView.product.stockAvailability ? ` - ${quickView.product.stockAvailability}` : ''}
+            </p>
+            <div className="mt-3 flex gap-2">
+              <Button variant="brand" size="sm" onClick={() => add({ id: quickView.product.id, name: quickView.product.name })}>
+                Add to cart
+              </Button>
+              <Button as="link" size="sm" to={`/product/${quickView.product.id}`}>Full details</Button>
+            </div>
+            <p className="text-[11.5px] text-nop-muted mt-2">{quickView.label}</p>
+          </div>
+        )}
+
         {!data ? <Spinner /> : data.searched === false ? null : data.items.length === 0 ? (
           <Alert tone="info">No products were found that match the selection.</Alert>
         ) : (
@@ -683,6 +757,8 @@ export function ProductList({ mode = 'search' }) {
                   view={view}
                   promise={promises[String(p.id)] ?? null}
                   onCompare={compare}
+                  onQuickView={openQuickView}
+                  onWishlist={wishlist}
                 />
               ))}
             </div>
@@ -733,6 +809,10 @@ export function ProductDetails() {
   const [report, setReport] = useState({ open: false, reasonCode: 'Counterfeit', text: '' });
   const [tags, setTags] = useState([]);
   // PRD-SRC-008 and PRD-SRC-009: what else to show, and the view this page records
+  const [neighbours, setNeighbours] = useState(null);
+  const [estimate, setEstimate] = useState(null);
+  const [estimateForm, setEstimateForm] = useState({ countryId: '', postcode: '' });
+  const [friend, setFriend] = useState({ to: '', message: '', open: false });
   const [related, setRelated] = useState([]);
   const [alsoBought, setAlsoBought] = useState([]);
   const [recommended, setRecommended] = useState(null);
@@ -771,6 +851,8 @@ export function ProductDetails() {
     api.get(`/search/blocks/also-purchased?productId=${id}`).then((d) => setAlsoBought(d.items ?? [])).catch(() => setAlsoBought([]));
     api.get(`/search/recommendations?surface=product-page&productId=${id}`).then(setRecommended).catch(() => setRecommended(null));
     api.get(`/search/products/${id}/ribbons`).then((d) => setRibbons(d.ribbons ?? [])).catch(() => setRibbons([]));
+    api.get(`/search/products/${id}/neighbours`).then(setNeighbours).catch(() => setNeighbours(null));
+    api.get(`/search/products/${id}/estimate`).then(setEstimate).catch(() => setEstimate(null));
     // the recently viewed list the native storefront keeps in a cookie
     try {
       const seen = JSON.parse(localStorage.getItem('nop-recently-viewed') ?? '[]')
@@ -854,6 +936,46 @@ export function ProductDetails() {
     api.post('/search/behaviour-events', { kind: 'add-to-cart', productId: Number(id) }).catch(() => {});
     if (res.ok) navigate('/cart');
     else setNotice(res.warnings.join(' '));
+  };
+
+  const buyNow = async () => {
+    const res = await api.post(`/search/products/${id}/buy-now`, { quantity })
+      .catch((err) => ({ ok: false, message: err.message }));
+    await refreshCart();
+    if (res.ok === true) navigate(res.next ?? '/checkout');
+    else setNotice((res.warnings ?? [res.message]).join(' '));
+  };
+
+  const watch = async () => {
+    const res = await api.post('/search/watches', { productId: Number(id) })
+      .catch((err) => ({ ok: false, message: err.message }));
+    setNotice(res.ok === true
+      ? (res.already === true
+        ? 'You are already watching this product.'
+        : 'We will tell you when the price drops.')
+      : (res.message ?? 'The watch was not saved.'));
+  };
+
+  const notifyWhenBack = async () => {
+    const res = await api.post('/search/back-in-stock', { productId: Number(id) })
+      .catch((err) => ({ ok: false, message: err.message }));
+    setNotice(res.ok === true
+      ? 'We will tell you when it is back in stock.'
+      : (res.message ?? 'That is not available for this product.'));
+  };
+
+  const sendToFriend = async () => {
+    const res = await api.post('/search/email-a-friend', {
+      productId: Number(id), to: friend.to, message: friend.message,
+    }).catch((err) => ({ ok: false, message: err.message }));
+    setNotice(res.ok === true ? 'The product has been sent.' : (res.message ?? 'It was not sent.'));
+    if (res.ok === true) setFriend({ to: '', message: '', open: false });
+  };
+
+  const runEstimate = async () => {
+    const res = await api.get(`/search/products/${id}/estimate?countryId=${encodeURIComponent(estimateForm.countryId)}&postcode=${encodeURIComponent(estimateForm.postcode)}`)
+      .catch(() => null);
+    setEstimate(res);
   };
 
   /** The blocks under the page add one of their own products to the cart. */
@@ -1037,6 +1159,20 @@ export function ProductDetails() {
                   : (product.inStock ? `In stock (${product.stockQuantity} ${product.unit})` : 'Out of stock')}
               </span>
             </div>
+            {neighbours?.ok === true && (neighbours.previous || neighbours.next) && (
+              <div className="flex gap-3 text-[12.5px]">
+                {neighbours.previous && (
+                  <Link to={neighbours.previous.url} className="underline hover:brand-text">
+                    {`< ${neighbours.previous.name}`}
+                  </Link>
+                )}
+                {neighbours.next && (
+                  <Link to={neighbours.next.url} className="underline hover:brand-text ml-auto">
+                    {`${neighbours.next.name} >`}
+                  </Link>
+                )}
+              </div>
+            )}
             {product.vendor && (
               <div className="flex gap-2">
                 <span className="text-nop-muted w-28">Sold by</span>
@@ -1207,11 +1343,88 @@ export function ProductDetails() {
                     />
                   </label>
                   <Button variant="brand" size="lg" onClick={add}>Add to cart</Button>
-                  <Button size="lg" disabled title="The wish list is not switched on in this shop">Add to wishlist</Button>
+                  <Button size="lg" onClick={buyNow}>Buy now</Button>
+                  <Button
+                    size="lg"
+                    onClick={async () => {
+                      const res = await api.post('/search/wishlist', { productId: Number(id) })
+                        .catch((err) => ({ ok: false, message: err.message }));
+                      setNotice(res.ok === true
+                        ? 'The product was saved to your wishlist.'
+                        : (res.enabled === false
+                          ? 'The wishlist is switched off in this shop.'
+                          : (res.message ?? 'It was not saved.')));
+                    }}
+                  >
+                    Add to wishlist
+                  </Button>
                 </div>
                 <p className="text-[11.5px] text-nop-muted mt-2">
                   Minimum {product.orderMinimumQuantity}, maximum {product.orderMaximumQuantity} per order.
                 </p>
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px]">
+                  <button type="button" onClick={watch} className="underline text-nop-muted hover:brand-text">
+                    Tell me when the price drops
+                  </button>
+                  {product.inStock !== true && (
+                    <button type="button" onClick={notifyWhenBack} className="underline text-nop-muted hover:brand-text">
+                      Tell me when it is back in stock
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setFriend({ ...friend, open: !friend.open })}
+                    className="underline text-nop-muted hover:brand-text"
+                  >
+                    Email a friend
+                  </button>
+                </div>
+                {friend.open && (
+                  <div className="mt-2 space-y-2 max-w-sm">
+                    <input
+                      className="w-full border border-nop-border px-2 py-1.5 text-[13px]"
+                      placeholder="Their e-mail address"
+                      aria-label="Their e-mail address"
+                      value={friend.to}
+                      onChange={(e) => setFriend({ ...friend, to: e.target.value })}
+                    />
+                    <textarea
+                      className="w-full border border-nop-border px-2 py-1.5 text-[13px]"
+                      rows={2}
+                      placeholder="A message (optional)"
+                      aria-label="A message to your friend"
+                      value={friend.message}
+                      onChange={(e) => setFriend({ ...friend, message: e.target.value })}
+                    />
+                    <Button size="sm" onClick={sendToFriend} disabled={!friend.to}>Send</Button>
+                  </div>
+                )}
+                {estimate?.offered === true && (
+                  <div className="mt-3 border-t border-nop-border pt-3 max-w-sm">
+                    <h3 className="text-[13px] font-medium mb-1.5">What will delivery cost?</h3>
+                    <div className="flex gap-2">
+                      <input
+                        className="w-full border border-nop-border px-2 py-1.5 text-[13px]"
+                        placeholder="Postcode"
+                        aria-label="Postcode"
+                        value={estimateForm.postcode}
+                        onChange={(e) => setEstimateForm({ ...estimateForm, postcode: e.target.value })}
+                      />
+                      <Button size="sm" onClick={runEstimate}>Estimate</Button>
+                    </div>
+                    {(estimate.options ?? []).length > 0 ? (
+                      <ul className="mt-2 text-[12.5px] list-disc pl-5">
+                        {estimate.options.map((option) => (
+                          <li key={option.name ?? option.method}>
+                            {`${option.name ?? option.method}${option.fee === undefined || option.fee === null ? '' : ` - ${option.fee}`}`}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      estimate.note && <p className="mt-2 text-[11.5px] text-nop-muted">{estimate.note}</p>
+                    )}
+                  </div>
+                )}
               </>
             )}
           </div>

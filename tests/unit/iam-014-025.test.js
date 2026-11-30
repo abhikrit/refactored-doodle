@@ -698,7 +698,10 @@ describe('PRD-IAM-017 consent and privacy requests', () => {
     //  provider leaves the PrivacyRequest InProgress with the provider named, and the request is
     //  not Completed (BR-IAM-092)"
     const shopper = await shopperAsync('erasure.fails@example.com', 'iam-e-17');
-    await repository('SearchHistory').insertAsync({ customerId: shopper.id, term: 'maize flour' });
+    // the search history of PRD-SRC-012 is the native SearchTerm rows from 5.00
+    await repository('SearchTerm').insertAsync({
+      customerId: shopper.id, keyword: 'maize flour', storeId: 1, count: 1, deleted: false,
+    });
     const request = await api.post('/api/identity/privacy/deletion', {}, 'iam-e-17');
 
     await saveSettingAsync('src.recommendationserviceavailable', false, 0);
@@ -712,7 +715,7 @@ describe('PRD-IAM-017 consent and privacy requests', () => {
     assert.ok(failing.detail, 'with a reason');
     assert.equal(failed.request.status, 'InProgress', 'the request is not Completed');
     assert.deepEqual(failed.request.failedProviders, ['PRD-SRC-009'], 'the provider is named');
-    assert.equal((await repository('SearchHistory').getAllAsync((r) => r.customerId === shopper.id)).length, 0, 'the provider that succeeded did its work');
+    assert.equal((await repository('SearchTerm').getAllAsync((r) => Number(r.customerId) === Number(shopper.id))).length, 0, 'the provider that succeeded did its work');
 
     await saveSettingAsync('src.recommendationserviceavailable', true, 0);
     const retried = await api.post('/api/identity/privacy/deletion/run', {

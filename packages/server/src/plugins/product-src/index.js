@@ -41,6 +41,15 @@ import {
   sendBehaviourEventAsync, recommendationsAsync, personalisedOrderAsync, withdrawConsentAsync,
   consentGivenAsync, behaviourEventsAsync, pseudonymousKeyAsync,
 } from './services/personalisation.js';
+import {
+  registerEventCodesAsync, addToWishlistAsync, wishlistAsync, emailWishlistAsync,
+  wishlistToCartAsync, createWishlistAsync, saveSearchAsync, savedSearchesAsync,
+  runSavedSearchTaskAsync, watchProductAsync, watchesAsync, runPriceDropTaskAsync,
+  subscribeBackInStockAsync, sendBackInStockAsync, stopAlertAsync, recordSearchTermAsync,
+  searchHistoryAsync, deleteSearchTermAsync, popularSearchTermsAsync, eraseSearchTermsAsync,
+  emailAFriendAsync, estimateOnProductPageAsync, quickViewAsync, buyNowAsync,
+  previousAndNextAsync,
+} from './services/shopper.js';
 import { currentCustomerAsync } from '../product-iam/services/identity.js';
 
 export default definePlugin({
@@ -54,10 +63,20 @@ export default definePlugin({
       area: 'SRC',
       feature: 'PRD-SRC-012',
       fn: async ({ operation, customerId }) => {
-        const rows = await ctx.repository('SearchHistory').getAllAsync((r) => r.customerId === customerId);
-        if (operation === 'ConsentWithdrawn') return { stopped: true, dataDeleted: false, rows: rows.length };
-        for (const row of rows) await ctx.repository('SearchHistory').deleteAsync(row.id);
-        return { outcome: 'Erased', detail: `${rows.length} search history rows` };
+        if (operation === 'ConsentWithdrawn') {
+          return { stopped: true, dataDeleted: false };
+        }
+        // AC-SRC-012-01-04: every SearchTerm row of the customer goes, including the ones the
+        // shopper soft-deleted; native erasure deletes none of them
+        const erased = await eraseSearchTermsAsync({ customerId });
+        const saved = await ctx.repository('SavedSearch').getAllAsync((r) => Number(r.customerId) === Number(customerId));
+        for (const row of saved) await ctx.repository('SavedSearch').deleteAsync(row);
+        const watches = await ctx.repository('ProductWatch').getAllAsync((w) => Number(w.customerId) === Number(customerId));
+        for (const row of watches) await ctx.repository('ProductWatch').deleteAsync(row);
+        return {
+          outcome: 'Erased',
+          detail: `${erased.hardDeleted} search terms, ${saved.length} saved searches and ${watches.length} watches`,
+        };
       },
     });
     ctx.providers.registerProvider('IC-IAM-08', {
@@ -88,6 +107,9 @@ export default definePlugin({
     // PRD-SRC-004: the district, distance, delivery-option and nearby-pickup filters, as one more
     // IC-SRC-02 contributor of the CAT-002 override
     registerLocationContributor();
+    // PRD-SRC-011 and PRD-SRC-016: the event codes SRC registers with PRD-TRK-005 at installation
+    // (IC-TRK-04 RegisterEventCode), so SRC sends nothing itself
+    registerEventCodesAsync();
 
     ctx.providers.claimOverride('ISearchProvider', {
       owner: 'Product.SRC',
@@ -140,6 +162,12 @@ export default definePlugin({
           products: (answer.products ?? answer.items ?? []).map((p) => p.id),
           storeId: Number(req.query.storeId ?? req.storeId),
         });
+        // AC-SRC-012-01-01: 5.00 writes one SearchTerm row per search from the model factory
+        if (String(req.query.q ?? '').trim() !== '' && answer.searched !== false) {
+          await recordSearchTermAsync({
+            keyword: req.query.q, customer, storeId: Number(req.query.storeId ?? req.storeId),
+          });
+        }
         res.json(answer);
       } catch (err) { next(err); }
     });
@@ -443,6 +471,200 @@ export default definePlugin({
       } catch (err) { return next(err); }
     });
 
+
+    /* -- PRD-SRC-010 the wish list ------------------------------------------------------ */
+    r.get('/wishlist', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await wishlistAsync({
+          sessionId: req.sessionId,
+          customer,
+          wishlistId: req.query.wishlistId ?? null,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/wishlist', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await addToWishlistAsync({
+          sessionId: req.sessionId,
+          productId: req.body?.productId,
+          wishlistId: req.body?.wishlistId ?? null,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/wishlist/email', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await emailWishlistAsync({
+          sessionId: req.sessionId, ...req.body, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/wishlist/to-cart', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await wishlistToCartAsync({
+          sessionId: req.sessionId,
+          itemIds: req.body?.itemIds ?? [],
+          customer,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/wishlist/lists', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await createWishlistAsync({
+          name: req.body?.name, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-SRC-011 saved searches and watch alerts ------------------------------------ */
+    r.get('/saved-searches', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json({
+          savedSearches: await savedSearchesAsync({ customer }),
+          watches: await watchesAsync({ customer }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/saved-searches', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveSearchAsync({
+          name: req.body?.name ?? null,
+          query: req.body?.query ?? {},
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/watches', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await watchProductAsync({
+          productId: req.body?.productId, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/back-in-stock', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await subscribeBackInStockAsync({
+          productId: req.body?.productId, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/alerts/stop', async (req, res, next) => {
+      try {
+        const out = await stopAlertAsync({ token: req.body?.token });
+        res.status(out.ok ? 200 : 404).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/alerts/run', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const { authorizeAsync } = await import('../../core/permissions.js');
+        if (!await authorizeAsync('Configuration.ManageSettings', customer)) {
+          return res.status(403).json({ denied: true, permission: 'Configuration.ManageSettings' });
+        }
+        return res.json({
+          savedSearches: await runSavedSearchTaskAsync({ storeId: req.storeId }),
+          priceDrops: await runPriceDropTaskAsync({ storeId: req.storeId }),
+        });
+      } catch (err) { return next(err); }
+    });
+
+    /* -- PRD-SRC-012 the search history ------------------------------------------------- */
+    r.get('/history', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await searchHistoryAsync({ customer, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+    r.delete('/history/:keyword', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await deleteSearchTermAsync({
+          keyword: decodeURIComponent(req.params.keyword), customer, storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/popular-terms', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const { authorizeAsync } = await import('../../core/permissions.js');
+        if (!await authorizeAsync('Reports.ViewSearchTermReport', customer)
+          && !await authorizeAsync('Configuration.ManageSettings', customer)) {
+          return res.status(403).json({ denied: true, permission: 'Reports.ViewSearchTermReport' });
+        }
+        return res.json(await popularSearchTermsAsync({ storeId: req.storeId }));
+      } catch (err) { return next(err); }
+    });
+
+    /* -- PRD-SRC-027 the storefront conveniences ---------------------------------------- */
+    r.post('/email-a-friend', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await emailAFriendAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/estimate', async (req, res, next) => {
+      try {
+        res.json(await estimateOnProductPageAsync({
+          productId: req.params.id,
+          countryId: req.query.countryId ?? null,
+          stateProvince: req.query.stateProvince ?? null,
+          postcode: req.query.postcode ?? null,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/quick-view', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await quickViewAsync({
+          productId: req.params.id, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 404).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/buy-now', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await buyNowAsync({
+          sessionId: req.sessionId,
+          productId: req.params.id,
+          quantity: req.body?.quantity ?? 1,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/neighbours', async (req, res, next) => {
+      try {
+        res.json(await previousAndNextAsync({
+          productId: req.params.id,
+          categoryId: req.query.categoryId ?? null,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+
     /* -- PRD-SRC-026 freshness and response time ---------------------------------------- */
     r.get('/index-queue', async (req, res, next) => {
       try {
@@ -524,10 +746,11 @@ export default definePlugin({
       built: true,
       owns: [
         'PRD-SRC-001', 'PRD-SRC-002', 'PRD-SRC-003', 'PRD-SRC-004', 'PRD-SRC-005', 'PRD-SRC-006',
-        'PRD-SRC-007', 'PRD-SRC-008', 'PRD-SRC-009', 'PRD-SRC-013', 'PRD-SRC-015', 'PRD-SRC-018',
-        'PRD-SRC-019', 'PRD-SRC-020', 'PRD-SRC-026',
+        'PRD-SRC-007', 'PRD-SRC-008', 'PRD-SRC-009', 'PRD-SRC-010', 'PRD-SRC-011', 'PRD-SRC-012',
+        'PRD-SRC-013', 'PRD-SRC-015', 'PRD-SRC-018', 'PRD-SRC-019', 'PRD-SRC-020', 'PRD-SRC-026',
+        'PRD-SRC-027',
       ],
-      note: 'Batch A of PRD-SRC: the keyword search through the one IProductService host with the native predicate (the name as a substring, the product code and the manufacturer part number only when equal, the descriptions and the tags only when the advanced options are ticked, the localized names of the working language and the product code of an attribute combination), the minimum term length, the tag pages, the advanced form, the search-as-you-type suggestions with their native settings, the faceted filters with OR inside an attribute and AND across attributes through the IC-SRC-02 contributor of the CAT-002 override, and the sort list with the two SRC values. Then batch B: the sort list with the popularity and origin sorts of the IC-SRC-02 ordering provider (BR-SRC-030), the category pages with their trail, subcategories, featured block, view mode and page sizes, the eligibility rules (BR-SRC-050, BR-SRC-011) with the native low-stock activity asked of PRD-CAT-022, and the freshness of the results: the consumers that queue a changed product for re-indexing, the index task that keeps only listings on sale, and the response-time report against the target the client sets. Then batch C: the district, distance, delivery-option and nearby-pickup filters as a second IC-SRC-02 contributor, reading the warehouses through IC-INV-05 and the outlets through IC-LOG-06 (BR-SRC-020); the delivery window and the pickup line on every card, read once per product from the PRD-LOG-005 cache; the services browsing area as a native root category with its landing page and menu entry (held by FG-06 and labelled); and the comparison list with the native settings. Then batch D: the menus, the bundled Swiper slider, the rule-driven collections, the dated banners and featured placements (BR-SRC-070), the campaign pages and the New and Sale ribbons; the five native recommendation blocks; the personalisation with its consent gate, its pseudonymous key, the IC-SRC-04 provider, the personalised ranking and the native fallback with a bounded wait (BR-SRC-080, BR-SRC-140); and the bestsellers, most-viewed and trending lists with the aggregation task. The relevance engine behind the ISearchProvider seam is the in-house substitute decision P-2 allows (Search.Lucene cannot be selected, PAID-STUB) and the Google AI Commerce Search path of 5.00 is the mock of P-3 (BR-SRC-150).',
+      note: 'Batch A of PRD-SRC: the keyword search through the one IProductService host with the native predicate (the name as a substring, the product code and the manufacturer part number only when equal, the descriptions and the tags only when the advanced options are ticked, the localized names of the working language and the product code of an attribute combination), the minimum term length, the tag pages, the advanced form, the search-as-you-type suggestions with their native settings, the faceted filters with OR inside an attribute and AND across attributes through the IC-SRC-02 contributor of the CAT-002 override, and the sort list with the two SRC values. Then batch B: the sort list with the popularity and origin sorts of the IC-SRC-02 ordering provider (BR-SRC-030), the category pages with their trail, subcategories, featured block, view mode and page sizes, the eligibility rules (BR-SRC-050, BR-SRC-011) with the native low-stock activity asked of PRD-CAT-022, and the freshness of the results: the consumers that queue a changed product for re-indexing, the index task that keeps only listings on sale, and the response-time report against the target the client sets. Then batch C: the district, distance, delivery-option and nearby-pickup filters as a second IC-SRC-02 contributor, reading the warehouses through IC-INV-05 and the outlets through IC-LOG-06 (BR-SRC-020); the delivery window and the pickup line on every card, read once per product from the PRD-LOG-005 cache; the services browsing area as a native root category with its landing page and menu entry (held by FG-06 and labelled); and the comparison list with the native settings. Then batch D: the menus, the bundled Swiper slider, the rule-driven collections, the dated banners and featured placements (BR-SRC-070), the campaign pages and the New and Sale ribbons; the five native recommendation blocks; the personalisation with its consent gate, its pseudonymous key, the IC-SRC-04 provider, the personalised ranking and the native fallback with a bounded wait (BR-SRC-080, BR-SRC-140); and the bestsellers, most-viewed and trending lists with the aggregation task. Then batch E: the native wish list with its maximum, its named lists, its share by e-mail and its move to the cart; the saved searches and product watches, whose alerts all go through PRD-TRK-005 under the event codes SRC registers (IC-TRK-04), with the native back-in-stock subscription beside them; the native search history of 5.00, which the search path writes as SearchTerm rows and the shopper removes one at a time, with the erasure provider that hard-deletes them (BR-SRC-140); and the storefront conveniences - e-mail a friend, the estimate on the product page, quick view, buy now and the previous and next links, the last three built in house behind the licensed-plugin seam and labelled. The relevance engine behind the ISearchProvider seam is the in-house substitute decision P-2 allows (Search.Lucene cannot be selected, PAID-STUB) and the Google AI Commerce Search path of 5.00 is the mock of P-3 (BR-SRC-150).',
     });
   },
 });

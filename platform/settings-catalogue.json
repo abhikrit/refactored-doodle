@@ -73,7 +73,9 @@
       "includeshortdescriptionincompareproducts": "string",
       "includefulldescriptionincompareproducts": "string",
       "showbestsellersonhomepage": "boolean",
-      "numberofbestsellersonhomepage": "number"
+      "numberofbestsellersonhomepage": "number",
+      "emailafriendenabled": "boolean",
+      "maximumbackinstocksubscriptions": "number"
     },
     "currencysettings": {
       "primarystorecurrencyid": "number"
@@ -106,8 +108,12 @@
       "allowmultiplewishlist": "boolean",
       "crosssellsnumber": "number",
       "displaycartafteraddingproduct": "boolean",
+      "emailwishlistenabled": "boolean",
+      "maximumnumberofcustomwishlist": "number",
       "maximumshoppingcartitems": "number",
+      "maximumwishlistitems": "number",
       "minishoppingcartenabled": "boolean",
+      "moveitemsfromwishlisttocart": "boolean",
       "vendorenabled": "boolean",
       "vendorrequired": "boolean"
     },
@@ -203,6 +209,7 @@
       "popularityperioddays": "number",
       "recommendationtimeoutms": "number",
       "responsetimetargetms": "number",
+      "savedsearchlimit": "number",
       "sellerfacetenabled": "boolean",
       "serviceslandingtopicsystemname": "string",
       "servicesrootcategoryname": "string",
@@ -294,6 +301,9 @@
     "swipersettings": {
       "autoplay": "boolean",
       "autoplaydelay": "number"
+    },
+    "publicstoresettings": {
+      "enablewishlist": "boolean"
     }
   },
   "productKeys": {

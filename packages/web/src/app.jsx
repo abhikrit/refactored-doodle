@@ -28,6 +28,7 @@ import {
   AccountAddresses, AccountInfo, AccountOrderDetails, AccountOrders, AccountWishlist,
   AccountWallet, AccountStatement, Login,
   Register,
+  AccountSavedSearches, AccountSearchHistory,
 } from './surfaces/storefront/account.jsx';
 import {
   AccountNotifications, OrderStatus, PublicTracking, SharedTracking,
@@ -177,6 +178,8 @@ export default function App() {
               <Route path="/account/orders/:orderNumber" element={store(<AccountOrderDetails />)} />
               <Route path="/account/addresses" element={store(<AccountAddresses />)} />
               <Route path="/account/wishlist" element={store(<AccountWishlist />)} />
+              <Route path="/account/saved-searches" element={store(<AccountSavedSearches />)} />
+              <Route path="/account/search-history" element={store(<AccountSearchHistory />)} />
               <Route path="/account/wallet" element={store(<AccountWallet />)} />
               <Route path="/account/statement" element={store(<AccountStatement />)} />
               <Route path="/account/seller" element={store(<AccountSellerApplication />)} />

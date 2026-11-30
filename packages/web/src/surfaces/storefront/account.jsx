@@ -231,6 +231,9 @@ export const ACCOUNT_NAV = [
   { to: '/account/privacy', label: 'Privacy' },
   { to: '/account/activity', label: 'Account activity' },
   { to: '/account/wishlist', label: 'Wishlist' },
+  // SRC-011 and SRC-012: what the shopper asked to be told about, and what they searched for
+  { to: '/account/saved-searches', label: 'Saved searches and watches' },
+  { to: '/account/search-history', label: 'Recent searches' },
   // PAY-009 and PAY-033: the shopper's own money in the shop, and what they owe on account
   { to: '/account/wallet', label: 'Wallet' },
   { to: '/account/statement', label: 'Statement' },
@@ -593,12 +596,237 @@ export function AccountAddresses() {
   );
 }
 
+/** PRD-SRC-010: the wish list, its named lists, the share by e-mail and the move to the cart. */
 export function AccountWishlist() {
+  const { refreshCart } = useProduct();
+  const [data, setData] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [picked, setPicked] = useState([]);
+  const [share, setShare] = useState({ to: '', message: '' });
+  const [listName, setListName] = useState('');
+
+  const load = useCallback(() => {
+    api.get('/search/wishlist').then(setData).catch(() => setData({ ok: false, items: [] }));
+  }, []);
+  useEffect(load, [load]);
+
+  const toCart = async () => {
+    const res = await api.post('/search/wishlist/to-cart', { itemIds: picked })
+      .catch((err) => ({ ok: false, message: err.message }));
+    await refreshCart();
+    setNotice(res.ok === true
+      ? `${res.added.length} item(s) went to your shopping cart${res.removedFromWishlist.length > 0 ? ' and left the wish list' : ''}.`
+      : (res.message ?? 'Nothing was added.'));
+    setPicked([]);
+    load();
+  };
+
+  const sendList = async () => {
+    const res = await api.post('/search/wishlist/email', share)
+      .catch((err) => ({ ok: false, message: err.message }));
+    setNotice(res.ok === true ? 'Your wish list has been sent.' : (res.message ?? 'It was not sent.'));
+    if (res.ok === true) setShare({ to: '', message: '' });
+  };
+
+  const createList = async () => {
+    const res = await api.post('/search/wishlist/lists', { name: listName })
+      .catch((err) => ({ ok: false, message: err.message }));
+    setNotice(res.ok === true ? `The list "${listName}" was created.` : (res.message ?? 'It was not created.'));
+    if (res.ok === true) setListName('');
+    load();
+  };
+
   return (
     <AccountLayout title="Wishlist">
-      <Alert tone="info" title="Your wishlist is empty">
-        Items you save to your wishlist will appear here. You can also save items for later from the shopping cart.
-      </Alert>
+      {notice && <Alert tone="success">{notice}</Alert>}
+      {data === null ? <Spinner /> : null}
+      {data && data.items.length === 0 ? (
+        <Alert tone="info" title="Your wishlist is empty">
+          Items you save to your wishlist will appear here. You can also save items for later from the shopping cart.
+        </Alert>
+      ) : null}
+      {data && data.items.length > 0 && (
+        <div className="space-y-3">
+          <table className="w-full border-collapse text-[13px]">
+            <thead>
+              <tr className="bg-nop-head text-left">
+                <th className="p-2 w-8" />
+                <th className="p-2">Product</th>
+                <th className="p-2">Price</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.items.map((item) => (
+                <tr key={item.itemId} className="border-t border-nop-border">
+                  <td className="p-2">
+                    <input
+                      type="checkbox"
+                      aria-label={`Choose ${item.name}`}
+                      className="size-4"
+                      checked={picked.includes(item.itemId)}
+                      onChange={(e) => setPicked(e.target.checked
+                        ? [...picked, item.itemId]
+                        : picked.filter((x) => x !== item.itemId))}
+                    />
+                  </td>
+                  <td className="p-2">
+                    <Link to={`/product/${item.id}`} className="brand-text hover:underline">{item.name}</Link>
+                  </td>
+                  <td className="p-2">{item.callForPrice ? 'Call for price' : item.finalPrice}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <Button variant="brand" onClick={toCart} disabled={picked.length === 0}>Add to cart</Button>
+          {data.moveToCart && (
+            <p className="text-[12px] text-nop-muted">
+              Items you add to the cart leave your wish list.
+            </p>
+          )}
+        </div>
+      )}
+      {data?.emailAFriend && (
+        <div className="mt-5 border-t border-nop-border pt-3 space-y-2">
+          <h2 className="text-[15px] font-medium">Send your wish list to a friend</h2>
+          <input
+            className="w-full max-w-sm border border-nop-border px-2 py-1.5 text-[13px]"
+            placeholder="Their e-mail address"
+            aria-label="Their e-mail address"
+            value={share.to}
+            onChange={(e) => setShare({ ...share, to: e.target.value })}
+          />
+          <textarea
+            className="w-full max-w-sm border border-nop-border px-2 py-1.5 text-[13px]"
+            rows={2}
+            placeholder="A message (optional)"
+            aria-label="A message"
+            value={share.message}
+            onChange={(e) => setShare({ ...share, message: e.target.value })}
+          />
+          <Button onClick={sendList} disabled={!share.to}>Send wish list</Button>
+        </div>
+      )}
+      {data?.multiple && (
+        <div className="mt-5 border-t border-nop-border pt-3 space-y-2">
+          <h2 className="text-[15px] font-medium">Your lists</h2>
+          <ul className="text-[13px] list-disc pl-5">
+            {(data.lists ?? []).map((l) => <li key={l.id}>{l.name}</li>)}
+          </ul>
+          <input
+            className="w-full max-w-sm border border-nop-border px-2 py-1.5 text-[13px]"
+            placeholder="A name for a new list"
+            aria-label="A name for a new list"
+            value={listName}
+            onChange={(e) => setListName(e.target.value)}
+          />
+          <Button onClick={createList} disabled={!listName}>Create list</Button>
+        </div>
+      )}
+    </AccountLayout>
+  );
+}
+
+/** PRD-SRC-011: the searches the shopper saved and the products they watch. */
+export function AccountSavedSearches() {
+  const [data, setData] = useState(null);
+  const [notice, setNotice] = useState(null);
+
+  const load = useCallback(() => {
+    api.get('/search/saved-searches').then(setData).catch(() => setData({ savedSearches: [], watches: [] }));
+  }, []);
+  useEffect(load, [load]);
+
+  const stop = async (token) => {
+    const res = await api.post('/search/alerts/stop', { token })
+      .catch((err) => ({ ok: false, message: err.message }));
+    setNotice(res.ok === true ? `That ${res.stopped} was stopped.` : (res.message ?? 'Nothing was stopped.'));
+    load();
+  };
+
+  if (data === null) return <AccountLayout title="Saved searches and watches"><Spinner /></AccountLayout>;
+  return (
+    <AccountLayout title="Saved searches and watches">
+      {notice && <Alert tone="success">{notice}</Alert>}
+      <h2 className="text-[15px] font-medium mb-2">Saved searches</h2>
+      {(data.savedSearches ?? []).length === 0 ? (
+        <Alert tone="info">
+          You have not saved a search yet. Run a search and choose "save this search" to be told about new matches.
+        </Alert>
+      ) : (
+        <ul className="divide-y divide-gray-100 text-[13px] border border-nop-border">
+          {data.savedSearches.map((row) => (
+            <li key={row.id} className="px-3 py-2 flex items-center justify-between gap-2">
+              <span>
+                {row.name}
+                {row.stopped === true && <span className="text-nop-muted"> (stopped)</span>}
+              </span>
+              {row.stopped !== true && (
+                <button type="button" className="underline text-[12px] text-nop-muted" onClick={() => stop(row.unsubscribeToken)}>
+                  Stop telling me
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <h2 className="text-[15px] font-medium mt-5 mb-2">Products you watch</h2>
+      {(data.watches ?? []).length === 0 ? (
+        <Alert tone="info">You are not watching a product. Open a product and choose "tell me when the price drops".</Alert>
+      ) : (
+        <ul className="divide-y divide-gray-100 text-[13px] border border-nop-border">
+          {data.watches.map((row) => (
+            <li key={row.id} className="px-3 py-2 flex items-center justify-between gap-2">
+              <Link to={`/product/${row.productId}`} className="brand-text hover:underline">
+                {`Product #${row.productId}`}
+              </Link>
+              {row.stopped !== true && (
+                <button type="button" className="underline text-[12px] text-nop-muted" onClick={() => stop(row.unsubscribeToken)}>
+                  Stop telling me
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </AccountLayout>
+  );
+}
+
+/** PRD-SRC-012: the shopper's own recent searches, each one removable. */
+export function AccountSearchHistory() {
+  const [data, setData] = useState(null);
+
+  const load = useCallback(() => {
+    api.get('/search/history').then(setData).catch(() => setData({ shown: false, items: [] }));
+  }, []);
+  useEffect(load, [load]);
+
+  const remove = async (keyword) => {
+    await api.del(`/search/history/${encodeURIComponent(keyword)}`).catch(() => null);
+    load();
+  };
+
+  if (data === null) return <AccountLayout title="Recent searches"><Spinner /></AccountLayout>;
+  return (
+    <AccountLayout title="Recent searches">
+      {data.shown !== true ? (
+        <Alert tone="info">This shop does not keep a search history.</Alert>
+      ) : (data.items.length === 0 ? (
+        <Alert tone="info">You have not searched for anything yet.</Alert>
+      ) : (
+        <ul className="divide-y divide-gray-100 text-[13px] border border-nop-border">
+          {data.items.map((item) => (
+            <li key={item.id} className="px-3 py-2 flex items-center justify-between gap-2">
+              <Link to={`/search?q=${encodeURIComponent(item.keyword)}`} className="brand-text hover:underline">
+                {item.keyword}
+              </Link>
+              <button type="button" className="underline text-[12px] text-nop-muted" onClick={() => remove(item.keyword)}>
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      ))}
     </AccountLayout>
   );
 }
