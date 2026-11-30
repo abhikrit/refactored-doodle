@@ -80,6 +80,12 @@ import {
   AdminSellerPerformance, AdminSellerReports, AdminRatingModeration, AdminSupplierPanels,
   AdminParticipantImport,
 } from './surfaces/admin/sel-running.jsx';
+import {
+  AdminCategories as AdminCategoryTree, AdminProductEditor, AdminSkuPatterns,
+} from './surfaces/admin/cat.jsx';
+import {
+  AdminCategorySchemas,
+} from './surfaces/admin/cat-content.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
   AdminChangeSets, AdminCountries, AdminHelpContent, AdminRetention,
@@ -182,7 +188,7 @@ export default function App() {
               <Route path="/admin/console" element={<AdminConsole />} />
               <Route path="/admin/catalog/products" element={<AdminProducts />} />
               <Route path="/admin/catalog/bulk-edit" element={<BulkEdit />} />
-              <Route path="/admin/catalog/products/:id" element={<AdminProductEdit />} />
+              <Route path="/admin/catalog/products/:id" element={<AdminProductEditor />} />
               <Route path="/admin/customers" element={<AdminCustomers />} />
               <Route path="/admin/customers/security" element={<AdminSecurity />} />
               <Route path="/admin/customers/access" element={<AdminAccess />} />
@@ -250,7 +256,9 @@ export default function App() {
               <Route path="/admin/sales/payments" element={<AdminPayments />} />
               <Route path="/admin/sales/shipments" element={<AdminSellerShipments />} />
               <Route path="/admin/sales/shipment-list" element={<AdminShipments />} />
-              <Route path="/admin/catalog/categories" element={<AdminCategories />} />
+              <Route path="/admin/catalog/categories" element={<AdminCategoryTree />} />
+              <Route path="/admin/catalog/category-requirements" element={<AdminCategorySchemas />} />
+              <Route path="/admin/configuration/sku-patterns" element={<AdminSkuPatterns />} />
               <Route path="/admin/catalog/price-lists" element={<AdminPriceLists />} />
               <Route path="/admin/customers/roles" element={<AdminRoles />} />
               <Route path="/admin/customers/vendors" element={<AdminVendors />} />

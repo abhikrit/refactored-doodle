@@ -762,7 +762,7 @@ export function UploadPolicy() {
           <>
             <div className="grid gap-3 sm:grid-cols-3">
               <StatTile label="Upload contexts" value={contexts.length} tone="blue" />
-              <StatTile label="Added by other modules" value={contexts.filter((c) => c.owningFeature !== 'PRD-ADM-008').length} tone="amber" />
+              <StatTile label="Added by other modules" value={contexts.filter((c) => c.addedByAnotherModule).length} tone="amber" />
               <StatTile label="Scans recorded" value={scans.data?.length ?? 0} tone="slate" />
             </div>
 
@@ -913,7 +913,7 @@ export function Templates() {
                     rowKey={(t) => t.id}
                   />
                   <div className="p-3 grid gap-3 md:grid-cols-2">
-                    <Panel title="Vertical defaults" subtitle="Supplied by the pack (PLT-003); editing a client template never changes them" bodyClass="p-0">
+                    <Panel title="Vertical defaults" subtitle="Supplied by the pack; editing a client template never changes them" bodyClass="p-0">
                       <Grid
                         dense
                         columns={[
@@ -983,7 +983,7 @@ export function Templates() {
                                 variant="brand"
                                 onClick={async () => {
                                   const r = await api.post(`/admin-console/templates/shared/${p.id}/adopt`, {});
-                                  setMessage(`Adopted ${p.code} as a draft; it follows the ADM-011 approval before use.`);
+                                  setMessage(`Adopted ${p.code} as a draft; it follows the usual approval before use.`);
                                   library.reload();
                                   return r;
                                 }}

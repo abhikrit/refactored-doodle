@@ -145,7 +145,7 @@ export function AdminProducts() {
       title="Products"
       breadcrumb={crumb({ label: 'Catalog' }, { label: 'Products' })}
       intro="The products of this store. Search the list, open a product and edit it on its tabs."
-      actions={<Button variant="primary" disabled title="CAT-002 create - wave 2">Add new</Button>}
+      actions={<Button variant="primary" to="/admin/catalog/product-editor/new">Add new</Button>}
     >
       <SearchPanel onClear={() => setFilter({ name: '', vendorId: '', sku: '' })}>
         <Field label="Product name"><Input value={filter.name} onChange={(e) => setFilter({ ...filter, name: e.target.value })} /></Field>
@@ -204,8 +204,8 @@ export function AdminProductEdit() {
       actions={<ButtonBar backTo="/admin/catalog/products" />}
     >
       <Alert tone="info">
-        Read-only in Session 0: editing the catalogue is CAT-002 and CAT-023 (version history and autosave), built in
-        wave 2 Catalogue.
+        This page shows the product as the shop holds it. To change it, open the catalogue editor, where the listing
+        state, the attributes, the media, the languages and the history are kept together.
       </Alert>
       <div>
         <Tabs tabs={tabs} active={tab} onChange={setTab} />
@@ -219,14 +219,14 @@ export function AdminProductEdit() {
               ['Seller', product.vendor?.name],
               ['Categories', product.categories.map((c) => c.name).join(', ')],
               ['Published', product.published ? 'Yes' : 'No'],
-              ['Unit of measure', `${product.unit}${product.packSize ? ` (${product.packSize})` : ''} - CAT-041`],
+              ['Unit of measure', `${product.unit}${product.packSize ? ` (${product.packSize})` : ''}`],
             ]}
             />
           )}
           {tab === 'prices' && (
             <div className="space-y-3">
               <KeyValue rows={[
-                ['Price', product.callForPrice ? 'Call for price (CAT-013)' : money(product.price, product.currency)],
+                ['Price', product.callForPrice ? 'Call for price' : money(product.price, product.currency)],
                 ['Old price', product.oldPrice ? money(product.oldPrice, product.currency) : '-'],
                 ['Applied price', product.callForPrice ? '-' : `${money(product.finalPrice, product.currency)} (${product.priceParts.applied})`],
               ]}
@@ -262,7 +262,7 @@ export function AdminProductEdit() {
               ? <KeyValue rows={Object.entries(product.specifications)} />
               : <p className="text-[13px] text-nop-muted">No specification attributes.</p>
           )}
-          {tab === 'seo' && <NotBuilt wave={5} waveName="Engage and run" note="MKT-009 SEO: search engine friendly page name, meta title, keywords and description." />}
+          {tab === 'seo' && <NotBuilt wave={5} waveName="Engage and run" note="Search engine friendly page name, meta title, keywords and description." />}
         </div>
       </div>
     </AdminPage>
@@ -315,8 +315,8 @@ export function AdminPriceLists() {
   return (
     <AdminPage title="Price lists" breadcrumb={crumb({ label: 'Catalog' }, { label: 'Price lists' })} intro="Price lists give a customer or a customer role its own prices, per currency.">
       <Alert tone="info" title="Native 5.00 capability">
-        CAT-039 and CAT-042 use the native price lists; per-currency fixed prices remain a build. The seeded list applies
-        to a customer role, so the price a buyer sees depends on who signs in.
+        Price lists are a native capability of this release; per-currency fixed prices remain a build. The seeded list
+        applies to a customer role, so the price a buyer sees depends on who signs in.
       </Alert>
       <Panel title="Products whose applied price came from a price list" bodyClass="p-0">
         {!lists ? <Spinner /> : (
@@ -416,7 +416,7 @@ function NativePaymentActions({ order, onDone }) {
   return (
     <Panel
       title="Payment actions"
-      subtitle="The native buttons, intercepted by the payments module (BR-PAY-082)"
+      subtitle="The native buttons, intercepted by the payments module"
     >
       <div className="grid gap-3 md:grid-cols-3">
         <Field label="Reason" required hint="a manual payment action is never anonymous">
@@ -494,7 +494,7 @@ function OfflineDirectPayment({ order, onDone }) {
   return (
     <Panel
       title="Payment made outside the platform"
-      subtitle="The seller records it, the buyer confirms it (PAY-036)"
+      subtitle="The seller records it, the buyer confirms it"
     >
       {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
       {state.awaitingBuyer ? (
@@ -578,7 +578,7 @@ export function AdminOrderDetails() {
       actions={<ButtonBar backTo="/admin/sales/orders" />}
     >
       {notice && <Alert tone="info">{notice}</Alert>}
-      <Panel title="Stage" subtitle="ORD-002: only the transitions in the state model are allowed; any other is rejected and logged">
+      <Panel title="Stage" subtitle="Only the transitions in the state model are allowed; any other is rejected and logged">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={order.stage === 'Delivered' ? 'green' : 'slate'}>{order.stage}</Badge>
           <span className="text-nop-muted text-[12.5px]">→</span>
@@ -591,12 +591,12 @@ export function AdminOrderDetails() {
           <div className="ml-auto flex gap-2">
             {order.paymentStatus !== 'Paid' && (
               <Button size="sm" variant="success" disabled={busy} onClick={() => act(() => api.post('/payments/mark-paid', { orderNumber: order.orderNumber, note: 'confirmed from the admin order page' }))}>
-                Mark as paid (PAY-036)
+                Mark as paid
               </Button>
             )}
             {order.shipments.length === 0 && (
               <Button size="sm" disabled={busy} onClick={() => act(() => api.post('/logistics/shipments', { orderNumber: order.orderNumber }))}>
-                Create shipment (LOG-010)
+                Create shipment
               </Button>
             )}
           </div>
@@ -712,7 +712,7 @@ export function AdminOrderDetails() {
           )}
           {tab === 'shipments' && (
             order.shipments.length === 0
-              ? <p className="text-[13px] text-nop-muted">No shipment yet. Use Create shipment above (LOG-010).</p>
+              ? <p className="text-[13px] text-nop-muted">No shipment yet. Use Create shipment above.</p>
               : (
                 <Grid
                   columns={[
@@ -953,7 +953,7 @@ export function AdminVendors() {
     <AdminPage
       title="Vendors"
       breadcrumb={crumb({ label: 'Customers' }, { label: 'Vendors' })}
-      intro="SEL-001 seller profile. Most of SEL is held by C-SELLER (Malawi Post) or the KTDA seller-model gap KG-01."
+      intro="The sellers of this store, with what each is allowed to sell and who approved them."
     >
       <Panel bodyClass="p-0">
         {!rows ? <Spinner /> : (

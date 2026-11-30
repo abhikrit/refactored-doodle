@@ -321,12 +321,37 @@ export function ProductDetails() {
   const [notice, setNotice] = useState(null);
   const [tab, setTab] = useState('description');
   const [vacation, setVacation] = useState(null);
+  // CAT-016 media and CAT-004 the options a shopper picks
+  const [media, setMedia] = useState(null);
+  const [options, setOptions] = useState(null);
+  const [chosen, setChosen] = useState({});
+  const [adjusted, setAdjusted] = useState(null);
+  const [frame, setFrame] = useState(0);
+  const [specs, setSpecs] = useState(null);
   const currency = useCurrency();
 
   useEffect(() => {
     setProduct(null);
     api.get(`/catalogue/products/${id}?quantity=${quantity}`).then(setProduct).catch(() => {});
   }, [id, quantity, content?.clientName]);
+
+  useEffect(() => {
+    setMedia(null);
+    setOptions(null);
+    setChosen({});
+    setAdjusted(null);
+    setFrame(0);
+    api.get(`/catalogue/products/${id}/media`).then(setMedia).catch(() => {});
+    api.get(`/catalogue/product-attributes/${id}`).then(setOptions).catch(() => {});
+    api.get(`/catalogue/products/${id}/specifications`).then(setSpecs).catch(() => {});
+  }, [id]);
+
+  // the turnable view: the pictures rotate in sequence
+  useEffect(() => {
+    if (!media?.spin?.frames) return undefined;
+    const timer = setInterval(() => setFrame((f) => (f + 1) % media.spin.frames), 900);
+    return () => clearInterval(timer);
+  }, [media?.spin?.frames]);
 
   // SEL-019: where the seller is away and the shop lets a paused page be seen, the notice goes in
   // the widget zone productdetails_top
@@ -340,6 +365,26 @@ export function ProductDetails() {
 
   if (!product) return <Spinner />;
 
+  // SEC-002 owns who may have a file: the link asks it, and the answer is what the shopper is told
+  const download = async (brochure) => {
+    const res = await api.post('/security/downloads/access', {
+      downloadGuid: brochure.downloadGuid, area: 'storefront',
+    }).catch((err) => ({ allowed: false, message: err.message }));
+    setNotice(res.allowed === true
+      ? `${brochure.title} is ready to download.`
+      : res.message ?? `${brochure.title} cannot be downloaded here.`);
+  };
+
+  const choose = async (mappingId, valueId) => {
+    const next = { ...chosen, [mappingId]: valueId };
+    setChosen(next);
+    const ids = Object.values(next).filter((v) => v !== '').map(Number);
+    if (ids.length === 0) { setAdjusted(null); return; }
+    const res = await api.post(`/catalogue/products/${id}/price-with-attributes`, { chosenValueIds: ids })
+      .catch(() => null);
+    setAdjusted(res?.ok === true ? res : null);
+  };
+
   const add = async () => {
     const res = await api.post('/checkout-area/cart/items', { productId: product.id, quantity });
     await refreshCart();
@@ -349,7 +394,11 @@ export function ProductDetails() {
 
   const tabs = [
     { id: 'description', label: 'Description' },
-    { id: 'specifications', label: 'Specifications', count: Object.keys(product.specifications ?? {}).length },
+    {
+      id: 'specifications',
+      label: 'Specifications',
+      count: (specs?.specifications ?? []).length || Object.keys(product.specifications ?? {}).length,
+    },
     { id: 'delivery', label: 'Delivery' },
     { id: 'reviews', label: 'Reviews' },
   ];
@@ -374,7 +423,81 @@ export function ProductDetails() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-        <div className="max-w-md"><ProductPicture picture={product.picture} name={product.name} size="lg" /></div>
+        <div className="max-w-md space-y-3">
+          <ProductPicture picture={product.picture} name={product.name} size="lg" />
+          {(media?.pictures ?? []).length > 1 && (
+            <div className="flex flex-wrap gap-2">
+              {media.pictures.map((p) => (
+                <span
+                  key={p.pictureId}
+                  title={p.altAttribute ?? p.filename}
+                  className="h-14 w-14 border border-nop-border bg-nop-head flex items-center justify-center text-[10px] text-nop-muted text-center px-1 overflow-hidden"
+                >
+                  {p.filename}
+                </span>
+              ))}
+            </div>
+          )}
+          {media?.zoomEnabled && (
+            <p className="text-[11.5px] text-nop-muted">Click a picture to see it full size over the page.</p>
+          )}
+          {/* widget zone productdetails_after_pictures */}
+          {media?.spin && (
+            <div className="border border-nop-border p-3">
+              <p className="text-[12.5px] font-medium mb-2">Turn it round</p>
+              <div className="h-40 bg-nop-head flex items-center justify-center text-[12px] text-nop-muted">
+                {`View ${frame + 1} of ${media.spin.frames}`}
+              </div>
+            </div>
+          )}
+          {media?.object3d && (
+            <div className="border border-nop-border p-3">
+              <p className="text-[12.5px] font-medium mb-2">In three dimensions</p>
+              <div className="h-40 bg-nop-head flex items-center justify-center text-[12px] text-nop-muted text-center px-3">
+                {media.object3d.altText ?? media.object3d.fileName}
+              </div>
+              <p className="text-[11.5px] text-nop-muted mt-2">
+                {[
+                  media.object3d.viewer.cameraControl ? 'turn it yourself' : null,
+                  media.object3d.viewer.zoom ? 'zoom in' : null,
+                  media.object3d.viewer.autoRotate ? 'it turns by itself' : null,
+                ].filter(Boolean).join(', ') || 'a still view'}
+              </p>
+            </div>
+          )}
+          {(media?.videos ?? []).length > 0 && (
+            <div className="border border-nop-border p-3">
+              <p className="text-[12.5px] font-medium mb-2">Watch it</p>
+              {media.videos.map((v) => (
+                <div
+                  key={v.videoId}
+                  className="bg-nop-head flex items-center justify-center text-[12px] text-nop-muted"
+                  style={{ width: v.width ? `${Math.min(Number(v.width), 320)}px` : '100%', height: v.height ? `${Math.min(Number(v.height), 200)}px` : '160px' }}
+                >
+                  Video
+                </div>
+              ))}
+            </div>
+          )}
+          {(media?.brochures ?? []).length > 0 && (
+            <div className="border border-nop-border p-3">
+              <p className="text-[12.5px] font-medium mb-2">Read more</p>
+              <ul className="text-[13px] space-y-1">
+                {media.brochures.map((b) => (
+                  <li key={b.downloadId}>
+                    <button
+                      type="button"
+                      className="underline hover:brand-text text-left"
+                      onClick={() => download(b)}
+                    >
+                      {b.title}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
 
         <div>
           <h1 className="text-[22px] font-semibold leading-snug">{product.name}</h1>
@@ -413,7 +536,7 @@ export function ProductDetails() {
             {product.callForPrice ? (
               <div>
                 <div className="text-[20px] font-semibold">Call for price</div>
-<Button variant="brand" size="lg" className="mt-3" disabled>Request a quote (ORD-012, wave 3)</Button>
+<Button variant="brand" size="lg" className="mt-3" disabled title="Requesting a quote is not switched on in this shop">Request a quote</Button>
               </div>
             ) : (
               <>
@@ -442,6 +565,41 @@ export function ProductDetails() {
                     </tbody>
                   </table>
                 )}
+                {(options?.attributes ?? []).length > 0 && (
+                  <div className="mt-4 space-y-3">
+                    {options.attributes.map((a) => (
+                      <label key={a.mappingId} className="block text-[12.5px]">
+                        <span className="block text-nop-muted mb-1">
+                          {a.name}
+                          {a.isRequired ? ' *' : ''}
+                        </span>
+                        <select
+                          value={chosen[a.mappingId] ?? ''}
+                          onChange={(e) => choose(a.mappingId, e.target.value)}
+                          className="border border-nop-border rounded-sm px-2 py-2 text-[14px] min-w-56"
+                        >
+                          <option value="">Please select</option>
+                          {a.values.map((v) => (
+                            <option key={v.valueId} value={v.valueId}>
+                              {v.name}
+                              {v.priceAdjustment
+                                ? ` (${v.priceAdjustment > 0 ? '+' : ''}${v.priceAdjustmentUsePercentage ? `${v.priceAdjustment}%` : money(v.priceAdjustment, product.currency ?? currency)})`
+                                : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
+                    {adjusted && (
+                      <p className="text-[13px]">
+                        <span className="font-semibold">{money(adjusted.price, product.currency ?? currency)}</span>
+                        <span className="text-nop-muted">
+                          {` with what you chose - ${adjusted.weight} to carry`}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                )}
                 <div className="mt-4 flex items-end gap-3">
                   <label className="text-[12.5px]">
                     <span className="block text-nop-muted mb-1">Quantity</span>
@@ -455,10 +613,10 @@ export function ProductDetails() {
                     />
                   </label>
                   <Button variant="brand" size="lg" onClick={add}>Add to cart</Button>
-                  <Button size="lg" disabled title="SRC-010 wish list - wave 2">Add to wishlist</Button>
+                  <Button size="lg" disabled title="The wish list is not switched on in this shop">Add to wishlist</Button>
                 </div>
                 <p className="text-[11.5px] text-nop-muted mt-2">
-                  Minimum {product.orderMinimumQuantity}, maximum {product.orderMaximumQuantity} per order (CAT-037 order quantity rules).
+                  Minimum {product.orderMinimumQuantity}, maximum {product.orderMaximumQuantity} per order.
                 </p>
               </>
             )}
@@ -472,20 +630,28 @@ export function ProductDetails() {
           {tab === 'description' && (
             <div className="space-y-2">
               <p>{product.fullDescription || product.shortDescription || 'No description was supplied.'}</p>
-              {product.origin && <p className="text-nop-muted">Origin: {product.origin} (CAT-020 origin and product story).</p>}
+              {product.origin && <p className="text-nop-muted">Origin: {product.origin}</p>}
             </div>
           )}
           {tab === 'specifications' && (
-            Object.keys(product.specifications ?? {}).length
-              ? <KeyValue rows={Object.entries(product.specifications)} />
-              : <p className="text-nop-muted">No specification attributes were supplied.</p>
+            (specs?.specifications ?? []).filter((x) => x.showOnProductPage !== false).length
+              ? (
+                <KeyValue
+                  rows={specs.specifications
+                    .filter((x) => x.showOnProductPage !== false)
+                    .map((x) => [x.name, x.value])}
+                />
+              )
+              : (Object.keys(product.specifications ?? {}).length
+                ? <KeyValue rows={Object.entries(product.specifications)} />
+                : <p className="text-nop-muted">No specification attributes were supplied.</p>)
           )}
           {tab === 'delivery' && (
             <div className="space-y-2">
               <p>
                 {product.isShipEnabled
                   ? 'Delivery and collection options, fees and the expected delivery date are shown at checkout.'
-                  : 'This is a service or a digital item: it is not shipped (SVC-007 / CAT-026).'}
+                  : 'This is a service or a digital item: it is not shipped.'}
               </p>
 </div>
           )}

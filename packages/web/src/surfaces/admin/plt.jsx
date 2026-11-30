@@ -634,8 +634,8 @@ export function AdminHelpContent() {
               <Field label="Training material">
                 <Select value={tip.materialSource} onChange={(e) => setTip({ ...tip, materialSource: e.target.value })}>
                   <option value="">None</option>
-                  <option value="PRD-DOC-002 document">A document</option>
-                  <option value="PRD-MKT-007 content page">A content page</option>
+                  <option value="document">A document</option>
+                  <option value="content page">A content page</option>
                 </Select>
               </Field>
               <Field label="Material reference"><Input value={tip.materialReference} onChange={(e) => setTip({ ...tip, materialReference: e.target.value })} placeholder="Buyer guide v1" /></Field>

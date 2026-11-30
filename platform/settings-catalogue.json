@@ -79,7 +79,8 @@
       "showvendoronproductdetailspage": "boolean",
       "termsofserviceenabled": "boolean",
       "allowcustomerstoapplyforvendoraccount": "boolean",
-      "maximumproductnumber": "number"
+      "maximumproductnumber": "number",
+      "allowvendorstoupload3dobjects": "boolean"
     },
     "otpsettings": {
       "loginbyphoneenabled": "boolean",
@@ -204,6 +205,25 @@
     },
     "remindersettings": {
       "pendingordersenabled": "boolean"
+    },
+    "mediasettings": {
+      "maximumimagesize": "number",
+      "defaultpicturezoomenabled": "boolean",
+      "videoiframewidth": "number",
+      "videoiframeheight": "number",
+      "object3dcameracontrolenabled": "boolean",
+      "object3dzoomenabled": "boolean",
+      "object3dautorotateenabled": "boolean",
+      "object3dlazyloadingenabled": "boolean",
+      "object3duploadsizelimit": "number"
+    },
+    "translationsettings": {
+      "allowpretranslate": "boolean",
+      "servicekeyentered": "boolean"
+    },
+    "artificialintelligencesettings": {
+      "allowproductdescriptiongeneration": "boolean",
+      "logrequests": "boolean"
     }
   },
   "productKeys": {
@@ -342,12 +362,16 @@
     "sel.commissioninvoice.duedays": "number",
     "sel.commissioninvoice.gracedays": "number",
     "sel.commissioninvoice.pauseonoverdue": "boolean",
+    "cat.sku.lockretries": "number",
     "sel.kpi.perioddays": "number",
     "sel.ratings.approvalrequired": "boolean",
     "sel.ratings.scale": "number",
     "sel.panels.renewalleaddays": "number",
     "sel.invitations.expirydays": "number",
-    "sel.payout.verificationmethod": "object"
+    "sel.payout.verificationmethod": "object",
+    "cat.quality.minimumimagepixels": "number",
+    "cat.handling.fragileattributename": "string",
+    "cat.handling.notesattributename": "string"
   },
   "removedIn500": {
     "customersettings.phonenumbervalidationuseregex": "removed in 5.00: 5.00 validates phone numbers with libphonenumber when CustomerSettings.PhoneNumberValidationEnabled is on",

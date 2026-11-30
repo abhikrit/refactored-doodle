@@ -136,6 +136,46 @@ const testNames = testFiles(join(ROOT, 'tests'))
 expectEmpty('test name -> AC ID', testNames.filter((t) => !criterionIds.has(t)), 'CLAUDE.md: test name = AC ID');
 ok.push(`tests named by an AC ID: ${new Set(testNames).size}`);
 
+// ---- no PRD identifier reaches a screen (the user asked for none) ----------
+// Feature, story, criterion, rule, contract, state and audit ids belong in the code and in
+// /trace, never in what a person reads on a page. Comments and the registries the explorer
+// renders from are exempt; the check reads the JSX a screen is written in.
+function screenFiles(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) return screenFiles(full);
+    return entry.name.endsWith('.jsx') ? [full] : [];
+  });
+}
+
+const AREA_CODES = [...areaCodes].join('|');
+const VISIBLE_ID = new RegExp(`\\b(?:AC|US|BR|IC|SM|AUD|OVR|PRD)-(?:${AREA_CODES})-|\\b(?:${AREA_CODES})-\\d{3}\\b`);
+const stripComments = (line) => line.replace(/\{?\s*\/\*[\s\S]*?\*\/\s*\}?/g, '').replace(/^\s*(\/\/|\*).*$/, '');
+const leaks = [];
+for (const file of screenFiles(join(ROOT, 'packages/web/src'))) {
+  // the feature explorer and the area pages render the registries, where the ids are the data
+  if (/areas|explorer|features/.test(file)) continue;
+  const lines = readFileSync(file, 'utf8').split('\n');
+  let inBlockComment = false;
+  lines.forEach((raw, i) => {
+    let line = raw;
+    if (inBlockComment) {
+      if (!line.includes('*/')) return;
+      line = line.slice(line.indexOf('*/') + 2);
+      inBlockComment = false;
+    }
+    const opened = line.lastIndexOf('/*');
+    if (opened !== -1 && !line.slice(opened).includes('*/')) {
+      inBlockComment = true;
+      line = line.slice(0, opened);
+    }
+    const code = stripComments(line);
+    if (VISIBLE_ID.test(code)) leaks.push(`${file.replace(`${ROOT}/`, '')}:${i + 1}`);
+  });
+}
+expectEmpty('screen text -> no PRD identifier', leaks, 'no PRD, AC, BR, IC, SM or AUD id on any screen');
+
 // ---- report ----------------------------------------------------------------
 console.log(`check-consistency: ${ok.length} checks passed`);
 if (fails.length) {

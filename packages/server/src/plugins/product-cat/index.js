@@ -13,6 +13,36 @@ import {
   registerListingLifecycle, vendorListingStateAsync, setPublishedAsync, submitForReviewAsync,
   canVendorAddProductsAsync, vendorProductLimitAsync, pauseReasonsAsync,
 } from './services/listing-lifecycle.js';
+import {
+  saveCategoryAsync, categoryTreeForAsync, categoryPageAsync, categoriesAdminAsync,
+  validateSeNameAsync,
+} from './services/categories.js';
+import {
+  insertProductAsync, updateProductAsync, mandatoryFieldsAsync, getTotalStockQuantityAsync,
+  searchProductsAsync as hostSearchProductsAsync, addProductPictureAsync, addProductDocumentAsync,
+  productEditorFieldsAsync, measurementsAsync, overrideStateAsync, productStateViewAsync,
+  listingStateAsync, LISTING_STATE,
+} from './services/products.js';
+import {
+  savePatternAsync, patternsAsync, generateSkuAsync, identifierViewAsync, skuInUseAsync,
+} from './services/identifiers.js';
+import {
+  saveSpecificationAttributeAsync, specificationAttributesAsync, setProductSpecificationAsync,
+  productSpecificationsAsync, filterableValuesAsync, filterByValueAsync, saveProductAttributeAsync,
+  addAttributeToProductAsync, priceWithAttributesAsync, handlingForShippingAsync,
+  productAttributesOfAsync,
+  localizedTabsAsync, saveLocalizedProductAsync, localizedProductAsync, preTranslateAsync,
+  generateDescriptionAsync,
+} from './services/attributes.js';
+import {
+  saveSchemaAsync, decideSchemaVersionAsync, schemasViewAsync, schemaInForceAsync, schemaGapsAsync,
+  registerSchemaProvider, qualityCheckAsync, schemaGapsViewAsync, recordListingViewAsync,
+  listingAuditAsync, schemasAsync, versionsAsync,
+} from './services/schema.js';
+import {
+  addPictureAsync, addVideoAsync, save360SetAsync, addBrochureAsync, save3dObjectAsync,
+  productMediaAsync,
+} from './services/media.js';
 import { authorizedForStoreAsync } from '../../core/store-mapping.js';
 import { currentCustomerAsync } from '../product-iam/services/identity.js';
 import { authorizeAsync } from '../../core/permissions.js';
@@ -48,8 +78,462 @@ export default definePlugin({
     // listings is built in this wave, because the seller features of this wave ask for it;
     // PRD-CAT-022 as a whole is not built and is not claimed below.
     registerListingLifecycle();
+    // IC-CAT-07: the required set of the category schemas, which the CAT-002 host asks for when it
+    // checks the mandatory fields of a listing (BR-CAT-002)
+    registerSchemaProvider();
 
     const r = Router();
+
+    /* -- PRD-CAT-001 the category taxonomy ---------------------------------------------- */
+    r.get('/taxonomy', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await categoryTreeForAsync({ customer, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+    r.get('/taxonomy/admin', async (req, res, next) => {
+      try { res.json(await categoriesAdminAsync()); } catch (err) { next(err); }
+    });
+    r.post('/taxonomy', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const saved = await saveCategoryAsync({
+          id: req.body?.id ?? null,
+          name: req.body?.name,
+          parentCategoryId: req.body?.parentCategoryId ?? 0,
+          displayOrder: req.body?.displayOrder ?? 0,
+          published: req.body?.published !== false,
+          localizedNames: req.body?.localizedNames ?? {},
+          subjectToAcl: req.body?.subjectToAcl === true,
+          limitedToCustomerRoles: req.body?.limitedToCustomerRoles ?? [],
+          limitedToStores: req.body?.limitedToStores ?? [],
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(saved.denied === true ? 403 : 200).json(saved);
+      } catch (err) { next(err); }
+    });
+    r.get('/taxonomy/:id/page', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const page = await categoryPageAsync({
+          categoryId: req.params.id,
+          customer,
+          storeId: req.storeId,
+          languageId: req.query.languageId ?? null,
+        });
+        res.status(page.notFound === true ? 404 : 200).json(page);
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-CAT-002 the product record, and its host ----------------------------------- */
+    r.post('/products', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const allowed = await authorizeAsync('Catalog.ProductsCreateEditDelete', customer);
+        if (allowed !== true) {
+          return res.status(403).json({
+            ok: false,
+            message: 'Access denied: Catalog.ProductsCreateEditDelete is required.',
+            permission: 'Catalog.ProductsCreateEditDelete',
+          });
+        }
+        const saved = await insertProductAsync({
+          product: req.body ?? {},
+          customer,
+          path: req.body?.path ?? 'Admin ProductController.Create',
+          storeId: req.storeId,
+        });
+        return res.status(saved.ok === true ? 200 : 400).json(saved);
+      } catch (err) { return next(err); }
+    });
+    r.patch('/products/:id', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const allowed = await authorizeAsync('Catalog.ProductsCreateEditDelete', customer);
+        if (allowed !== true) {
+          return res.status(403).json({
+            ok: false,
+            message: 'Access denied: Catalog.ProductsCreateEditDelete is required.',
+            permission: 'Catalog.ProductsCreateEditDelete',
+          });
+        }
+        const saved = await updateProductAsync({
+          product: req.params.id,
+          changes: req.body ?? {},
+          customer,
+          path: req.body?.path ?? 'Admin ProductController.Edit',
+          storeId: req.storeId,
+        });
+        return res.status(saved.ok === true ? 200 : 403).json(saved);
+      } catch (err) { return next(err); }
+    });
+    r.get('/products/:id/state', async (req, res, next) => {
+      try {
+        res.json(await productStateViewAsync({ productId: req.params.id, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/mandatory-fields', async (req, res, next) => {
+      try {
+        const product = await productAsync(req.params.id);
+        if (!product) return res.status(404).json({ ok: false, message: 'no such product' });
+        return res.json(await mandatoryFieldsAsync({ product, storeId: req.storeId }));
+      } catch (err) { return next(err); }
+    });
+    r.get('/products/:id/stock', async (req, res, next) => {
+      try {
+        res.json(await getTotalStockQuantityAsync({
+          productId: req.params.id,
+          warehouseId: req.query.warehouseId ?? null,
+          useReservedQuantity: req.query.useReservedQuantity === 'true',
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/measurements', async (req, res, next) => {
+      try {
+        res.json(await measurementsAsync({ productId: req.params.id, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+    r.get('/product-editor-fields', async (req, res, next) => {
+      try { res.json(await productEditorFieldsAsync({ storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.get('/host/overrides', async (req, res, next) => {
+      try { res.json(overrideStateAsync()); } catch (err) { next(err); }
+    });
+    r.get('/host/search', async (req, res, next) => {
+      try {
+        res.json(await hostSearchProductsAsync({
+          keywords: req.query.q ?? null,
+          categoryIds: req.query.categoryId ? [Number(req.query.categoryId)] : [],
+          vendorId: req.query.vendorId ?? null,
+          showHidden: req.query.showHidden === 'true',
+          orderBy: req.query.orderBy ?? 'Position',
+          pageIndex: Number(req.query.pageIndex ?? 0),
+          pageSize: Number(req.query.pageSize ?? 24),
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/pictures', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await addProductPictureAsync({
+          productId: req.params.id,
+          fileName: req.body?.fileName,
+          contentType: req.body?.contentType ?? null,
+          bytes: req.body?.fileContent ? Buffer.from(req.body.fileContent, 'utf8') : null,
+          customer,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/documents', async (req, res, next) => {
+      try {
+        res.json(await addProductDocumentAsync({
+          productId: req.params.id,
+          fileName: req.body?.fileName,
+          contentType: req.body?.contentType ?? null,
+          bytes: req.body?.fileContent ? Buffer.from(req.body.fileContent, 'utf8') : null,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-CAT-004 the attributes, and PRD-CAT-017 the languages ---------------------- */
+    r.get('/specification-attributes', async (req, res, next) => {
+      try { res.json(await specificationAttributesAsync()); } catch (err) { next(err); }
+    });
+    r.post('/specification-attributes', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const allowed = await authorizeAsync('Catalog.ProductsCreateEditDelete', customer);
+        if (allowed !== true) return res.status(403).json({ ok: false, message: 'Access denied.' });
+        return res.json(await saveSpecificationAttributeAsync({
+          id: req.body?.id ?? null,
+          name: req.body?.name,
+          options: req.body?.options ?? [],
+          localizedNames: req.body?.localizedNames ?? {},
+          actor: customer?.email ?? 'catalogue staff',
+          storeId: req.storeId,
+        }));
+      } catch (err) { return next(err); }
+    });
+    r.post('/products/:id/specifications', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const allowed = await authorizeAsync('Catalog.ProductsCreateEditDelete', customer);
+        if (allowed !== true) return res.status(403).json({ ok: false, message: 'Access denied.' });
+        return res.json(await setProductSpecificationAsync({
+          productId: req.params.id,
+          specificationAttributeId: req.body?.specificationAttributeId,
+          optionId: req.body?.optionId ?? null,
+          customValue: req.body?.customValue ?? null,
+          allowFiltering: req.body?.allowFiltering === true,
+          showOnProductPage: req.body?.showOnProductPage !== false,
+          actor: customer?.email ?? 'catalogue staff',
+          storeId: req.storeId,
+        }));
+      } catch (err) { return next(err); }
+    });
+    r.get('/products/:id/specifications', async (req, res, next) => {
+      try {
+        res.json(await productSpecificationsAsync({
+          productId: req.params.id, languageId: req.query.languageId ?? null,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/product-attributes/:productId', async (req, res, next) => {
+      try {
+        res.json(await productAttributesOfAsync({
+          productId: req.params.productId, languageId: req.query.languageId ?? null,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/product-attributes', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const allowed = await authorizeAsync('Catalog.ProductsCreateEditDelete', customer);
+        if (allowed !== true) return res.status(403).json({ ok: false, message: 'Access denied.' });
+        const saved = await saveProductAttributeAsync({
+          id: req.body?.id ?? null,
+          name: req.body?.name,
+          localizedNames: req.body?.localizedNames ?? {},
+          actor: customer?.email ?? 'catalogue staff',
+          storeId: req.storeId,
+        });
+        if (saved.ok !== true || !req.body?.productId) return res.json(saved);
+        const added = await addAttributeToProductAsync({
+          productId: req.body.productId,
+          productAttributeId: saved.attribute.id,
+          values: req.body?.values ?? [],
+          isRequired: req.body?.isRequired === true,
+          controlType: req.body?.controlType ?? 'DropdownList',
+        });
+        return res.json({ ...saved, ...added, ok: added.ok === true });
+      } catch (err) { return next(err); }
+    });
+    r.post('/products/:id/price-with-attributes', async (req, res, next) => {
+      try {
+        res.json(await priceWithAttributesAsync({
+          productId: req.params.id,
+          chosenValueIds: req.body?.chosenValueIds ?? [],
+          languageId: req.body?.languageId ?? null,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/facets', async (req, res, next) => {
+      try {
+        res.json(await filterableValuesAsync({
+          categoryId: req.query.categoryId ?? null, storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/handling', async (req, res, next) => {
+      try {
+        res.json(await handlingForShippingAsync({ productId: req.params.id, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/localized', async (req, res, next) => {
+      try {
+        res.json(req.query.languageId
+          ? await localizedProductAsync({ productId: req.params.id, languageId: req.query.languageId })
+          : await localizedTabsAsync({ productId: req.params.id, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/localized', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const allowed = await authorizeAsync('Catalog.ProductsCreateEditDelete', customer);
+        if (allowed !== true) return res.status(403).json({ ok: false, message: 'Access denied.' });
+        return res.json(await saveLocalizedProductAsync({
+          productId: req.params.id,
+          languageId: req.body?.languageId,
+          values: req.body?.values ?? {},
+          actor: customer?.email ?? 'catalogue staff',
+          storeId: req.storeId,
+        }));
+      } catch (err) { return next(err); }
+    });
+    r.post('/products/:id/pre-translate', async (req, res, next) => {
+      try {
+        res.json(await preTranslateAsync({
+          productId: req.params.id,
+          languageId: req.body?.languageId,
+          sourceLanguageId: req.body?.sourceLanguageId ?? null,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/generate-description', async (req, res, next) => {
+      try {
+        res.json(await generateDescriptionAsync({ productId: req.params.id, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-CAT-005 the category schemas and the quality check ------------------------- */
+    r.get('/schemas', async (req, res, next) => {
+      try {
+        res.json({
+          ...await schemasViewAsync({ storeId: req.storeId }),
+          versions: await versionsAsync({}),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/schemas', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const saved = await saveSchemaAsync({
+          categoryId: req.body?.categoryId,
+          requiredSpecificationAttributeIds: req.body?.requiredSpecificationAttributeIds ?? [],
+          requiredFields: req.body?.requiredFields ?? [],
+          inheritToSubcategories: req.body?.inheritToSubcategories !== false,
+          minimumImagePixels: req.body?.minimumImagePixels ?? null,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(saved.denied === true ? 403 : 200).json(saved);
+      } catch (err) { next(err); }
+    });
+    r.post('/schemas/versions/:id/decide', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const decided = await decideSchemaVersionAsync({
+          versionId: req.params.id,
+          decision: req.body?.decision,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(decided.denied === true ? 403 : 200).json(decided);
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/quality-check', async (req, res, next) => {
+      try {
+        res.json(await qualityCheckAsync({ productId: req.params.id, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+    r.get('/schema-gaps', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await schemaGapsViewAsync({
+          vendorId: customer?.vendorId ?? req.query.vendorId ?? null, storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-CAT-016 the media ---------------------------------------------------------- */
+    r.get('/products/:id/media', async (req, res, next) => {
+      try {
+        res.json(await productMediaAsync({ productId: req.params.id, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/media/pictures', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await addPictureAsync({
+          productId: req.params.id,
+          fileName: req.body?.fileName,
+          contentType: req.body?.contentType ?? null,
+          bytes: req.body?.fileContent ? Buffer.from(req.body.fileContent, 'binary') : null,
+          widthPixels: req.body?.widthPixels ?? null,
+          heightPixels: req.body?.heightPixels ?? null,
+          altAttribute: req.body?.altAttribute ?? null,
+          customer,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/media/videos', async (req, res, next) => {
+      try {
+        res.json(await addVideoAsync({
+          productId: req.params.id, embedHtml: req.body?.embedHtml, storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/media/360', async (req, res, next) => {
+      try {
+        res.json(await save360SetAsync({
+          productId: req.params.id, pictureIds: req.body?.pictureIds ?? [], storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/media/brochures', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await addBrochureAsync({
+          productId: req.params.id,
+          title: req.body?.title ?? null,
+          fileName: req.body?.fileName,
+          contentType: req.body?.contentType ?? null,
+          bytes: req.body?.fileContent ? Buffer.from(req.body.fileContent, 'binary') : null,
+          customer,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/media/3d', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await save3dObjectAsync({
+          productId: req.params.id,
+          fileName: req.body?.fileName,
+          contentType: req.body?.contentType ?? null,
+          bytes: req.body?.fileContent ? Buffer.from(req.body.fileContent, 'binary') : null,
+          previewPictureId: req.body?.previewPictureId ?? null,
+          altText: req.body?.altText ?? null,
+          customer,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-CAT-032 the catalogue audit log -------------------------------------------- */
+    r.get('/products/:id/audit', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const audit = await listingAuditAsync({
+          productId: req.params.id, customer, storeId: req.storeId,
+        });
+        res.status(audit.denied === true ? 403 : 200).json(audit);
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/audit/view', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await recordListingViewAsync({
+          productId: req.params.id,
+          customer,
+          ipAddress: req.body?.ipAddress ?? req.ip ?? null,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-CAT-003 the identifier patterns -------------------------------------------- */
+    r.get('/sku-patterns', async (req, res, next) => {
+      try { res.json(await identifierViewAsync({ storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.post('/sku-patterns', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const allowed = await authorizeAsync('Catalog.ProductsCreateEditDelete', customer);
+        if (allowed !== true) {
+          return res.status(403).json({
+            ok: false, message: 'Access denied: Catalog.ProductsCreateEditDelete is required.',
+          });
+        }
+        return res.json(await savePatternAsync({
+          id: req.body?.id ?? null,
+          prefix: req.body?.prefix ?? '',
+          includeYear: req.body?.includeYear !== false,
+          sequenceDigits: req.body?.sequenceDigits ?? 5,
+          isActive: req.body?.isActive !== false,
+          actor: customer?.email ?? 'catalogue staff',
+          storeId: req.storeId,
+        }));
+      } catch (err) { return next(err); }
+    });
+
     r.get('/listings/:vendorId', async (req, res, next) => {
       try {
         res.json(await vendorListingStateAsync({ vendorId: req.params.vendorId, storeId: req.storeId }));
@@ -149,6 +633,13 @@ export default definePlugin({
       } catch (err) { return next(err); }
     });
     ctx.addRouter('/api/catalogue', r);
-    ctx.declare({ built: true, owns: ['PRD-CAT-001', 'PRD-CAT-002', 'PRD-CAT-012', 'PRD-CAT-013', 'PRD-CAT-039'], note: 'category tree, product record, price lists and tier prices are built in Session 0' });
+    ctx.declare({
+      built: true,
+      owns: [
+        'PRD-CAT-001', 'PRD-CAT-002', 'PRD-CAT-003', 'PRD-CAT-004', 'PRD-CAT-005', 'PRD-CAT-012',
+        'PRD-CAT-013', 'PRD-CAT-016', 'PRD-CAT-017', 'PRD-CAT-032', 'PRD-CAT-039',
+      ],
+      note: 'Batches A and B of PRD-CAT: the category taxonomy with its ACL, store mapping and slugs (BR-CAT-001), the product master record as the one IProductService host with its IC-CAT-04 providers (publish gate, guards, sellable stock, search contributors; OVR-REG, BR-CAT-031) and the identifier patterns with their locked sequence (BR-CAT-004). Batch B adds the product and specification attributes with their adjustments and filter values, the category schemas with their maker-checker versions and the listing quality check (BR-CAT-009, BR-CAT-010), the product media (several pictures with the native resize, videos, a 360-degree set, brochures and one 3D model), the localized product content with pre-translation, and the catalogue audit log. The price lists and tier prices were built in Session 0; the rest of the chapter is later batches.',
+    });
   },
 });

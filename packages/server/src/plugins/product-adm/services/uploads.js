@@ -92,8 +92,14 @@ export async function registerUploadContextAsync({
   return contexts.get(code);
 }
 
+const ADM_CODES = new Set(ADM_CONTEXTS.map((c) => c.code));
 export const uploadContextsAsync = async () => [...contexts.values()]
-  .map(({ resolver, ...rest }) => ({ ...rest, hasResolver: typeof resolver === 'function' }))
+  .map(({ resolver, ...rest }) => ({
+    ...rest,
+    hasResolver: typeof resolver === 'function',
+    // a context another module registered through IC-ADM-08, rather than one of the native actions
+    addedByAnotherModule: !ADM_CODES.has(rest.code),
+  }))
   .sort((a, b) => a.code.localeCompare(b.code));
 export const uploadScansAsync = () => scanRepo().getAllAsync();
 

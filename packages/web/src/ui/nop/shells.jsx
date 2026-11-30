@@ -552,6 +552,7 @@ const ADMIN_NAV = [
     children: [
       { label: 'Products', to: '/admin/catalog/products' },
       { label: 'Categories', to: '/admin/catalog/categories' },
+      { label: 'Category requirements', to: '/admin/catalog/category-requirements' },
       { label: 'Price lists', to: '/admin/catalog/price-lists' },
       { label: 'Bulk edit', to: '/admin/catalog/bulk-edit' },
     ],
@@ -609,6 +610,7 @@ const ADMIN_NAV = [
       { label: 'Configuration packs', to: '/admin/configuration/packs' },
       { label: 'Change sets', to: '/admin/configuration/change-sets' },
       { label: 'Feature registry', to: '/admin/configuration/feature-registry' },
+      { label: 'Product codes', to: '/admin/configuration/sku-patterns' },
       { label: 'Seller requirements', to: '/admin/configuration/seller-requirements' },
       { label: 'Seller tiers and types', to: '/admin/configuration/seller-tiers' },
       { label: 'Marketplace rules', to: '/admin/configuration/marketplace-rules' },
