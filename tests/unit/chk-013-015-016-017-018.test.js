@@ -10,6 +10,7 @@ import {
 import assert from 'node:assert/strict';
 import { startAsync, SESSIONS, createCustomerAsync } from './helpers/adm.js';
 import { repository } from '../../packages/server/src/core/repository.js';
+import { postReceivableAsync } from '../../packages/server/src/plugins/product-pay/services/receivables.js';
 import { saveSettingAsync, getSettingAsync } from '../../packages/server/src/core/settings.js';
 import { auditTrailAsync } from '../../packages/server/src/core/audit.js';
 import { lockHistory } from '../../packages/server/src/core/locker.js';
@@ -450,14 +451,16 @@ describe('PRD-CHK-016 buying on account', () => {
       accountId: applied.account.id, decision: 'approve', creditLimit: 2000, paymentTermsDays: 30, actor: finance,
     });
 
-    // PAY-033 answers with the open receivables of this company
-    registerProvider('IC-PAY-08', {
-      area: 'PAY',
-      feature: 'PRD-PAY-033',
-      name: 'open receivables',
-      fn: async ({ account }) => (Number(account.companyId) === Number(company.id)
-        ? { total: 1500, items: [{ amount: 1500, dueOnUtc: new Date(Date.now() + 86400000).toISOString() }] }
-        : null),
+    // PAY-033 answers with the open receivables of this company, through IC-PAY-08
+    await postReceivableAsync({
+      invoiceId: `INV-OVER-LIMIT-${company.id}`,
+      amount: 1500,
+      debtorType: 'Company',
+      companyId: company.id,
+      customerId: buyer.id,
+      dueDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+      actor: 'finance@example.com',
+      storeId: 1,
     });
 
     const approvedAccount = await accountForCustomerAsync({ customer: buyer, storeId: 1 });
@@ -547,13 +550,15 @@ describe('PRD-CHK-016 buying on account', () => {
     await decideCreditAsync({
       accountId: applied.account.id, decision: 'approve', creditLimit: 100000, paymentTermsDays: 30, actor: finance,
     });
-    registerProvider('IC-PAY-08', {
-      area: 'PAY',
-      feature: 'PRD-PAY-033',
-      name: 'overdue receivables',
-      fn: async ({ account }) => (Number(account.companyId) === Number(company.id)
-        ? { total: 1000, items: [{ amount: 1000, dueOnUtc: new Date(Date.now() - 30 * 86400000).toISOString() }] }
-        : null),
+    await postReceivableAsync({
+      invoiceId: `INV-OVERDUE-${company.id}`,
+      amount: 1000,
+      debtorType: 'Company',
+      companyId: company.id,
+      customerId: buyer.id,
+      dueDate: new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10),
+      actor: 'finance@example.com',
+      storeId: 1,
     });
 
     const blocked = await withSettingAsync('chk.credit.blockwhenoverdue', true, async () => withSettingAsync('chk.credit.overduegracedays', 7, async () => onAccountOfferAsync({ customer: buyer, total: 100, storeId: 1 }), 1), 1);

@@ -2021,3 +2021,644 @@ export function AdminDisbursements() {
     </AdminPage>
   );
 }
+
+/**
+ * PAY-006 and PAY-007: the instruments a business buyer pays with. Letters of credit are verified
+ * here before anything ships, and an escrow order's stages are released as the goods move.
+ */
+export function AdminTradeFinance() {
+  const [view, setView] = useState(null);
+  const [denied, setDenied] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [form, setForm] = useState({
+    orderNumber: '', issuingBank: '', lcNumber: '', expiryDate: '',
+  });
+  const [decisions, setDecisions] = useState({});
+
+  const load = useCallback(() => {
+    api.get('/payments/admin/trade-finance')
+      .then((d) => { setView(d); setDenied(null); })
+      .catch((err) => setDenied(err.message ?? 'Access denied'));
+  }, []);
+  useEffect(load, [load]);
+
+  const record = async () => {
+    const res = await api.post('/payments/admin/trade-finance/lc', {
+      orderNumber: form.orderNumber,
+      issuingBank: form.issuingBank || null,
+      lcNumber: form.lcNumber || null,
+      expiryDate: form.expiryDate || null,
+    }).catch((err) => ({ ok: false, message: err.message }));
+    if (res.ok !== true) { setNotice({ tone: 'error', text: res.message ?? 'That was not recorded.' }); return; }
+    setNotice({ tone: 'success', text: 'The letter of credit is recorded. Nothing ships until it is verified.' });
+    setForm({
+      orderNumber: '', issuingBank: '', lcNumber: '', expiryDate: '',
+    });
+    load();
+  };
+
+  const decide = async (letter, decision) => {
+    const res = await api.post(`/payments/admin/trade-finance/lc/${letter.id}/decision`, {
+      decision,
+      note: decisions[letter.id] ?? null,
+    }).catch((err) => ({ ok: false, message: err.message }));
+    if (res.ok !== true) { setNotice({ tone: 'warning', text: res.message ?? 'That could not be recorded.' }); return; }
+    setNotice(decision === 'verify'
+      ? { tone: 'success', text: `The instrument is verified, so order ${res.letterOfCredit.orderNumber} may now be shipped.` }
+      : {
+        tone: 'warning',
+        text: `The instrument is ${res.letterOfCredit.status.toLowerCase()}. The buyer and export staff were told and the order stays unpaid.`,
+      });
+    setDecisions({ ...decisions, [letter.id]: '' });
+    load();
+  };
+
+  const releaseStage = async (agreement) => {
+    const res = await api.post('/payments/admin/escrow/release', { orderNumber: agreement.orderNumber })
+      .catch((err) => ({ ok: false, message: err.message }));
+    setNotice(res.state === 'Released'
+      ? {
+        tone: 'success',
+        text: `Stage ${res.stage.sequence} (${res.stage.trigger}) was released${res.finalStage ? ' and the order is now paid in full.' : '.'}`,
+      }
+      : { tone: 'warning', text: res.reason ?? res.message ?? 'Nothing was released.' });
+    load();
+  };
+
+  if (denied) {
+    return (
+      <AdminPage title="Letters of credit and escrow" breadcrumb={salesCrumb({ label: 'Letters of credit and escrow' })}>
+        <Alert tone="error" title="Access denied">{denied}</Alert>
+      </AdminPage>
+    );
+  }
+
+  return (
+    <AdminPage
+      title="Letters of credit and escrow"
+      breadcrumb={salesCrumb({ label: 'Letters of credit and escrow' })}
+      intro="The two ways a business buyer pays when neither side will simply trust the other: a letter of credit from their bank, or money held in escrow and released as the goods move."
+    >
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+
+      <Panel title="Record a letter of credit" subtitle="What the buyer's bank issued, against one order">
+        <div className="grid gap-3 md:grid-cols-5">
+          <Field label="Order number"><Input value={form.orderNumber} onChange={(e) => setForm({ ...form, orderNumber: e.target.value })} /></Field>
+          <Field label="Issuing bank"><Input value={form.issuingBank} onChange={(e) => setForm({ ...form, issuingBank: e.target.value })} /></Field>
+          <Field label="Instrument number"><Input value={form.lcNumber} onChange={(e) => setForm({ ...form, lcNumber: e.target.value })} /></Field>
+          <Field label="Expiry date" hint="yyyy-mm-dd"><Input value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} /></Field>
+          <div className="flex items-end"><Button variant="primary" onClick={record}>Record</Button></div>
+        </div>
+        {view && (
+          <Citation className="mt-2">
+            No shipment may be created for an order paid this way until the instrument is verified: the check is one
+            guard of the order module&apos;s shipment host ({view.guard.contract}), so it holds wherever the shipment is
+            created from. Who may be offered these instruments is the
+            {view.bulkBuyer.role ? ` ${view.bulkBuyer.role} role the client configured.` : ' role the client configures; none is set yet.'}
+            {view.bulkBuyer.notStatedInSource ? ' What makes a buyer a bulk buyer is not stated in source.' : ''}
+          </Citation>
+        )}
+      </Panel>
+
+      {!view ? <Spinner /> : (
+        <>
+          <Panel title="Letters of credit" bodyClass="p-0">
+            {view.letters.length === 0
+              ? <p className="p-4 text-[13px] text-nop-muted">No letter of credit has been recorded yet.</p>
+              : (
+                <Grid
+                  columns={[
+                    { key: 'orderNumber', header: 'Order', render: (l) => <span className="font-mono">{l.orderNumber}</span> },
+                    { key: 'lcNumber', header: 'Instrument', render: (l) => l.lcNumber ?? '-' },
+                    { key: 'issuingBank', header: 'Issuing bank', render: (l) => l.issuingBank ?? '-' },
+                    { key: 'amount', header: 'Amount', align: 'right', render: (l) => `${l.currencyCode ?? ''} ${l.amount}` },
+                    { key: 'expiryDate', header: 'Expires', render: (l) => l.expiryDate ?? '-' },
+                    {
+                      key: 'status',
+                      header: 'State',
+                      render: (l) => (
+                        <Badge tone={l.status === 'Verified' ? 'green' : l.status === 'Received' ? 'amber' : 'red'}>
+                          {l.status}
+                        </Badge>
+                      ),
+                    },
+                    { key: 'verifiedBy', header: 'Verified by', render: (l) => l.verifiedBy ?? '-' },
+                    {
+                      key: 'act',
+                      header: '',
+                      align: 'right',
+                      render: (l) => (l.status === 'Received' ? (
+                        <span className="flex items-center justify-end gap-2">
+                          <Input
+                            aria-label={`Note for ${l.orderNumber}`}
+                            className="w-40"
+                            placeholder="what was checked"
+                            value={decisions[l.id] ?? ''}
+                            onChange={(e) => setDecisions({ ...decisions, [l.id]: e.target.value })}
+                          />
+                          <Button size="sm" variant="success" onClick={() => decide(l, 'verify')}>Verify</Button>
+                          <Button size="sm" onClick={() => decide(l, 'reject')}>Reject</Button>
+                        </span>
+                      ) : '-'),
+                    },
+                  ]}
+                  rows={view.letters}
+                  rowKey={(l) => l.id}
+                />
+              )}
+          </Panel>
+
+          <Panel title="Escrow agreements" subtitle={view.hold.label} bodyClass="p-0">
+            {view.agreements.length === 0
+              ? <p className="p-4 text-[13px] text-nop-muted">No order is held in escrow.</p>
+              : view.agreements.map((agreement) => (
+                <div key={agreement.id} className="border-b border-nop-border last:border-b-0 p-4">
+                  <div className="flex flex-wrap items-center gap-3 mb-2">
+                    <span className="font-mono text-[13px]">{agreement.orderNumber}</span>
+                    <Badge tone={agreement.balance === 0 ? 'green' : 'amber'}>
+                      {agreement.balance === 0 ? 'released in full' : `${agreement.currencyCode ?? ''} ${agreement.balance} still held`}
+                    </Badge>
+                    <span className="text-[12.5px] text-nop-muted">{agreement.providerReference}</span>
+                    <span className="ml-auto">
+                      <Button size="sm" variant="primary" onClick={() => releaseStage(agreement)}>Release the next stage</Button>
+                    </span>
+                  </div>
+                  <Grid
+                    dense
+                    columns={[
+                      { key: 'sequence', header: '#' },
+                      { key: 'trigger', header: 'Released on' },
+                      { key: 'share', header: 'Share', align: 'right', render: (s) => (s.share === null ? 'not stated' : s.share) },
+                      {
+                        key: 'status',
+                        header: 'State',
+                        render: (s) => (
+                          <Badge tone={s.status === 'Released' ? 'green' : s.status === 'Releasing' ? 'amber' : 'slate'}>
+                            {s.status}
+                          </Badge>
+                        ),
+                      },
+                      { key: 'attempts', header: 'Tries', align: 'right' },
+                      { key: 'lastError', header: 'Last problem', render: (s) => s.lastError ?? '-' },
+                    ]}
+                    rows={agreement.stages}
+                    rowKey={(s) => s.id}
+                  />
+                </div>
+              ))}
+            <Citation className="p-4">
+              A stage is released only in order and only while no dispute is open on the order: the release asks the
+              returns module and takes the order&apos;s own lock before any money moves. After the final stage the order is
+              marked paid through the order-processing service.
+            </Citation>
+          </Panel>
+        </>
+      )}
+    </AdminPage>
+  );
+}
+
+/**
+ * PAY-025 to PAY-027: what has been sent to the tax authority and what came back.
+ */
+export function AdminFiscalSubmissions() {
+  const [view, setView] = useState(null);
+  const [denied, setDenied] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [credential, setCredential] = useState('');
+
+  const load = useCallback(() => {
+    api.get('/payments/admin/fiscal')
+      .then((d) => { setView(d); setDenied(null); })
+      .catch((err) => setDenied(err.message ?? 'Access denied'));
+  }, []);
+  useEffect(load, [load]);
+
+  const run = async (submissionId = null) => {
+    const res = await api.post('/payments/admin/fiscal/run-task', { submissionId })
+      .catch((err) => ({ ok: false, message: err.message }));
+    if (res.ok !== true) { setNotice({ tone: 'error', text: res.message ?? 'Nothing was sent.' }); return; }
+    const accepted = (res.handled ?? []).filter((h) => h.status === 'Accepted').length;
+    const rejected = (res.handled ?? []).filter((h) => h.status === 'Rejected').length;
+    const waiting = (res.handled ?? []).filter((h) => h.status === 'Queued').length;
+    setNotice({
+      tone: rejected || waiting ? 'warning' : 'success',
+      text: `${accepted} accepted${rejected ? `, ${rejected} rejected` : ''}${waiting ? `, ${waiting} still waiting to go` : ''} through ${res.adapter}.`,
+    });
+    load();
+  };
+
+  const saveCredential = async () => {
+    const res = await api.post('/payments/admin/fiscal/credential', {
+      adapterName: view?.adapter?.name, value: credential,
+    }).catch((err) => ({ ok: false, message: err.message }));
+    if (res.ok !== true) { setNotice({ tone: 'error', text: res.message ?? 'That was not saved.' }); return; }
+    setNotice({ tone: 'success', text: 'The credential is stored for this client instance only and is never exported in a configuration pack.' });
+    setCredential('');
+  };
+
+  if (denied) {
+    return (
+      <AdminPage title="E-invoicing submissions" breadcrumb={salesCrumb({ label: 'E-invoicing submissions' })}>
+        <Alert tone="error" title="Access denied">{denied}</Alert>
+      </AdminPage>
+    );
+  }
+
+  return (
+    <AdminPage
+      title="E-invoicing submissions"
+      breadcrumb={salesCrumb({ label: 'E-invoicing submissions' })}
+      intro="Each invoice and credit note is sent to the tax authority, retried if it fails, and the official number and QR code it returns are printed on the document."
+      actions={<Button variant="primary" onClick={() => run(null)}>Send what is waiting</Button>}
+    >
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+      {!view ? <Spinner /> : (
+        <>
+          <Panel title="The authority for this country">
+            <KeyValue rows={[
+              ['Authority', view.adapter.name ?? 'none is selected for this country'],
+              ['Country', view.adapter.country ?? '-'],
+              ['Waiting to go', String(view.queued)],
+              ['Retries on a transient failure', view.retry.notStatedInSource
+                ? 'not stated in source - the configuration pack carries it'
+                : String(view.retry.retryCount)],
+              ['Document tokens', view.tokenProvider.tokens.join(', ')],
+            ]}
+            />
+            <div className="grid gap-3 md:grid-cols-3 mt-3">
+              <Field label="Authority credential" hint="stored for this instance only">
+                <Input type="password" value={credential} onChange={(e) => setCredential(e.target.value)} />
+              </Field>
+              <div className="flex items-end"><Button onClick={saveCredential}>Save the credential</Button></div>
+            </div>
+            <Citation className="mt-2">
+              {view.hold.label}: neither client source asks for electronic invoicing - it follows from the tax law of
+              each country - and the authority&apos;s interface specification has not been received, so what is sent is the
+              shape of the contract and not a binding payload. An invoice is final only once the authority accepts it.
+            </Citation>
+          </Panel>
+
+          <Panel title="Submissions" bodyClass="p-0">
+            {view.submissions.length === 0
+              ? <p className="p-4 text-[13px] text-nop-muted">Nothing has been submitted yet.</p>
+              : (
+                <Grid
+                  columns={[
+                    { key: 'documentType', header: 'Document' },
+                    { key: 'documentId', header: 'Reference', render: (s) => <span className="font-mono text-[12px]">{s.documentId}</span> },
+                    { key: 'orderNumber', header: 'Order', render: (s) => s.orderNumber ?? '-' },
+                    {
+                      key: 'status',
+                      header: 'State',
+                      render: (s) => (
+                        <Badge tone={s.status === 'Accepted' ? 'green' : s.status === 'Rejected' ? 'red' : 'amber'}>
+                          {s.status}
+                        </Badge>
+                      ),
+                    },
+                    { key: 'fiscalNumber', header: 'Official number', render: (s) => s.fiscalNumber ?? '-' },
+                    { key: 'attempts', header: 'Tries', align: 'right' },
+                    { key: 'lastError', header: 'Last problem', render: (s) => s.lastError ?? '-' },
+                    {
+                      key: 'act',
+                      header: '',
+                      align: 'right',
+                      render: (s) => (s.status === 'Accepted'
+                        ? '-'
+                        : <Button size="sm" onClick={() => run(s.id)}>Send</Button>),
+                    },
+                  ]}
+                  rows={view.submissions}
+                  rowKey={(s) => s.id}
+                />
+              )}
+          </Panel>
+        </>
+      )}
+    </AdminPage>
+  );
+}
+
+/**
+ * PAY-033: who owes what, how old it is, and what a lender has bought.
+ */
+export function AdminReceivables() {
+  const [view, setView] = useState(null);
+  const [denied, setDenied] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [allocation, setAllocation] = useState({ invoiceId: '', amount: '', reference: '' });
+
+  const load = useCallback(() => {
+    api.get('/payments/admin/receivables')
+      .then((d) => { setView(d); setDenied(null); })
+      .catch((err) => setDenied(err.message ?? 'Access denied'));
+  }, []);
+  useEffect(load, [load]);
+
+  const allocate = async () => {
+    const res = await api.post('/payments/admin/receivables/allocate', {
+      paymentReference: allocation.reference || null,
+      allocations: [{ invoiceId: allocation.invoiceId, amount: Number(allocation.amount) }],
+    }).catch((err) => ({ ok: false, message: err.message }));
+    if (res.ok !== true) {
+      setNotice({ tone: 'warning', text: res.refused?.[0]?.reason ?? res.message ?? 'That could not be allocated.' });
+      return;
+    }
+    const applied = res.applied[0];
+    setNotice({
+      tone: 'success',
+      text: `${applied.amount} was matched to invoice ${applied.invoiceId}; ${applied.openAmount} is still open${applied.assignedNotForPayout ? `. This invoice is financed, so the money is for ${applied.forwardToLender}, not the seller.` : '.'}`,
+    });
+    setAllocation({ invoiceId: '', amount: '', reference: '' });
+    load();
+  };
+
+  if (denied) {
+    return (
+      <AdminPage title="Accounts receivable" breadcrumb={salesCrumb({ label: 'Accounts receivable' })}>
+        <Alert tone="error" title="Access denied">{denied}</Alert>
+      </AdminPage>
+    );
+  }
+
+  return (
+    <AdminPage
+      title="Accounts receivable"
+      breadcrumb={salesCrumb({ label: 'Accounts receivable' })}
+      intro="What the customers who buy on credit owe: every invoice, what has been paid against it, how overdue it is, and where a lender has bought the debt."
+    >
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+      {!view ? <Spinner /> : (
+        <>
+          <Panel title="Match a payment to an invoice" subtitle="Part of an invoice may be matched; the rest stays open">
+            <div className="grid gap-3 md:grid-cols-4">
+              <Field label="Invoice"><Input value={allocation.invoiceId} onChange={(e) => setAllocation({ ...allocation, invoiceId: e.target.value })} /></Field>
+              <Field label="Amount"><Input value={allocation.amount} onChange={(e) => setAllocation({ ...allocation, amount: e.target.value })} /></Field>
+              <Field label="Payment reference"><Input value={allocation.reference} onChange={(e) => setAllocation({ ...allocation, reference: e.target.value })} /></Field>
+              <div className="flex items-end"><Button variant="primary" onClick={allocate}>Match it</Button></div>
+            </div>
+            <Citation className="mt-2">
+              {view.hold.label}: a receivables ledger is one of the paid plugins the platform only ships as a stub, so
+              whether to licence one or build it is still open; this is the in-house equivalent behind the same
+              interface. The due date of an invoice is its issue date plus the payment terms on the buyer&apos;s credit
+              account.
+            </Citation>
+          </Panel>
+
+          <Panel title="Ageing" bodyClass="p-0">
+            {view.aging.bands
+              ? (
+                <Grid
+                  columns={[
+                    { key: 'band', header: 'Age' },
+                    { key: 'count', header: 'Invoices', align: 'right' },
+                    { key: 'total', header: 'Open amount', align: 'right' },
+                  ]}
+                  rows={view.aging.bands}
+                  rowKey={(b) => b.band}
+                />
+              )
+              : (
+                <p className="p-4 text-[13px] text-nop-muted">
+                  No age bands are configured for this client, so nothing is grouped. The bands are a configuration
+                  value and are not stated in either client source.
+                </p>
+              )}
+          </Panel>
+
+          <Panel title="Open invoices" bodyClass="p-0">
+            {view.aging.rows.length === 0
+              ? <p className="p-4 text-[13px] text-nop-muted">Nothing is owed.</p>
+              : (
+                <Grid
+                  columns={[
+                    { key: 'invoiceId', header: 'Invoice', render: (r) => <span className="font-mono text-[12px]">{r.invoiceId}</span> },
+                    { key: 'debtorType', header: 'Owed by' },
+                    { key: 'orderNumber', header: 'Order', render: (r) => r.orderNumber ?? '-' },
+                    { key: 'dueDate', header: 'Due', render: (r) => r.dueDate ?? 'no terms set' },
+                    {
+                      key: 'daysOverdue',
+                      header: 'Days overdue',
+                      align: 'right',
+                      render: (r) => (r.daysOverdue === null ? '-' : r.daysOverdue),
+                    },
+                    { key: 'openAmount', header: 'Open', align: 'right' },
+                    {
+                      key: 'status',
+                      header: 'State',
+                      render: (r) => (
+                        <Badge tone={r.status === 'Settled' ? 'green' : r.status === 'Assigned' ? 'blue' : r.status === 'Offered' ? 'amber' : 'slate'}>
+                          {r.status}
+                        </Badge>
+                      ),
+                    },
+                    { key: 'payeeName', header: 'Paid to', render: (r) => r.payeeName ?? '-' },
+                  ]}
+                  rows={view.aging.rows}
+                  rowKey={(r) => r.receivableId}
+                />
+              )}
+          </Panel>
+
+          {view.forwardToLender.length > 0 && (
+            <Panel title="To forward to a lender" subtitle="Money received for an invoice a lender has bought: it is not the seller's">
+              <Grid
+                dense
+                columns={[
+                  { key: 'invoiceId', header: 'Invoice' },
+                  { key: 'amount', header: 'Amount', align: 'right' },
+                  { key: 'lender', header: 'Forward to' },
+                ]}
+                rows={view.forwardToLender}
+                rowKey={(f) => f.allocationId}
+              />
+            </Panel>
+          )}
+        </>
+      )}
+    </AdminPage>
+  );
+}
+
+/**
+ * PAY-035 and PAY-010 for a seller: the account the buyers pay into, the orders that came through
+ * it, the refunds the seller has made, and the split of an order the shop collected.
+ */
+export function AdminSellerPayments() {
+  const [view, setView] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [account, setAccount] = useState({ adapterId: 'Payments.TnmMpamba', accountIdentifier: '', credential: '' });
+  const [refund, setRefund] = useState({ orderNumber: '', amount: '', reference: '' });
+  const [split, setSplit] = useState({ orderNumber: '', data: null });
+
+  const load = useCallback(() => {
+    api.get('/payments/seller/direct-payment')
+      .then(setView)
+      .catch((err) => setNotice({ tone: 'error', text: err.message ?? 'Access denied' }));
+  }, []);
+  useEffect(load, [load]);
+
+  const connect = async () => {
+    const res = await api.post('/payments/seller/direct-payment/account', account)
+      .catch((err) => ({ ok: false, message: err.message }));
+    if (res.ok !== true) { setNotice({ tone: 'error', text: res.message ?? 'The account was not connected.' }); return; }
+    setNotice({ tone: 'success', text: 'Your payment account is connected. The buyer pays into it directly and the shop records the result.' });
+    setAccount({ ...account, accountIdentifier: '', credential: '' });
+    load();
+  };
+
+  const recordRefund = async () => {
+    const res = await api.post('/payments/seller/direct-payment/refund', {
+      orderNumber: refund.orderNumber,
+      amount: refund.amount === '' ? null : Number(refund.amount),
+      reference: refund.reference || null,
+    }).catch((err) => ({ ok: false, message: err.message }));
+    if (res.ok !== true) { setNotice({ tone: 'warning', text: res.message ?? 'That was not recorded.' }); return; }
+    setNotice({
+      tone: 'success',
+      text: `Recorded. The order is now ${res.orderPaymentStatus}. The shop moved no money: you refunded the buyer yourself.`,
+    });
+    setRefund({ orderNumber: '', amount: '', reference: '' });
+    load();
+  };
+
+  const loadSplit = async () => {
+    const data = await api.get(`/payments/splits/${split.orderNumber}`).catch((err) => ({ ok: false, message: err.message }));
+    setSplit({ ...split, data });
+  };
+
+  return (
+    <AdminPage
+      title="My payments"
+      breadcrumb={salesCrumb({ label: 'My payments' })}
+      intro="Where the buyers' money goes: into your own account where the shop allows it, and how an order the shop collected is divided."
+    >
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+      {!view ? <Spinner /> : (
+        <>
+          <Panel title="My payment account" subtitle={view.setting.enabled ? 'Buyers can pay you directly' : 'This shop collects payments itself'}>
+            {view.setting.enabled ? (
+              <div className="grid gap-3 md:grid-cols-4">
+                <Field label="Rail">
+                  <Select
+                    value={account.adapterId}
+                    onChange={(e) => setAccount({ ...account, adapterId: e.target.value })}
+                  >
+                    <option value="Payments.TnmMpamba">TNM Mpamba till</option>
+                    <option value="Payments.AirtelMoney">Airtel Money till</option>
+                    <option value="Payments.MPesa">M-Pesa paybill</option>
+                    <option value="Payments.BankTransfer">Bank account</option>
+                  </Select>
+                </Field>
+                <Field label="Account"><Input value={account.accountIdentifier} onChange={(e) => setAccount({ ...account, accountIdentifier: e.target.value })} /></Field>
+                <Field label="Credential" hint="kept for this shop only">
+                  <Input type="password" value={account.credential} onChange={(e) => setAccount({ ...account, credential: e.target.value })} />
+                </Field>
+                <div className="flex items-end"><Button variant="primary" onClick={connect}>Connect</Button></div>
+              </div>
+            ) : (
+              <Alert tone="info">
+                This shop has not switched on direct payment to sellers, so buyers pay the shop and you are paid in the
+                settlement run.
+              </Alert>
+            )}
+            {view.accounts.length > 0 && (
+              <div className="mt-3">
+                <Grid
+                  dense
+                  columns={[
+                    { key: 'adapterId', header: 'Rail' },
+                  { key: 'accountIdentifier', header: 'Account' },
+                    { key: 'credentialsRef', header: 'Credential', render: (a) => (a.credentialsRef ? 'set' : 'not set') },
+                    { key: 'isActive', header: 'Active', render: (a) => <Badge tone={a.isActive ? 'green' : 'slate'}>{a.isActive ? 'Yes' : 'No'}</Badge> },
+                  ]}
+                  rows={view.accounts}
+                  rowKey={(a) => a.id}
+                />
+              </div>
+            )}
+            <Citation className="mt-2">
+              {view.hold.label}: where a buyer pays you directly the shop creates no split, no escrow and no payout -
+              the commission is invoiced to you instead. A basket with several sellers cannot be paid this way.
+            </Citation>
+          </Panel>
+
+          <Panel title="Orders paid into my account" bodyClass="p-0">
+            {view.orders.length === 0
+              ? <p className="p-4 text-[13px] text-nop-muted">No order has been paid into your own account.</p>
+              : (
+                <Grid
+                  columns={[
+                    { key: 'orderNumber', header: 'Order', render: (o) => <span className="font-mono">{o.orderNumber}</span> },
+                    { key: 'amount', header: 'Amount', align: 'right', render: (o) => `${o.currency ?? ''} ${o.amount}` },
+                    { key: 'status', header: 'Payment', render: (o) => <Badge tone={o.status === 'Successful' ? 'green' : 'amber'}>{o.status}</Badge> },
+                    { key: 'paymentStatus', header: 'Order' },
+                    { key: 'providerRef', header: 'Reference', render: (o) => <span className="font-mono text-[12px]">{o.providerRef}</span> },
+                  ]}
+                  rows={view.orders}
+                  rowKey={(o) => o.orderNumber}
+                />
+              )}
+          </Panel>
+
+          <Panel title="Record a refund I made" subtitle="You refunded the buyer yourself; the shop records it">
+            <div className="grid gap-3 md:grid-cols-4">
+              <Field label="Order number"><Input value={refund.orderNumber} onChange={(e) => setRefund({ ...refund, orderNumber: e.target.value })} /></Field>
+              <Field label="Amount" hint="leave empty for the whole order"><Input value={refund.amount} onChange={(e) => setRefund({ ...refund, amount: e.target.value })} /></Field>
+              <Field label="Reference"><Input value={refund.reference} onChange={(e) => setRefund({ ...refund, reference: e.target.value })} /></Field>
+              <div className="flex items-end"><Button variant="primary" onClick={recordRefund}>Record the refund</Button></div>
+            </div>
+            {view.refunds.length > 0 && (
+              <div className="mt-3">
+                <Grid
+                  dense
+                  columns={[
+                    { key: 'orderNumber', header: 'Order' },
+                    { key: 'amount', header: 'Amount', align: 'right' },
+                    { key: 'reference', header: 'Reference', render: (r) => r.reference ?? '-' },
+                    { key: 'contestedOnUtc', header: 'Contested', render: (r) => (r.contestedOnUtc ? 'the buyer disputes it' : 'no') },
+                  ]}
+                  rows={view.refunds}
+                  rowKey={(r) => r.id}
+                />
+              </div>
+            )}
+          </Panel>
+
+          <Panel title="How an order was divided" subtitle="Your share, the delivery fee and the shop's commission">
+            <div className="grid gap-3 md:grid-cols-3">
+              <Field label="Order number"><Input value={split.orderNumber} onChange={(e) => setSplit({ ...split, orderNumber: e.target.value })} /></Field>
+              <div className="flex items-end"><Button onClick={loadSplit}>Show the split</Button></div>
+            </div>
+            {split.data && (split.data.ok === true ? (
+              <>
+                <KeyValue
+                  className="mt-3"
+                  rows={[
+                    ['My share', `${split.data.currency ?? ''} ${split.data.totals.sellerShare}`],
+                    ['Delivery fee', `${split.data.currency ?? ''} ${split.data.totals.logisticsFee}`],
+                    ["The shop's commission", `${split.data.currency ?? ''} ${split.data.totals.platformCommission}`],
+                    ['Tax on the commission', `${split.data.currency ?? ''} ${split.data.totals.commissionTax}`],
+                    ['Settled by', split.data.settlementOwner],
+                  ]}
+                />
+                {split.data.directPayment && (
+                  <Alert tone="info" className="mt-3">
+                    This order was paid into your own account, so there is nothing to divide. The commission is invoiced
+                    to you.
+                  </Alert>
+                )}
+                {split.data.exceptions.length > 0 && (
+                  <Alert tone="warning" className="mt-3">
+                    {split.data.exceptions[0].reason} - finance has been given the exception to look at.
+                  </Alert>
+                )}
+              </>
+            ) : <Alert tone="warning" className="mt-3">{split.data.message}</Alert>)}
+          </Panel>
+        </>
+      )}
+    </AdminPage>
+  );
+}

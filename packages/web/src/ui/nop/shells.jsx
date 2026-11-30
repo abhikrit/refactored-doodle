@@ -248,8 +248,15 @@ export function StorefrontShell({ children }) {
         <div className="mx-auto max-w-[1280px] px-4 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="hidden md:inline">{content?.tagline}</span>
           <div className="ml-auto flex items-center gap-3">
+            {/* PAY-023: the choice is kept for the shopper, and the payment step shows the rate
+                and the amount that will actually be charged before they pay */}
             {currency && (
-              <select aria-label="Currency selector" className="border border-nop-border rounded-sm px-1.5 py-0.5 text-[12px]" defaultValue={currency.code}>
+              <select
+                aria-label="Currency selector"
+                className="border border-nop-border rounded-sm px-1.5 py-0.5 text-[12px]"
+                defaultValue={currency.code}
+                onChange={(e) => { api.post('/payments/currency', { code: e.target.value }).catch(() => {}); }}
+              >
                 {(entities.currencies ?? []).map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
               </select>
             )}
@@ -562,6 +569,10 @@ const ADMIN_NAV = [
       { label: 'Payments console', to: '/admin/sales/payments-console' },
       { label: 'Tax and tax reports', to: '/admin/sales/tax' },
       { label: 'Disbursement batches', to: '/admin/sales/disbursements' },
+      { label: 'Letters of credit and escrow', to: '/admin/sales/trade-finance' },
+      { label: 'E-invoicing submissions', to: '/admin/sales/e-invoicing' },
+      { label: 'Accounts receivable', to: '/admin/sales/receivables' },
+      { label: 'My payments (seller)', to: '/admin/sales/my-payments' },
     ],
   },
   {

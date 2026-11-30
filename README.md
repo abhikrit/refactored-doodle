@@ -69,7 +69,9 @@ npm run build && npm start
 Seeded sign-ins (synthetic, password `demo` for all): `buyer@example.com`,
 `company.buyer@example.com`, `admin@example.com`, `finance@example.com`,
 `finance.approver@example.com` (the second approver a disbursement batch needs), `risk@example.com`,
-`logistics@example.com`, `auditor@example.com`, and for Malawi Post `agent.lilongwe@example.com`.
+`logistics@example.com`, `auditor@example.com`, `seller@example.com` (the seller's own pages),
+`export.buyer@example.com` (the bulk buyer who may use a letter of credit or escrow), and for
+Malawi Post `agent.lilongwe@example.com`.
 
 ### Other commands
 

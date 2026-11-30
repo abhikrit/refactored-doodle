@@ -115,7 +115,10 @@ async function seedSecurityAsync() {
   // Security.AccessAdminPanel: "Administrators, Vendors and roles granted by IAM-007" (ADM
   // chapter section 4). The staff roles below are the IAM-007 grant for this prototype; Auditor
   // is deliberately left out, because SEC-010 gives an auditor a read-only surface of its own.
-  for (const role of ['Catalogue', 'Finance', 'Logistics', 'Warehouse', 'Support', 'Compliance', 'Agent', 'Risk', 'PlatformTeam', 'Operations', 'PrivacyOfficer', 'SecurityOfficer']) {
+  // Vendors are named in that same sentence, and native nopCommerce does let a vendor into the
+  // admin area with a restricted view: the seller portal of PAY section 11.1 is those pages.
+  // The native admin payment actions stay blocked for them (BR-PAY-082).
+  for (const role of ['Vendors', 'Catalogue', 'Finance', 'Logistics', 'Warehouse', 'Support', 'Compliance', 'Agent', 'Risk', 'PlatformTeam', 'Operations', 'PrivacyOfficer', 'SecurityOfficer']) {
     try { await grantAsync('Security.AccessAdminPanel', role); } catch { /* role not seeded */ }
   }
   // "Administration.Core.Approvals.Act: Administrators and the roles named on approval steps"

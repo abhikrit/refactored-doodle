@@ -123,6 +123,21 @@ import {
   recordSellerRefundAsync, contestSellerRefundAsync, postPaymentPlanAsync,
   directPaymentSettingAsync, resolveAccountForOrderAsync, DIRECT_SYSTEM_NAME, DIRECT_HOLD,
 } from './services/direct-payment.js';
+import {
+  currencyViewAsync, chooseCurrencyAsync, settlementPlanAsync, recordCurrencyAsync,
+  currenciesAsync, CURRENCY_HOLD,
+} from './services/currency.js';
+import {
+  postReceivableAsync, allocatePaymentAsync, agingReportAsync, statementAsync,
+  registerReceivablesProvider, receivablesViewAsync, RECEIVABLE_HOLD,
+} from './services/receivables.js';
+import { companyOfCustomerAsync } from '../product-iam/services/companies.js';
+import {
+  fiscalAdapterAsync, enqueueSubmissionAsync, runFiscalTaskAsync, queueCreditNoteAsync,
+  submitFiscalAsync, fiscalTokensAsync, registerFiscalTokenProvider, submissionsViewAsync,
+  invoiceIsFinalAsync, saveFiscalCredentialAsync, fiscalSecretKeyNames, DOCUMENT_TYPE,
+  FISCAL_HOLD,
+} from './services/fiscal.js';
 
 /**
  * AC-PAY-024-01-01: each adapter declares its PaymentMethodType, its RecurringPaymentType and a
@@ -420,6 +435,104 @@ export default definePlugin({
       fn: directAvailabilityAsync,
     });
 
+    // PAY-033 / IC-PAY-08: the one entry point CHK-016, SEL-025 and FIN-002 all come through
+    registerReceivablesProvider();
+
+    // AC-PAY-033-01-01: an on-account invoice raises a receivable at issue. The consumer only
+    // enqueues nothing of its own - posting a receivable is a record, not a payment - so it is
+    // written here as the invoice event arrives (BR-PAY-130).
+    ctx.events.subscribe('Invoice.Issued', {
+      area: 'PAY',
+      feature: 'PRD-PAY-033',
+      name: 'raise the receivable for an on-account invoice',
+      fn: async (payload) => {
+        try {
+          const order = payload?.order?.id
+            ? await ctx.repository('Order').getByIdAsync(Number(payload.order.id))
+            : (payload?.orderNumber
+              ? await ctx.repository('Order').getOneAsync((o) => o.orderNumber === payload.orderNumber)
+              : null);
+          if (!order || order.paymentMethodSystemName !== 'Payments.OnAccount') return;
+          const company = order.customerId
+            ? await companyOfCustomerAsync({ customerId: order.customerId }).catch(() => null)
+            : null;
+          await postReceivableAsync({
+            invoiceId: payload?.invoice?.id ?? payload?.invoiceId ?? payload?.documentId,
+            amount: order.total,
+            debtorType: company?.hasCompany ? 'Company' : 'Customer',
+            customerId: order.customerId ?? null,
+            companyId: company?.companyId ?? null,
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            currencyCode: order.currency ?? null,
+            issuedOn: payload?.issuedOn ?? null,
+            actor: 'PRD-ORD-009 invoice',
+            storeId: order.storeId ?? 1,
+          });
+        } catch { /* a consumer never breaks the action that raised the event */ }
+      },
+    });
+
+    // AC-PAY-025-02-01 / IC-DOC-02: the fiscal number and QR are printed by DOC-001 through this
+    // token provider. PAY never overrides IPdfService (BR-DOC-001, OVR-REG).
+    registerFiscalTokenProvider();
+
+    // AC-PAY-025-01-01: the ORD event Invoice.Issued (IC-ORD-04). The consumer only enqueues the
+    // submission; the PAY task sends it through the country adapter.
+    ctx.events.subscribe('Invoice.Issued', {
+      area: 'PAY',
+      feature: 'PRD-PAY-025',
+      name: 'enqueue the fiscal submission',
+      fn: async (payload) => {
+        try {
+          await enqueueSubmissionAsync({
+            documentType: DOCUMENT_TYPE.Invoice,
+            documentId: payload?.invoice?.id ?? payload?.invoiceId ?? payload?.documentId,
+            orderId: payload?.order?.id ?? payload?.orderId ?? null,
+            orderNumber: payload?.order?.orderNumber ?? payload?.orderNumber ?? null,
+            storeId: payload?.storeId ?? 1,
+          });
+        } catch { /* a consumer never breaks the action that raised the event */ }
+      },
+    });
+
+    // AC-PAY-025-03-01: a completed refund's credit note goes the same way
+    ctx.events.subscribe('Refund.Completed', {
+      area: 'PAY',
+      feature: 'PRD-PAY-025',
+      name: 'enqueue the credit note',
+      fn: async (payload) => {
+        try {
+          if (!payload?.orderNumber && !payload?.orderId) return;
+          await queueCreditNoteAsync({
+            refundId: payload.refundId ?? payload.id,
+            orderId: payload.orderId ?? null,
+            orderNumber: payload.orderNumber ?? null,
+            storeId: payload.storeId ?? 1,
+          });
+        } catch { /* swallowed on purpose */ }
+      },
+    });
+
+    // AC-PAY-023-01-01: the order keeps the customer currency and the rate that applied
+    registerPlacementParticipant({
+      area: 'PAY',
+      feature: 'PRD-PAY-023',
+      name: 'customer currency and rate',
+      lockKey: () => null,
+      fn: async ({ phase, order, sessionId = null }) => {
+        if (phase !== 'Confirm' || !order?.id) return { ok: true };
+        await recordCurrencyAsync({
+          orderId: order.id,
+          systemName: order.paymentMethodSystemName,
+          sessionId,
+          customerId: order.customerId ?? null,
+          storeId: order.storeId ?? 1,
+        });
+        return { ok: true };
+      },
+    });
+
     // AC-PAY-010-01-01: the splits of a paid order. The consumer only enqueues; the task writes
     // the split records, asking SEL-016 for the rule versions in force (IC-SEL-02).
     ctx.events.subscribe('OrderPaidEvent', {
@@ -518,7 +631,7 @@ export default definePlugin({
         'ordersettings.autocanceldelay',
         'ordersettings.autocancelignoredpaymentmethods',
       ],
-      secretKeys: allSecretKeyNames(),
+      secretKeys: [...allSecretKeyNames(), ...fiscalSecretKeyNames()],
       packDefaults: {
         'remindersettings.pendingordersenabled': {
           value: false,
@@ -1315,20 +1428,123 @@ export default definePlugin({
       orderNumber: req.params.orderNumber,
     })));
 
+    /* -- PRD-PAY-023 multi-currency settlement ------------------------------------------- */
+    r.get('/currency', send(async (req) => {
+      const customer = await me(req);
+      return currencyViewAsync({
+        sessionId: req.sessionId,
+        customerId: customer?.id ?? null,
+        systemName: req.query.paymentMethodSystemName ?? null,
+        amount: req.query.amount ? Number(req.query.amount) : null,
+        storeId: req.storeId,
+      });
+    }));
+    r.post('/currency', send(async (req) => {
+      const customer = await me(req);
+      return chooseCurrencyAsync({
+        sessionId: req.sessionId,
+        customerId: customer?.id ?? null,
+        code: req.body?.code,
+        storeId: req.storeId,
+      });
+    }));
+    r.get('/currency/plan', send(async (req) => {
+      const customer = await me(req);
+      return settlementPlanAsync({
+        systemName: req.query.paymentMethodSystemName,
+        amount: Number(req.query.amount ?? 0),
+        sessionId: req.sessionId,
+        customerId: customer?.id ?? null,
+        storeId: req.storeId,
+      });
+    }));
+
+    /* -- PRD-PAY-025 to PRD-PAY-027 fiscal e-invoicing ----------------------------------- */
+    r.get('/admin/fiscal', gate('Payments.Core.Tax.View'), send((req) => submissionsViewAsync({
+      storeId: req.storeId, status: req.query.status ?? null,
+    })));
+    r.post('/admin/fiscal/queue', gate('Payments.Core.Tax.View'), send((req) => enqueueSubmissionAsync({
+      documentType: req.body?.documentType ?? 'Invoice',
+      documentId: req.body?.documentId,
+      orderNumber: req.body?.orderNumber ?? null,
+      orderId: req.body?.orderId ?? null,
+      source: 'the e-invoicing screen',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/fiscal/run-task', gate('Payments.Core.Tax.View'), send(async (req) => runFiscalTaskAsync({
+      actor: req.actorEmail ?? 'finance',
+      storeId: req.storeId,
+      submissionId: req.body?.submissionId ?? null,
+      gateways: await messageGatewaysAsync(),
+    })));
+    r.get('/admin/fiscal/tokens/:documentId', gate('Payments.Core.Tax.View'), send((req) => fiscalTokensAsync({
+      documentId: req.params.documentId,
+    })));
+    r.post('/admin/fiscal/credential', gate('Configuration.ManagePaymentMethods'), send((req) => saveFiscalCredentialAsync({
+      adapterName: req.body?.adapterName,
+      key: req.body?.key ?? 'apikey',
+      value: req.body?.value,
+      actor: req.actorEmail ?? 'administrator',
+      storeId: req.storeId,
+    })));
+    r.get('/fiscal/final/:orderNumber', send((req) => invoiceIsFinalAsync({ orderNumber: req.params.orderNumber })));
+
+    /* -- PRD-PAY-033 accounts receivable ------------------------------------------------- */
+    r.get('/admin/receivables', gate('Payments.Core.Transactions.View'), send((req) => receivablesViewAsync({
+      storeId: req.storeId,
+    })));
+    r.get('/admin/receivables/aging', gate('Payments.Core.Transactions.View'), send((req) => agingReportAsync({
+      storeId: req.storeId, asAt: req.query.asAt ?? null,
+    })));
+    r.post('/admin/receivables', gate('Payments.Core.Transactions.CreateEditDelete'), send((req) => postReceivableAsync({
+      invoiceId: req.body?.invoiceId,
+      amount: req.body?.amount,
+      debtorType: req.body?.debtorType ?? 'Company',
+      debtorId: req.body?.debtorId ?? null,
+      customerId: req.body?.customerId ?? null,
+      companyId: req.body?.companyId ?? null,
+      vendorId: req.body?.vendorId ?? null,
+      orderNumber: req.body?.orderNumber ?? null,
+      currencyCode: req.body?.currencyCode ?? null,
+      actor: req.actorEmail ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/receivables/allocate', gate('Payments.Core.Transactions.CreateEditDelete'), send((req) => allocatePaymentAsync({
+      paymentId: req.body?.paymentId ?? null,
+      paymentReference: req.body?.paymentReference ?? null,
+      allocations: req.body?.allocations ?? [],
+      actor: req.actorEmail ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.get('/my/statement', send(async (req) => {
+      const customer = await me(req);
+      if (!customer) return { ok: false, message: 'sign in to see your statement' };
+      const company = await companyOfCustomerAsync({ customerId: customer.id }).catch(() => null);
+      return statementAsync({
+        customerId: customer.id,
+        companyId: company?.companyId ?? null,
+        vendorId: customer.vendorId ?? null,
+        storeId: req.storeId,
+      });
+    }));
+
     ctx.addRouter('/api/payments', r);
     ctx.declare({
       built: true,
       owns: [
-        'PRD-PAY-001', 'PRD-PAY-002', 'PRD-PAY-003', 'PRD-PAY-004', 'PRD-PAY-005', 'PRD-PAY-008',
-        'PRD-PAY-011', 'PRD-PAY-012', 'PRD-PAY-013', 'PRD-PAY-014', 'PRD-PAY-015', 'PRD-PAY-016',
-        'PRD-PAY-017', 'PRD-PAY-018', 'PRD-PAY-019', 'PRD-PAY-020', 'PRD-PAY-021', 'PRD-PAY-022',
-        'PRD-PAY-024', 'PRD-PAY-028', 'PRD-PAY-029', 'PRD-PAY-030', 'PRD-PAY-031', 'PRD-PAY-032',
-        'PRD-PAY-034', 'PRD-PAY-036',
+        'PRD-PAY-001', 'PRD-PAY-002', 'PRD-PAY-003', 'PRD-PAY-004', 'PRD-PAY-005', 'PRD-PAY-006',
+        'PRD-PAY-007', 'PRD-PAY-008', 'PRD-PAY-009', 'PRD-PAY-010', 'PRD-PAY-011', 'PRD-PAY-012',
+        'PRD-PAY-013', 'PRD-PAY-014', 'PRD-PAY-015', 'PRD-PAY-016', 'PRD-PAY-017', 'PRD-PAY-018',
+        'PRD-PAY-019', 'PRD-PAY-020', 'PRD-PAY-021', 'PRD-PAY-022', 'PRD-PAY-023', 'PRD-PAY-024',
+        'PRD-PAY-025', 'PRD-PAY-026', 'PRD-PAY-027', 'PRD-PAY-028', 'PRD-PAY-029', 'PRD-PAY-030',
+        'PRD-PAY-031', 'PRD-PAY-032', 'PRD-PAY-033', 'PRD-PAY-034', 'PRD-PAY-035', 'PRD-PAY-036',
       ],
       heldWithPrototypeDefault: [
-        'PRD-PAY-003', 'PRD-PAY-031', 'PRD-PAY-032', 'PRD-PAY-034', 'PRD-PAY-036',
+        'PRD-PAY-003', 'PRD-PAY-007', 'PRD-PAY-009', 'PRD-PAY-010', 'PRD-PAY-023', 'PRD-PAY-025',
+        'PRD-PAY-026', 'PRD-PAY-027', 'PRD-PAY-031', 'PRD-PAY-032', 'PRD-PAY-033', 'PRD-PAY-034',
+        'PRD-PAY-035', 'PRD-PAY-036',
       ],
-      note: `${connectors.length} payment connectors through IC-PAY-01: the lifecycle and idempotency, the rails, receipts, reconciliation, fees, refunds, chargebacks, risk, the operations console, tax, disbursements, the counter and offline direct payment. A payment exception is listed in the PAY console only while ${EXCEPTION_QUEUE_DECISION.decision} is open; the counter receipt and cash-up carry ${PHASE_HOLD.decision}; the offline-direct flow carries ${OFFLINE_HOLDS.decisions.join(', ')}`,
+      note: `All 36 PAY features: ${connectors.length} payment connectors through IC-PAY-01, the lifecycle and idempotency, every rail, receipts, reconciliation, fees, refunds, chargebacks, risk, the operations console, tax and tax reporting, disbursements, the counter, trade finance (letters of credit and escrow), the wallet, payment splits, multi-currency settlement, fiscal e-invoicing with its two country adapters, accounts receivable and both direct-payment flows. A payment exception is listed in the PAY console only while ${EXCEPTION_QUEUE_DECISION.decision} is open; the counter receipt and cash-up carry ${PHASE_HOLD.decision}; escrow, the wallet, splits and direct payment carry ${DIRECT_HOLD.decisions.join(', ')}, WAL-01 and FG-06; the fiscal framework carries ${FISCAL_HOLD.decisions.join(', ')}; receivables carry ${RECEIVABLE_HOLD.decision}; multi-currency carries ${CURRENCY_HOLD.decision}; the offline-direct flow carries ${OFFLINE_HOLDS.decisions.join(', ')}`,
     });
     // the operations not supported by any installed adapter, so the console shows the manual path
     const unsupported = await callAsync('Payments.CashAtOutlet', 'GetStatement', {});

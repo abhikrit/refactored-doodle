@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-30T08:12:06.056Z",
+  "generated": "2026-11-30T10:49:55.160Z",
   "generator": "scripts/build-trace.mjs",
   "registry": {
     "areas": 24,
@@ -31,14 +31,14 @@
   },
   "totals": {
     "features": 434,
-    "built": 120,
+    "built": 130,
     "partial": 3,
-    "heldWithDefault": 81,
+    "heldWithDefault": 72,
     "mocked": 24,
-    "notBuilt": 206,
+    "notBuilt": 205,
     "criteria": 2850,
-    "criteriaWithTests": 861,
-    "testsPassing": 861,
+    "criteriaWithTests": 912,
+    "testsPassing": 912,
     "testsFailing": 0,
     "stories": 1160,
     "reconciles": true
@@ -170,11 +170,11 @@
       "wave": 3,
       "waveName": "Buy",
       "features": 36,
-      "built": 26,
+      "built": 36,
       "partial": 0,
-      "held": 9,
+      "held": 0,
       "mocked": 0,
-      "notBuilt": 1
+      "notBuilt": 0
     },
     {
       "area": "DOC",
@@ -337,14 +337,14 @@
     {
       "client": "KTDA",
       "requirements": 95,
-      "demonstratedInPrototype": 34,
+      "demonstratedInPrototype": 39,
       "mappedToFeatures": 80,
       "projectService": 17
     },
     {
       "client": "MPC",
       "requirements": 411,
-      "demonstratedInPrototype": 121,
+      "demonstratedInPrototype": 123,
       "mappedToFeatures": 374,
       "projectService": 38
     }
@@ -3843,6 +3843,90 @@
       "status": "pass"
     },
     {
+      "criterion": "AC-PAY-006-01-01",
+      "feature": "PRD-PAY-006",
+      "test": "AC-PAY-006-01-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-006-02-01",
+      "feature": "PRD-PAY-006",
+      "test": "AC-PAY-006-02-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-006-02-02",
+      "feature": "PRD-PAY-006",
+      "test": "AC-PAY-006-02-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-006-02-03",
+      "feature": "PRD-PAY-006",
+      "test": "AC-PAY-006-02-03",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-006-03-01",
+      "feature": "PRD-PAY-006",
+      "test": "AC-PAY-006-03-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-007-01-01",
+      "feature": "PRD-PAY-007",
+      "test": "AC-PAY-007-01-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-007-02-01",
+      "feature": "PRD-PAY-007",
+      "test": "AC-PAY-007-02-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-007-02-02",
+      "feature": "PRD-PAY-007",
+      "test": "AC-PAY-007-02-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-007-02-03",
+      "feature": "PRD-PAY-007",
+      "test": "AC-PAY-007-02-03",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-007-02-04",
+      "feature": "PRD-PAY-007",
+      "test": "AC-PAY-007-02-04",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-007-02-05",
+      "feature": "PRD-PAY-007",
+      "test": "AC-PAY-007-02-05",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-007-02-06",
+      "feature": "PRD-PAY-007",
+      "test": "AC-PAY-007-02-06",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
       "criterion": "AC-PAY-008-01-01",
       "feature": "PRD-PAY-008",
       "test": "AC-PAY-008-01-01",
@@ -3888,6 +3972,97 @@
       "criterion": "AC-PAY-008-04-01",
       "feature": "PRD-PAY-008",
       "test": "AC-PAY-008-04-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-009-01-01",
+      "feature": "PRD-PAY-009",
+      "test": "AC-PAY-009-01-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-009-01-02",
+      "feature": "PRD-PAY-009",
+      "test": "AC-PAY-009-01-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-009-01-03",
+      "feature": "PRD-PAY-009",
+      "test": "AC-PAY-009-01-03",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-009-01-04",
+      "feature": "PRD-PAY-009",
+      "test": "AC-PAY-009-01-04",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-009-01-05",
+      "feature": "PRD-PAY-009",
+      "test": "AC-PAY-009-01-05",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-009-02-01",
+      "feature": "PRD-PAY-009",
+      "test": "AC-PAY-009-02-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-009-03-01",
+      "feature": "PRD-PAY-009",
+      "test": "AC-PAY-009-03-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-010-01-01",
+      "feature": "PRD-PAY-010",
+      "test": "AC-PAY-010-01-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-010-01-02",
+      "feature": "PRD-PAY-010",
+      "test": "AC-PAY-010-01-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-010-01-03",
+      "feature": "PRD-PAY-010",
+      "test": "AC-PAY-010-01-03",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-010-01-04",
+      "feature": "PRD-PAY-010",
+      "test": "AC-PAY-010-01-04",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-010-01-05",
+      "feature": "PRD-PAY-010",
+      "test": "AC-PAY-010-01-05",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-010-01-06",
+      "feature": "PRD-PAY-010",
+      "test": "AC-PAY-010-01-06",
       "suite": "node (API and rules)",
       "status": "pass"
     },
@@ -4403,6 +4578,27 @@
       "status": "pass"
     },
     {
+      "criterion": "AC-PAY-023-01-01",
+      "feature": "PRD-PAY-023",
+      "test": "AC-PAY-023-01-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-023-01-02",
+      "feature": "PRD-PAY-023",
+      "test": "AC-PAY-023-01-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-023-02-01",
+      "feature": "PRD-PAY-023",
+      "test": "AC-PAY-023-02-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
       "criterion": "AC-PAY-024-01-01",
       "feature": "PRD-PAY-024",
       "test": "AC-PAY-024-01-01",
@@ -4448,6 +4644,62 @@
       "criterion": "AC-PAY-024-02-02",
       "feature": "PRD-PAY-024",
       "test": "AC-PAY-024-02-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-025-01-01",
+      "feature": "PRD-PAY-025",
+      "test": "AC-PAY-025-01-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-025-01-02",
+      "feature": "PRD-PAY-025",
+      "test": "AC-PAY-025-01-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-025-01-03",
+      "feature": "PRD-PAY-025",
+      "test": "AC-PAY-025-01-03",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-025-02-01",
+      "feature": "PRD-PAY-025",
+      "test": "AC-PAY-025-02-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-025-03-01",
+      "feature": "PRD-PAY-025",
+      "test": "AC-PAY-025-03-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-025-04-01",
+      "feature": "PRD-PAY-025",
+      "test": "AC-PAY-025-04-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-026-01-01",
+      "feature": "PRD-PAY-026",
+      "test": "AC-PAY-026-01-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-027-01-01",
+      "feature": "PRD-PAY-027",
+      "test": "AC-PAY-027-01-01",
       "suite": "node (API and rules)",
       "status": "pass"
     },
@@ -4501,6 +4753,76 @@
       "status": "pass"
     },
     {
+      "criterion": "AC-PAY-033-01-01",
+      "feature": "PRD-PAY-033",
+      "test": "AC-PAY-033-01-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-033-01-02",
+      "feature": "PRD-PAY-033",
+      "test": "AC-PAY-033-01-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-033-01-03",
+      "feature": "PRD-PAY-033",
+      "test": "AC-PAY-033-01-03",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-033-01-04",
+      "feature": "PRD-PAY-033",
+      "test": "AC-PAY-033-01-04",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-033-01-05",
+      "feature": "PRD-PAY-033",
+      "test": "AC-PAY-033-01-05",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-033-01-06",
+      "feature": "PRD-PAY-033",
+      "test": "AC-PAY-033-01-06",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-033-01-07",
+      "feature": "PRD-PAY-033",
+      "test": "AC-PAY-033-01-07",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-033-01-08",
+      "feature": "PRD-PAY-033",
+      "test": "AC-PAY-033-01-08",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-033-02-01",
+      "feature": "PRD-PAY-033",
+      "test": "AC-PAY-033-02-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-033-02-02",
+      "feature": "PRD-PAY-033",
+      "test": "AC-PAY-033-02-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
       "criterion": "AC-PAY-034-01-01",
       "feature": "PRD-PAY-034",
       "test": "AC-PAY-034-01-01",
@@ -4525,6 +4847,41 @@
       "criterion": "AC-PAY-034-02-03",
       "feature": "PRD-PAY-034",
       "test": "AC-PAY-034-02-03",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-035-01-01",
+      "feature": "PRD-PAY-035",
+      "test": "AC-PAY-035-01-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-035-01-02",
+      "feature": "PRD-PAY-035",
+      "test": "AC-PAY-035-01-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-035-01-03",
+      "feature": "PRD-PAY-035",
+      "test": "AC-PAY-035-01-03",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-035-02-01",
+      "feature": "PRD-PAY-035",
+      "test": "AC-PAY-035-02-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PAY-035-03-01",
+      "feature": "PRD-PAY-035",
+      "test": "AC-PAY-035-03-01",
       "suite": "node (API and rules)",
       "status": "pass"
     },
@@ -12491,10 +12848,10 @@
       "wave": 3,
       "pack": "B2B trade pack",
       "implementation": "Code-level",
-      "state": "not-built",
+      "state": "built",
       "criteria": 5,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 5,
+      "criteriaPassing": 5,
       "heldBy": [],
       "prototypeDefaultLabel": null,
       "requirements": [
@@ -12502,7 +12859,33 @@
         "REQ-KTDA-PAY-008",
         "REQ-KTDA-PAY-009"
       ],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-PAY-006-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-006-02-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-006-02-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-006-02-03",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-006-03-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-PAY-007",
@@ -12512,10 +12895,10 @@
       "wave": 3,
       "pack": "B2B trade pack",
       "implementation": "External system",
-      "state": "held-default",
+      "state": "built",
       "criteria": 7,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 7,
+      "criteriaPassing": 7,
       "heldBy": [
         "PAY-DIRECT / LIC-01"
       ],
@@ -12523,7 +12906,43 @@
       "requirements": [
         "REQ-KTDA-PAY-008"
       ],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-PAY-007-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-007-02-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-007-02-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-007-02-03",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-007-02-04",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-007-02-05",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-007-02-06",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-PAY-008",
@@ -12589,10 +13008,10 @@
       "wave": 3,
       "pack": "Engagement and loyalty pack",
       "implementation": "Code-level",
-      "state": "held-default",
+      "state": "built",
       "criteria": 7,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 7,
+      "criteriaPassing": 7,
       "heldBy": [
         "FG-06",
         "PAY-DIRECT / LIC-01",
@@ -12602,7 +13021,43 @@
       "requirements": [
         "REQ-MPC-FR-130"
       ],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-PAY-009-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-009-01-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-009-01-03",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-009-02-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-009-03-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-009-01-04",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-009-01-05",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-PAY-010",
@@ -12612,10 +13067,10 @@
       "wave": 3,
       "pack": "Marketplace pack",
       "implementation": "Code-level",
-      "state": "held-default",
+      "state": "built",
       "criteria": 6,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 6,
+      "criteriaPassing": 6,
       "heldBy": [
         "PAY-DIRECT / LIC-01"
       ],
@@ -12623,7 +13078,38 @@
       "requirements": [
         "REQ-MPC-FR-133"
       ],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-PAY-010-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-010-01-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-010-01-03",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-010-01-04",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-010-01-05",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-010-01-06",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-PAY-011",
@@ -13249,10 +13735,10 @@
       "wave": 3,
       "pack": "Commerce extensions pack",
       "implementation": "Code-level",
-      "state": "held-default",
+      "state": "built",
       "criteria": 3,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 3,
+      "criteriaPassing": 3,
       "heldBy": [
         "C-FX"
       ],
@@ -13260,7 +13746,23 @@
       "requirements": [
         "REQ-KTDA-LOC-002"
       ],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-PAY-023-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-023-01-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-023-02-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-PAY-024",
@@ -13327,10 +13829,10 @@
       "wave": 3,
       "pack": "Core (always on)",
       "implementation": "Code-level",
-      "state": "held-default",
+      "state": "built",
       "criteria": 6,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 6,
+      "criteriaPassing": 6,
       "heldBy": [
         "PH-INF",
         "E-INV",
@@ -13341,7 +13843,38 @@
         "REQ-KTDA-ORD-002",
         "REQ-KTDA-TAX-001"
       ],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-PAY-025-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-025-01-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-025-02-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-025-03-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-025-04-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-025-01-03",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-PAY-026",
@@ -13351,10 +13884,10 @@
       "wave": 3,
       "pack": "Country: Kenya",
       "implementation": "External system",
-      "state": "held-default",
+      "state": "built",
       "criteria": 1,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 1,
+      "criteriaPassing": 1,
       "heldBy": [
         "PH-INF",
         "E-INV",
@@ -13362,7 +13895,13 @@
       ],
       "prototypeDefaultLabel": "Prototype default — decision PH-INF / E-INV / DOC-LIB pending",
       "requirements": [],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-PAY-026-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-PAY-027",
@@ -13372,10 +13911,10 @@
       "wave": 3,
       "pack": "Country: Malawi",
       "implementation": "External system",
-      "state": "held-default",
+      "state": "built",
       "criteria": 1,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 1,
+      "criteriaPassing": 1,
       "heldBy": [
         "PH-INF",
         "E-INV",
@@ -13383,7 +13922,13 @@
       ],
       "prototypeDefaultLabel": "Prototype default — decision PH-INF / E-INV / DOC-LIB pending",
       "requirements": [],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-PAY-027-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-PAY-028",
@@ -13538,16 +14083,67 @@
       "wave": 3,
       "pack": "B2B trade pack",
       "implementation": "Code-level",
-      "state": "held-default",
+      "state": "built",
       "criteria": 10,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 10,
+      "criteriaPassing": 10,
       "heldBy": [
         "PAID-STUB"
       ],
       "prototypeDefaultLabel": "Prototype default — decision PAID-STUB pending",
       "requirements": [],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-PAY-033-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-033-01-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-033-01-03",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-033-02-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-033-01-04",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-033-01-05",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-033-01-06",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-033-02-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-033-01-07",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-033-01-08",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-PAY-034",
@@ -13600,17 +14196,43 @@
       "wave": 3,
       "pack": "Marketplace pack",
       "implementation": "Code-level",
-      "state": "held-default",
+      "state": "built",
       "criteria": 5,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 5,
+      "criteriaPassing": 5,
       "heldBy": [
         "PO-REC-v8",
         "PAY-DIRECT / LIC-01"
       ],
       "prototypeDefaultLabel": "Prototype default — decision PO-REC-v8 / PAY-DIRECT / LIC-01 pending",
       "requirements": [],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-PAY-035-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-035-02-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-035-01-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-035-03-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PAY-035-01-03",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-PAY-036",

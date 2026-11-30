@@ -12,6 +12,39 @@ import {
   Alert, Badge, Button, Checkbox, Field, Input, Panel, ProductPicture, Select, Spinner, Textarea,
 } from '../../ui/nop/kit.jsx';
 
+/**
+ * PAY-023: what the shopper is told before they pay when the money changes currency - the rate,
+ * the amount that will actually be charged, and any conversion fee the client charges.
+ */
+function CurrencyDisclosure({ systemName, amount }) {
+  const [plan, setPlan] = useState(null);
+  useEffect(() => {
+    if (!systemName || amount === null || amount === undefined) { setPlan(null); return; }
+    api.get(`/payments/currency/plan?paymentMethodSystemName=${encodeURIComponent(systemName)}&amount=${amount}`)
+      .then(setPlan)
+      .catch(() => setPlan(null));
+  }, [systemName, amount]);
+  if (!plan || plan.ok !== true) return null;
+  if (plan.customerCurrency.code === plan.charge.currencyCode && plan.conversionFee === null) return null;
+  return (
+    <div className="mt-3">
+      <Alert tone="info" title="Before you pay">
+        <ul className="space-y-1 text-[12.5px]">
+          <li>
+            {plan.charge.inCustomerCurrency
+              ? `You will be charged ${plan.charge.currencyCode} ${plan.charge.amount}, in your own currency.`
+              : `You will be charged ${plan.charge.currencyCode} ${plan.charge.amount}: this way of paying settles in ${plan.baseCurrency.code}.`}
+          </li>
+          <li>{`Rate used: ${plan.disclosedBeforePayment.rateText}.`}</li>
+          {plan.conversionFee !== null
+            ? <li>{`Conversion fee: ${plan.charge.currencyCode} ${plan.conversionFee}.`}</li>
+            : <li>No conversion fee is charged.</li>}
+        </ul>
+      </Alert>
+    </div>
+  );
+}
+
 /* --------------------------------------------------------------------- cart --- */
 
 export function Cart() {
@@ -854,6 +887,7 @@ export function Checkout() {
                   </label>
                 ))}
               </div>
+              {method && <CurrencyDisclosure systemName={method} amount={state.totals?.total ?? null} />}
               {state.paymentMethodsExcluded.length > 0 && (
                 <div className="mt-3">
                   <Alert tone="info" title="Methods not offered for this cart">

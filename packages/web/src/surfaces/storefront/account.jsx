@@ -11,7 +11,7 @@ import {
 import { api } from '../../lib/api.js';
 import { useProduct, money } from '../../lib/store.jsx';
 import {
-  Alert, Badge, Button, Checkbox, Field, Grid, Input, KeyValue, Panel, Spinner,
+  Alert, Badge, Button, Checkbox, Field, Grid, Input, KeyValue, Panel, Select, Spinner,
 } from '../../ui/nop/kit.jsx';
 
 /**
@@ -231,6 +231,9 @@ export const ACCOUNT_NAV = [
   { to: '/account/privacy', label: 'Privacy' },
   { to: '/account/activity', label: 'Account activity' },
   { to: '/account/wishlist', label: 'Wishlist' },
+  // PAY-009 and PAY-033: the shopper's own money in the shop, and what they owe on account
+  { to: '/account/wallet', label: 'Wallet' },
+  { to: '/account/statement', label: 'Statement' },
 ];
 
 /**
@@ -598,3 +601,150 @@ export function AccountWishlist() {
   );
 }
 
+
+/**
+ * PAY-009 (AC-PAY-009-02-01): the balance the shopper holds in the shop and every movement of it.
+ * The wallet only becomes a way to pay once the client has chosen a spend model (decision WAL-01).
+ */
+export function AccountWallet() {
+  const [view, setView] = useState(null);
+  const [form, setForm] = useState({ amount: '', method: '' });
+  const [methods, setMethods] = useState([]);
+  const [notice, setNotice] = useState(null);
+
+  const load = useCallback(() => {
+    api.get('/payments/wallet').then(setView).catch(() => setView({ ok: false }));
+    api.get('/payments/methods').then((m) => setMethods(m.available ?? [])).catch(() => setMethods([]));
+  }, []);
+  useEffect(load, [load]);
+
+  const topUp = async () => {
+    const res = await api.post('/payments/wallet/top-up', {
+      amount: Number(form.amount),
+      paymentMethodSystemName: form.method || methods[0]?.systemName,
+      paymentData: { phone: '265880000001' },
+    }).catch((err) => ({ ok: false, message: err.message }));
+    if (res.ok !== true) { setNotice({ tone: 'warning', text: res.message ?? 'The top-up did not start.' }); return; }
+    setNotice({
+      tone: 'info',
+      text: `Your top-up is with ${form.method || methods[0]?.name}. ${res.balanceRisesWhen === undefined ? '' : 'Your balance goes up once that payment goes through.'}`,
+    });
+    setForm({ ...form, amount: '' });
+    load();
+  };
+
+  return (
+    <AccountLayout title="Wallet">
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+      {!view ? <Spinner /> : view.ok !== true || view.enabled !== true ? (
+        <Alert tone="info">This shop does not offer a wallet.</Alert>
+      ) : (
+        <>
+          <Panel title="My balance">
+            <KeyValue rows={[
+              ['Balance', `${view.currencyCode ?? ''} ${view.balance}`],
+              view.held > 0 ? ['Held for an order being placed', `${view.currencyCode ?? ''} ${view.held}`] : null,
+              ['Available to spend', `${view.currencyCode ?? ''} ${view.available}`],
+              ['How it can be spent', view.spendModel === 'a'
+                ? 'On a whole order, as a way to pay'
+                : view.spendModel === 'b'
+                  ? 'Taken off the total of any order, with the rest paid another way'
+                  : 'Not yet decided by the shop'],
+            ]}
+            />
+          </Panel>
+
+          <Panel title="Top up">
+            <div className="grid gap-3 md:grid-cols-3">
+              <Field label="Amount">
+                <Input value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+              </Field>
+              <Field label="Pay with">
+                <Select value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })}>
+                  <option value="">Choose a way to pay</option>
+                  {methods.filter((m) => m.systemName !== 'Payments.Wallet').map((m) => (
+                    <option key={m.systemName} value={m.systemName}>{m.name}</option>
+                  ))}
+                </Select>
+              </Field>
+              <div className="flex items-end"><Button variant="brand" onClick={topUp}>Top up</Button></div>
+            </div>
+            <p className="text-[12.5px] text-nop-muted mt-2">
+              Your balance goes up only when the top-up payment has gone through.
+            </p>
+          </Panel>
+
+          <Panel title="Every movement" bodyClass="p-0">
+            {view.entries.length === 0
+              ? <p className="p-4 text-[13px] text-nop-muted">Nothing has moved yet.</p>
+              : (
+                <ul className="divide-y divide-gray-100">
+                  {view.entries.map((entry) => (
+                    <li key={entry.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-[13px]">
+                      <Badge tone={entry.type === 'Spend' ? 'slate' : 'green'}>{entry.type}</Badge>
+                      <span className="font-medium">{view.currencyCode ?? ''} {entry.amount}</span>
+                      <span className="text-nop-muted">{entry.reference}</span>
+                      <span className="ml-auto text-[12px] text-nop-muted">
+                        {new Date(entry.createdOnUtc).toLocaleString('en-GB')}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+          </Panel>
+        </>
+      )}
+    </AccountLayout>
+  );
+}
+
+/**
+ * PAY-033 (AC-PAY-033-02-01 and AC-PAY-033-02-02): the statement of a buyer who buys on account -
+ * what is open, what is overdue, and who to pay where a lender has bought the invoice.
+ */
+export function AccountStatement() {
+  const [view, setView] = useState(null);
+  useEffect(() => {
+    api.get('/payments/my/statement').then(setView).catch(() => setView({ ok: false }));
+  }, []);
+
+  return (
+    <AccountLayout title="Statement">
+      {!view ? <Spinner /> : view.ok !== true || view.statement.length === 0 ? (
+        <Alert tone="info">You have nothing outstanding on account.</Alert>
+      ) : (
+        <>
+          <Panel title="What is outstanding">
+            <KeyValue rows={[
+              ['Open in all', String(view.openTotal)],
+              ['Of that, overdue', String(view.overdueTotal)],
+            ]}
+            />
+          </Panel>
+          <Panel title="Invoices" bodyClass="p-0">
+            <ul className="divide-y divide-gray-100">
+              {view.statement.map((line) => (
+                <li key={line.receivableId} className="px-4 py-3 text-[13px]">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-mono">{line.invoiceId}</span>
+                    {line.orderNumber && <span className="text-nop-muted">order {line.orderNumber}</span>}
+                    <Badge tone={line.status === 'Settled' ? 'green' : line.overdue ? 'red' : 'amber'}>
+                      {line.status === 'Settled' ? 'paid' : line.overdue ? 'overdue' : 'open'}
+                    </Badge>
+                    <span className="ml-auto font-medium">{line.openAmount} of {line.amount}</span>
+                  </div>
+                  <div className="text-[12.5px] text-nop-muted mt-1">
+                    {line.dueDate ? `Due ${line.dueDate}. ` : 'No payment terms are set yet. '}
+                    Pay {line.payTo.name ?? 'the shop'}
+                    {line.payTo.type === 'Lender' ? ' - this invoice has been financed, so pay the lender, not the seller' : ''}
+                    {line.payTo.remitToDetails ? `: ${line.payTo.remitToDetails}` : ''}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </>
+      )}
+    </AccountLayout>
+  );
+}

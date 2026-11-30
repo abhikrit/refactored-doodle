@@ -309,10 +309,12 @@ export async function completeRefundAsync({
   // AC-PAY-016-01-05: the module event a RET-sourced refund raises, carrying its source
   await publishAsync('Refund.Completed', {
     refundId: saved.id,
+    orderId: saved.orderId ?? null,
     orderNumber: saved.orderNumber,
     amount: saved.amount,
     sourceType: saved.sourceType,
     sourceId: saved.sourceId,
+    storeId,
     consumersOnlyEnqueue: true,
   });
 

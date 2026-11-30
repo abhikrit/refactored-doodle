@@ -325,7 +325,14 @@
     "src": {
       "recommendationserviceavailable": "boolean"
     },
-    "pay.escrow.stages": "array"
+    "pay.escrow.stages": "array",
+    "pay.wallet.enabled": "boolean",
+    "pay.wallet.spendmodel": "string",
+    "pay.directpayment.enabled": "boolean",
+    "pay.currency.conversionfee": "number",
+    "pay.currency.settlement": "object",
+    "pay.fiscal.retrycount": "number",
+    "pay.receivable.agingbands": "array"
   },
   "removedIn500": {
     "customersettings.phonenumbervalidationuseregex": "removed in 5.00: 5.00 validates phone numbers with libphonenumber when CustomerSettings.PhoneNumberValidationEnabled is on",
