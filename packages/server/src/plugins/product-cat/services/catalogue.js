@@ -91,5 +91,28 @@ export async function viewProductAsync(product, { customer, quantity = 1, storeI
     priceParts: price.parts,
     callForPrice: price.callForPrice,
     inStock: (product.stockQuantity ?? 0) > 0,
+    // the native ProductDetailsModel.StockAvailability text: nothing at all when the product does
+    // not manage its stock, the quantity when the shop displays it, otherwise in or out of stock
+    stockAvailability: stockAvailabilityOf(product),
   };
+}
+
+/** The native stock-availability text of one product. */
+export function stockAvailabilityOf(product) {
+  const manages = Number(product.manageInventoryMethod ?? 0) === 1
+    || product.manageInventoryMethod === 'ManageStock';
+  const byAttributes = Number(product.manageInventoryMethod ?? 0) === 2
+    || product.manageInventoryMethod === 'ManageStockByAttributes';
+  if (!manages && !byAttributes) return '';
+  if (product.displayStockAvailability === false) return '';
+  const quantity = Number(product.stockQuantity ?? 0);
+  if (quantity > 0) {
+    return product.displayStockQuantity === true
+      ? `${quantity} in stock`
+      : 'In stock';
+  }
+  if (product.backorderMode === 'AllowQtyBelow0' || product.backorderMode === 'AllowQtyBelow0AndNotifyCustomer') {
+    return 'In stock';
+  }
+  return 'Out of stock';
 }

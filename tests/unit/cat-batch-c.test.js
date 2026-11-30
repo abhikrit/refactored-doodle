@@ -612,6 +612,11 @@ describe('PRD-CAT-022 how a listing goes on sale', () => {
     assert.deepEqual(paused.reasonsInForce, ['SellerSuspended']);
     assert.equal((await repository('Product').getByIdAsync(Number(onSale.id))).published, false);
     assert.equal((await repository('Product').getByIdAsync(Number(draft.id))).published, false);
+    // the listing moves to Paused and carries the reason VendorPause (SM-CAT-01)
+    const pausedState = await listingStateAsync(onSale.id);
+    assert.equal(pausedState.state, LISTING_STATE.Paused);
+    assert.ok((pausedState.pauseReasons ?? []).includes('VendorPause'),
+      JSON.stringify(pausedState.pauseReasons));
     const trail = await auditTrailAsync({ entity: 'VendorListingPause' });
     assert.ok(trail.some((e) => e.event === 'AUD-CAT-016'), 'the pause is audited');
   });

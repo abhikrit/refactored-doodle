@@ -16,7 +16,14 @@ import {
   selectSearchProviderAsync, googleSyncAsync, syncedCatalogueAsync,
 } from './services/providers.js';
 import { eligibleAsync, filterEligibleAsync, lowStockActivityAsync, sellableAsync } from './services/eligibility.js';
-import { sortBasisAsync } from './services/sorting.js';
+import { sortBasisAsync, orderRowsAsync, unitsSoldAsync, originOfAsync, OWNED_SORTS } from './services/sorting.js';
+import {
+  categoryPageAsync, breadcrumbAsync, menusAsync,
+} from './services/browse.js';
+import {
+  registerFreshnessConsumers, queueForIndexAsync, indexQueueAsync, indexEntriesAsync,
+  runIndexTaskAsync, responseTimeReportAsync, measureSearchAsync,
+} from './services/freshness.js';
 import { currentCustomerAsync } from '../product-iam/services/identity.js';
 
 export default definePlugin({
@@ -59,6 +66,8 @@ export default definePlugin({
     // the relevance engine the shop may select, and the AI search 5.00 asks first (BR-SRC-150)
     registerSrcSearchProvider();
     registerGoogleAiProvider();
+    // PRD-SRC-026: the consumers that queue a changed product for re-indexing, and nothing else
+    registerFreshnessConsumers();
 
     ctx.providers.claimOverride('ISearchProvider', {
       owner: 'Product.SRC',
@@ -163,6 +172,58 @@ export default definePlugin({
         res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
       } catch (err) { next(err); }
     });
+    /* -- PRD-SRC-006 category browse ---------------------------------------------------- */
+    r.get('/categories/:id/page', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await categoryPageAsync({
+          categoryId: req.params.id,
+          page: Number(req.query.page ?? 1),
+          pageSize: req.query.pageSize ?? null,
+          viewMode: req.query.viewMode ?? null,
+          sort: req.query.sort ?? 'position',
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 404).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/categories/:id/breadcrumb', async (req, res, next) => {
+      try {
+        res.json(await breadcrumbAsync({ categoryId: req.params.id, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+    r.get('/menus', async (req, res, next) => {
+      try { res.json(await menusAsync({ storeId: req.storeId })); } catch (err) { next(err); }
+    });
+
+    /* -- PRD-SRC-026 freshness and response time ---------------------------------------- */
+    r.get('/index-queue', async (req, res, next) => {
+      try {
+        res.json({
+          queue: await indexQueueAsync({ pendingOnly: req.query.all !== 'true' }),
+          index: await indexEntriesAsync(),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/index-task', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const { authorizeAsync } = await import('../../core/permissions.js');
+        if (!await authorizeAsync('Configuration.ManageSettings', customer)) {
+          return res.status(403).json({ denied: true, permission: 'Configuration.ManageSettings' });
+        }
+        return res.json(await runIndexTaskAsync({ storeId: req.storeId }));
+      } catch (err) { return next(err); }
+    });
+    r.get('/response-time', async (req, res, next) => {
+      try {
+        res.json(await measureSearchAsync({
+          runs: Number(req.query.runs ?? 5), q: req.query.q ?? '', storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+
     r.get('/providers', async (req, res, next) => {
       try {
         res.json({
@@ -215,8 +276,11 @@ export default definePlugin({
     ctx.addRouter('/api/search', r);
     ctx.declare({
       built: true,
-      owns: ['PRD-SRC-001', 'PRD-SRC-002', 'PRD-SRC-003'],
-      note: 'Batch A of PRD-SRC: the keyword search through the one IProductService host with the native predicate (the name as a substring, the product code and the manufacturer part number only when equal, the descriptions and the tags only when the advanced options are ticked, the localized names of the working language and the product code of an attribute combination), the minimum term length, the tag pages, the advanced form, the search-as-you-type suggestions with their native settings, the faceted filters with OR inside an attribute and AND across attributes through the IC-SRC-02 contributor of the CAT-002 override, and the sort list with the two SRC values. The eligibility rules of PRD-SRC-019 and the sorts of PRD-SRC-005 have their seams here and are reported built with their own batch. The relevance engine behind the ISearchProvider seam is the in-house substitute decision P-2 allows (Search.Lucene cannot be selected, PAID-STUB) and the Google AI Commerce Search path of 5.00 is the mock of P-3 (BR-SRC-150).',
+      owns: [
+        'PRD-SRC-001', 'PRD-SRC-002', 'PRD-SRC-003', 'PRD-SRC-005', 'PRD-SRC-006', 'PRD-SRC-019',
+        'PRD-SRC-026',
+      ],
+      note: 'Batch A of PRD-SRC: the keyword search through the one IProductService host with the native predicate (the name as a substring, the product code and the manufacturer part number only when equal, the descriptions and the tags only when the advanced options are ticked, the localized names of the working language and the product code of an attribute combination), the minimum term length, the tag pages, the advanced form, the search-as-you-type suggestions with their native settings, the faceted filters with OR inside an attribute and AND across attributes through the IC-SRC-02 contributor of the CAT-002 override, and the sort list with the two SRC values. Then batch B: the sort list with the popularity and origin sorts of the IC-SRC-02 ordering provider (BR-SRC-030), the category pages with their trail, subcategories, featured block, view mode and page sizes, the eligibility rules (BR-SRC-050, BR-SRC-011) with the native low-stock activity asked of PRD-CAT-022, and the freshness of the results: the consumers that queue a changed product for re-indexing, the index task that keeps only listings on sale, and the response-time report against the target the client sets. The relevance engine behind the ISearchProvider seam is the in-house substitute decision P-2 allows (Search.Lucene cannot be selected, PAID-STUB) and the Google AI Commerce Search path of 5.00 is the mock of P-3 (BR-SRC-150).',
     });
   },
 });

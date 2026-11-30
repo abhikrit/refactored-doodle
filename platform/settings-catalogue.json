@@ -188,12 +188,14 @@
     "srcsettings": {
       "applyeligibilitytocategorylists": "boolean",
       "hideoutofstockinsearch": "boolean",
+      "indexintervalseconds": "number",
       "instockfacetenabled": "boolean",
       "locationfacetenabled": "boolean",
       "lowconnectivityretries": "number",
       "lowconnectivitytimeoutseconds": "number",
       "originattributename": "string",
       "popularityperioddays": "number",
+      "responsetimetargetms": "number",
       "sellerfacetenabled": "boolean",
       "typingdistance": "number"
     },

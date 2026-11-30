@@ -73,13 +73,29 @@ export async function pauseListingsAsync({
     });
     const products = await vendorProductsAsync(vendorId);
     const paused = [];
+    const { pauseListingAsync, LISTING_PAUSE_REASON } = await import('./moderation.js');
     for (const product of products) {
       if (product.published === false) continue;
+      // the lifecycle owns the state as well as Published: the listing moves to Paused with
+      // reason VendorPause (AC-CAT-022-04-01, SM-CAT-01). It takes the listing lock itself, so
+      // this loop holds only the vendor lock (BR-CAT-030).
       // eslint-disable-next-line no-await-in-loop
-      await withLockAsync(listingLockKey(product.id), async () => {
-        await productRepo().updateAsync({ ...product, published: false });
-        paused.push(product.id);
+      const stopped = await pauseListingAsync({
+        productId: product.id,
+        reason: LISTING_PAUSE_REASON.VendorPause,
+        actor,
+        storeId,
+        system: true,
       });
+      if (stopped.ok !== true) {
+        // a listing in a state a pause does not apply to still loses Published, because no listing
+        // of this seller may be on sale while a reason is in force
+        // eslint-disable-next-line no-await-in-loop
+        await withLockAsync(listingLockKey(product.id), async () => {
+          await productRepo().updateAsync({ ...product, published: false });
+        });
+      }
+      paused.push(product.id);
     }
     // which listings this reason took down, so that a resume brings back those and no others
     await pauseRepo().updateAsync({
@@ -163,11 +179,30 @@ export async function resumeListingsAsync({
       // eslint-disable-next-line no-await-in-loop
       const guard = await runPublishGuardsAsync({ product, stage: 'Publish', actor, storeId });
       if (guard.pass !== true) { heldBack.push({ productId: product.id, failed: guard.failed }); continue; }
+      // AC-CAT-022-04-03: the reason VendorPause is removed and the listing returns to Published
+      // only when it carries no other pause reason. The lifecycle takes the listing lock itself.
       // eslint-disable-next-line no-await-in-loop
-      await withLockAsync(listingLockKey(product.id), async () => {
-        await productRepo().updateAsync({ ...product, published: true });
-        resumed.push(product.id);
+      const { resumeListingAsync, LISTING_PAUSE_REASON } = await import('./moderation.js');
+      // eslint-disable-next-line no-await-in-loop
+      const back = await resumeListingAsync({
+        productId: product.id,
+        reason: LISTING_PAUSE_REASON.VendorPause,
+        actor,
+        storeId,
+        system: true,
       });
+      if (back.ok === true && back.published === true) {
+        resumed.push(product.id);
+      } else if (back.ok === true) {
+        heldBack.push({ productId: product.id, pauseReasons: back.pauseReasons ?? [] });
+      } else {
+        // a listing with no state row of its own (nothing ever moved it) comes back the plain way
+        // eslint-disable-next-line no-await-in-loop
+        await withLockAsync(listingLockKey(product.id), async () => {
+          await productRepo().updateAsync({ ...product, published: true });
+        });
+        resumed.push(product.id);
+      }
     }
     for (const row of cleared) {
       // eslint-disable-next-line no-await-in-loop

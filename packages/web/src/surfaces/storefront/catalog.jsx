@@ -156,8 +156,18 @@ export function ProductList({ mode = 'search' }) {
 
   useEffect(() => {
     setData(null);
-    api.get(`/search${qs(query)}`).then(setData).catch(() => {});
-  }, [query, content?.clientName]);
+    // PRD-SRC-006: a category page carries its trail, its subcategories, its featured block and
+    // the view mode the shop allows; the search page is the search itself
+    const url = mode === 'category' && query.categoryId
+      ? `/search/categories/${query.categoryId}/page${qs({
+        page: query.page,
+        pageSize: query.pageSize,
+        sort: query.sort,
+        viewMode: view,
+      })}`
+      : `/search${qs(query)}`;
+    api.get(url).then(setData).catch(() => {});
+  }, [query, view, mode, content?.clientName]);
   useEffect(() => {
     api.get('/catalogue/categories').then(setCategories).catch(() => {});
     api.get('/catalogue/vendors').then(setVendors).catch(() => {});
@@ -315,9 +325,9 @@ export function ProductList({ mode = 'search' }) {
               onChange={(e) => setParam('pageSize', e.target.value)}
               aria-label="Products per page"
             >
-              {[6, 12, 24].map((n) => <option key={n} value={n}>{n}</option>)}
+              {(data?.pageSizeOptions ?? [6, 12, 24]).map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
-            <div className="ml-2 flex border border-nop-border rounded-sm overflow-hidden">
+            <div className={`ml-2 flex border border-nop-border rounded-sm overflow-hidden${data && data.mayChangeViewMode === false ? ' hidden' : ''}`}>
               {['grid', 'list'].map((v) => (
                 <button
                   key={v}
@@ -332,7 +342,52 @@ export function ProductList({ mode = 'search' }) {
           </div>
         </div>
 
-        {category?.description && <p className="text-[13px] text-nop-muted mb-4">{category.description}</p>}
+        {(data?.breadcrumb?.items ?? []).length > 0 && (
+          <div className="text-[12.5px] text-nop-muted flex items-center gap-1.5 mb-3">
+            {data.breadcrumb.items.map((item, index) => (
+              <React.Fragment key={`${item.id ?? 'home'}-${item.name}`}>
+                {index > 0 && <span className="text-gray-300">/</span>}
+                {item.id === null
+                  ? <Link to="/" className="hover:brand-text">{item.name}</Link>
+                  : (index === data.breadcrumb.items.length - 1
+                    ? <span className="text-gray-700">{item.name}</span>
+                    : <Link to={`/category/${item.id}`} className="hover:brand-text">{item.name}</Link>)}
+              </React.Fragment>
+            ))}
+          </div>
+        )}
+
+        {(data?.category?.description ?? category?.description) && (
+          <p className="text-[13px] text-nop-muted mb-4">
+            {data?.category?.description ?? category?.description}
+          </p>
+        )}
+
+        {(data?.subcategories ?? []).length > 0 && (
+          <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {data.subcategories.map((sub) => (
+              <Link
+                key={sub.id}
+                to={`/category/${sub.id}`}
+                className="border border-nop-border bg-white p-3 text-center hover:shadow-sm"
+              >
+                <div className="h-20 bg-nop-head flex items-center justify-center text-[11px] text-nop-muted">
+                  {sub.pictureId ? `Picture ${sub.pictureId}` : 'No picture'}
+                </div>
+                <div className="mt-2 text-[13px] font-medium">{sub.name}</div>
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {(data?.featured ?? []).length > 0 && (
+          <div className="mb-6">
+            <h2 className="text-[18px] font-normal text-store-dark mb-3">Featured products</h2>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {data.featured.map((p) => <ProductBox key={`featured-${p.id}`} product={p} onAdd={add} />)}
+            </div>
+          </div>
+        )}
 
         {mode === 'search' && (
           <div className="mb-4 border border-nop-border bg-nop-head">
@@ -745,7 +800,9 @@ export function ProductDetails() {
             <div className="flex gap-2">
               <span className="text-nop-muted w-28">Availability</span>
               <span className={product.inStock ? 'text-emerald-700' : 'text-nop-red'}>
-                {product.inStock ? `In stock (${product.stockQuantity} ${product.unit})` : 'Out of stock'}
+                {product.stockAvailability
+                  ? `${product.stockAvailability}${product.inStock ? ` (${product.stockQuantity} ${product.unit})` : ''}`
+                  : (product.inStock ? `In stock (${product.stockQuantity} ${product.unit})` : 'Out of stock')}
               </span>
             </div>
             {product.vendor && (

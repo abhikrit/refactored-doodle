@@ -244,6 +244,8 @@ export async function insertProductAsync({
     actor: actor ?? customer?.email ?? 'catalogue staff',
     storeId,
   });
+  const { publishAsync } = await import('../../../core/events.js');
+  await publishAsync('EntityInsertedEvent<Product>', { productId: saved.id, storeId });
   return {
     ok: true,
     product: saved,
@@ -350,6 +352,8 @@ export async function updateProductAsync({
   const lifecycle = await editEffectAsync({
     product: saved, changes, customer, actor: actor ?? customer?.email ?? null, storeId,
   });
+  const { publishAsync: publishEventAsync } = await import('../../../core/events.js');
+  await publishEventAsync('EntityUpdatedEvent<Product>', { productId: saved.id, storeId });
   return {
     ok: true,
     product: lifecycle.product ?? saved,
