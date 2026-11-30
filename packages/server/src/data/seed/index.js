@@ -570,6 +570,27 @@ async function seedInnerAsync({ clientId, report }) {
       manageInventoryMethod: product.manageInventoryMethod ?? 'ManageStock',
     });
   }
+  // PRD-SRC-001: synthetic product tags, so the tag pages and the tag search have something to
+  // show. No client tag list was supplied (P-5).
+  const TAGS = clientId === 'KTDA'
+    ? { 11: ['retail pack'], 12: ['bulk'], 111: ['black tea'], 112: ['green tea'], 113: ['speciality'] }
+    : { 21: ['local'], 211: ['coffee'], 22: ['postal'], 23: ['services'] };
+  for (const product of catalogue.products) {
+    const wanted = [...new Set((product.categoryIds ?? []).flatMap((id) => TAGS[id] ?? []))];
+    for (const name of wanted) {
+      // eslint-disable-next-line no-await-in-loop
+      const existing = await repository('ProductTag')
+        .getOneAsync((t) => String(t.name).toLowerCase() === name.toLowerCase());
+      // eslint-disable-next-line no-await-in-loop
+      const tag = existing ?? await repository('ProductTag').insertAsync({
+        name, synthetic: true, createdOnUtc: new Date().toISOString(),
+      });
+      // eslint-disable-next-line no-await-in-loop
+      await repository('ProductProductTagMapping').insertAsync({
+        productId: product.id, productTagId: tag.id,
+      });
+    }
+  }
   for (const priceList of catalogue.priceLists ?? []) {
     await repository('PriceList').insertAsync({ ...priceList, synthetic: true });
   }

@@ -7,7 +7,8 @@ import { Router } from 'express';
 import { definePlugin } from '../../core/plugin-host.js';
 import { searchAsync as legacySearchAsync } from './services/search.js';
 import {
-  searchAsync, suggestAsync, productsByTagAsync, productTagsAsync, searchFormAsync,
+  searchAsync, suggestAsync, productsByTagAsync, productTagsAsync, setProductTagsAsync,
+  tagsOfProductAsync, searchFormAsync,
   sortOptionsAsync, registerSearchContributor, activeSearchProviderAsync, activeAiProviderAsync,
 } from './services/engine.js';
 import {
@@ -150,6 +151,18 @@ export default definePlugin({
         res.status(out.ok ? 200 : 404).json(out);
       } catch (err) { next(err); }
     });
+    r.get('/products/:id/tags', async (req, res, next) => {
+      try { res.json(await tagsOfProductAsync({ productId: req.params.id })); } catch (err) { next(err); }
+    });
+    r.post('/products/:id/tags', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await setProductTagsAsync({
+          productId: req.params.id, tags: req.body?.tags ?? [], customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
     r.get('/providers', async (req, res, next) => {
       try {
         res.json({
@@ -202,10 +215,8 @@ export default definePlugin({
     ctx.addRouter('/api/search', r);
     ctx.declare({
       built: true,
-      owns: [
-        'PRD-SRC-001', 'PRD-SRC-002', 'PRD-SRC-003', 'PRD-SRC-005', 'PRD-SRC-019',
-      ],
-      note: 'Batch A of PRD-SRC: the keyword search through the one IProductService host with the native predicate (the name as a substring, the product code and the manufacturer part number only when equal, the descriptions and the tags only when the advanced options are ticked, the localized names of the working language and the product code of an attribute combination), the minimum term length, the tag pages, the advanced form, the search-as-you-type suggestions with their native settings, the faceted filters with OR inside an attribute and AND across attributes through the IC-SRC-02 contributor of the CAT-002 override, the sort list with the two SRC values, and the eligibility rules. The relevance engine behind the ISearchProvider seam is the in-house substitute decision P-2 allows (Search.Lucene cannot be selected, PAID-STUB) and the Google AI Commerce Search path of 5.00 is the mock of P-3 (BR-SRC-150).',
+      owns: ['PRD-SRC-001', 'PRD-SRC-002', 'PRD-SRC-003'],
+      note: 'Batch A of PRD-SRC: the keyword search through the one IProductService host with the native predicate (the name as a substring, the product code and the manufacturer part number only when equal, the descriptions and the tags only when the advanced options are ticked, the localized names of the working language and the product code of an attribute combination), the minimum term length, the tag pages, the advanced form, the search-as-you-type suggestions with their native settings, the faceted filters with OR inside an attribute and AND across attributes through the IC-SRC-02 contributor of the CAT-002 override, and the sort list with the two SRC values. The eligibility rules of PRD-SRC-019 and the sorts of PRD-SRC-005 have their seams here and are reported built with their own batch. The relevance engine behind the ISearchProvider seam is the in-house substitute decision P-2 allows (Search.Lucene cannot be selected, PAID-STUB) and the Google AI Commerce Search path of 5.00 is the mock of P-3 (BR-SRC-150).',
     });
   },
 });

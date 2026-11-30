@@ -96,8 +96,9 @@ export async function searchAsync({
       items: [],
       total: 0,
       messageKey: 'Search.SearchTermMinimumLengthIsNCharacters',
-      message: resource('Search.SearchTermMinimumLengthIsNCharacters', { 0: String(minimumLength) })
-        ?? `Search term must be at least ${minimumLength} characters.`,
+      // the native locale resource of 5.00.1; the SRC chapter's own message table does not carry
+      // it, because the message is nopCommerce's own
+      message: `Search term must be at least ${minimumLength} characters.`,
       minimumLength: Number(minimumLength),
       native: true,
     };
@@ -495,6 +496,73 @@ export async function productsByTagAsync({
       ? { min: Math.min(...priced), max: Math.max(...priced) }
       : null,
   };
+}
+
+/**
+ * The tags of a product. Native nopCommerce keeps ProductTag and its mapping and edits them on
+ * the product page; no CAT feature of this product claims them, and PRD-SRC-001 is the feature
+ * that shows them, so the writes live here behind the native permission
+ * Catalog.ProductTagsCreateEditDelete.
+ */
+export async function setProductTagsAsync({
+  productId, tags = [], customer = null, storeId = 1,
+}) {
+  const { authorizeAsync } = await import('../../../core/permissions.js');
+  if (!await authorizeAsync('Catalog.ProductTagsCreateEditDelete', customer)
+    && !await authorizeAsync('Catalog.ProductsCreateEditDelete', customer)) {
+    return {
+      ok: false,
+      denied: true,
+      permission: 'Catalog.ProductTagsCreateEditDelete',
+      nothingChanged: true,
+    };
+  }
+  const product = await repository('Product').getByIdAsync(Number(productId));
+  if (!product) return { ok: false, message: 'no such product' };
+  const wanted = [];
+  for (const name of tags) {
+    const clean = String(name).trim();
+    if (clean === '') continue;
+    // eslint-disable-next-line no-await-in-loop
+    const existing = await repository('ProductTag').getOneAsync((t) => lower(t.name) === lower(clean));
+    // eslint-disable-next-line no-await-in-loop
+    wanted.push(existing ?? await repository('ProductTag').insertAsync({
+      name: clean, createdOnUtc: new Date().toISOString(),
+    }));
+  }
+  const held = await repository('ProductProductTagMapping')
+    .getAllAsync((m) => Number(m.productId) === Number(productId));
+  for (const mapping of held) {
+    if (!wanted.some((t) => Number(t.id) === Number(mapping.productTagId))) {
+      // eslint-disable-next-line no-await-in-loop
+      await repository('ProductProductTagMapping').deleteAsync(mapping);
+    }
+  }
+  for (const tag of wanted) {
+    if (held.some((m) => Number(m.productTagId) === Number(tag.id))) continue;
+    // eslint-disable-next-line no-await-in-loop
+    await repository('ProductProductTagMapping').insertAsync({
+      productId: Number(productId), productTagId: Number(tag.id),
+    });
+  }
+  return {
+    ok: true,
+    tags: wanted.map((t) => ({ id: t.id, name: t.name })),
+    storeId: Number(storeId),
+  };
+}
+
+/** The tags one product carries, for its page. */
+export async function tagsOfProductAsync({ productId }) {
+  const mappings = await repository('ProductProductTagMapping')
+    .getAllAsync((m) => Number(m.productId) === Number(productId));
+  const tags = [];
+  for (const mapping of mappings) {
+    // eslint-disable-next-line no-await-in-loop
+    const tag = await repository('ProductTag').getByIdAsync(Number(mapping.productTagId));
+    if (tag) tags.push({ id: tag.id, name: tag.name });
+  }
+  return { ok: true, tags };
 }
 
 /** The tags of the shop, for the tag cloud and the tag pages. */

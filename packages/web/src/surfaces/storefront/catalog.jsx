@@ -131,18 +131,27 @@ export function ProductList({ mode = 'search' }) {
   const [view, setView] = useState('grid');
   const [categories, setCategories] = useState([]);
   const [vendors, setVendors] = useState([]);
+  // PRD-SRC-001: what the advanced form offers is the shop's own configuration
+  const [form, setForm] = useState(null);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const query = useMemo(() => ({
     q: params.get('q') ?? '',
     categoryId: mode === 'category' ? categoryId : params.get('categoryId'),
+    includeSubcategories: params.get('includeSubcategories') !== 'false',
     vendorId: params.get('vendorId'),
+    manufacturerId: params.get('manufacturerId'),
     minPrice: params.get('minPrice'),
     maxPrice: params.get('maxPrice'),
     inStockOnly: params.get('inStockOnly') === 'true',
     pickupOnly: params.get('pickupOnly') === 'true',
-    sort: params.get('sort') ?? 'relevance',
+    searchDescriptions: params.get('searchDescriptions') === 'true',
+    searchTags: params.get('searchTags') === 'true',
+    specificationOptionIds: params.get('specificationOptionIds') ?? '',
+    sort: params.get('sort') ?? 'position',
     page: Number(params.get('page') ?? 1),
     pageSize: Number(params.get('pageSize') ?? 12),
+    searchPage: mode === 'search',
   }), [params, categoryId, mode]);
 
   useEffect(() => {
@@ -152,6 +161,7 @@ export function ProductList({ mode = 'search' }) {
   useEffect(() => {
     api.get('/catalogue/categories').then(setCategories).catch(() => {});
     api.get('/catalogue/vendors').then(setVendors).catch(() => {});
+    api.get('/search/form').then(setForm).catch(() => setForm(null));
   }, [content?.clientName]);
 
   const setParam = (key, value) => {
@@ -193,26 +203,43 @@ export function ProductList({ mode = 'search' }) {
         </Panel>
 
         <Panel title="Filter by" bodyClass="p-3 space-y-3">
-          <div>
+          <div className={data && data.facets?.sellerFacetEnabled !== true ? 'hidden' : ''}>
             <div className="text-[12px] font-semibold text-gray-700 mb-1.5">Seller</div>
             <select
               className="w-full border border-nop-border rounded-sm px-2 py-1.5 text-[13px]"
               value={query.vendorId ?? ''}
               onChange={(e) => setParam('vendorId', e.target.value)}
+              aria-label="Seller"
             >
               <option value="">All sellers</option>
-              {(data?.facets.vendors ?? vendors.map((v) => ({ id: v.id, name: v.name, count: '' }))).map((v) => (
+              {(data?.facets?.vendors ?? vendors.map((v) => ({ id: v.id, name: v.name, count: '' }))).map((v) => (
                 <option key={v.id} value={v.id}>{v.name}{v.count !== '' ? ` (${v.count})` : ''}</option>
               ))}
             </select>
           </div>
-          {data?.facets.priceRange && (
+          {(data?.facets?.manufacturers ?? []).length > 0 && (
+            <div>
+              <div className="text-[12px] font-semibold text-gray-700 mb-1.5">Brand</div>
+              <select
+                className="w-full border border-nop-border rounded-sm px-2 py-1.5 text-[13px]"
+                value={query.manufacturerId ?? ''}
+                onChange={(e) => setParam('manufacturerId', e.target.value)}
+                aria-label="Brand"
+              >
+                <option value="">All brands</option>
+                {data.facets.manufacturers.map((b) => (
+                  <option key={b.id} value={b.id}>{`${b.name} (${b.count})`}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          {data?.facets?.price && (
             <div>
               <div className="text-[12px] font-semibold text-gray-700 mb-1.5">Price</div>
               <div className="flex items-center gap-2">
                 <input
                   type="number"
-                  placeholder={String(Math.floor(data.facets.priceRange.min))}
+                  placeholder={String(Math.floor(data.facets.price.min))}
                   defaultValue={query.minPrice ?? ''}
                   onBlur={(e) => setParam('minPrice', e.target.value)}
                   className="w-full border border-nop-border rounded-sm px-2 py-1.5 text-[13px]"
@@ -221,7 +248,7 @@ export function ProductList({ mode = 'search' }) {
                 <span className="text-nop-muted">–</span>
                 <input
                   type="number"
-                  placeholder={String(Math.ceil(data.facets.priceRange.max))}
+                  placeholder={String(Math.ceil(data.facets.price.max))}
                   defaultValue={query.maxPrice ?? ''}
                   onBlur={(e) => setParam('maxPrice', e.target.value)}
                   className="w-full border border-nop-border rounded-sm px-2 py-1.5 text-[13px]"
@@ -230,13 +257,39 @@ export function ProductList({ mode = 'search' }) {
               </div>
             </div>
           )}
-          <label className="flex items-center gap-2 text-[13px]">
-            <input type="checkbox" checked={query.inStockOnly} onChange={(e) => setParam('inStockOnly', e.target.checked)} className="size-4" />
-            In stock only {data && <span className="text-nop-muted">({data.facets.inStock})</span>}
-          </label>
+          {(data?.facets?.specifications ?? []).map((spec) => (
+            <div key={spec.key}>
+              <div className="text-[12px] font-semibold text-gray-700 mb-1.5">{spec.key}</div>
+              <ul className="space-y-1">
+                {spec.values.map((value) => {
+                  const picked = (params.get(`spec.${spec.key}`) ?? '') === String(value.value);
+                  return (
+                    <li key={value.value}>
+                      <label className="flex items-center gap-2 text-[13px]">
+                        <input
+                          type="checkbox"
+                          className="size-4"
+                          checked={picked}
+                          onChange={(e) => setParam(`spec.${spec.key}`, e.target.checked ? value.value : '')}
+                        />
+                        {`${value.value} (${value.count})`}
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+          {data?.facets?.inStockFacetEnabled === true && (
+            <label className="flex items-center gap-2 text-[13px]">
+              <input type="checkbox" checked={query.inStockOnly} onChange={(e) => setParam('inStockOnly', e.target.checked)} className="size-4" />
+              In stock only
+              {data?.facets?.inStock && <span className="text-nop-muted">{` (${data.facets.inStock.count})`}</span>}
+            </label>
+          )}
           <label className="flex items-center gap-2 text-[13px]">
             <input type="checkbox" checked={query.pickupOnly} onChange={(e) => setParam('pickupOnly', e.target.checked)} className="size-4" />
-            Available for pickup only {data && <span className="text-nop-muted">({data.facets.pickupOnly})</span>}
+            Available for pickup only
           </label>
 </Panel>
       </aside>
@@ -281,7 +334,97 @@ export function ProductList({ mode = 'search' }) {
 
         {category?.description && <p className="text-[13px] text-nop-muted mb-4">{category.description}</p>}
 
-        {!data ? <Spinner /> : data.items.length === 0 ? (
+        {mode === 'search' && (
+          <div className="mb-4 border border-nop-border bg-nop-head">
+            <button
+              type="button"
+              className="w-full text-left px-3 py-2 text-[13px] font-medium"
+              onClick={() => setAdvancedOpen(!advancedOpen)}
+            >
+              {advancedOpen ? 'Hide advanced search' : 'Advanced search'}
+            </button>
+            {advancedOpen && (
+              <div className="bg-white border-t border-nop-border p-3 grid gap-3 sm:grid-cols-2 text-[13px]">
+                <label className="block">
+                  <span className="block text-[12px] font-semibold text-gray-700 mb-1">Category</span>
+                  <select
+                    className="w-full border border-nop-border rounded-sm px-2 py-1.5"
+                    value={query.categoryId ?? ''}
+                    onChange={(e) => setParam('categoryId', e.target.value)}
+                  >
+                    <option value="">All categories</option>
+                    {(form?.advanced?.category?.options ?? categories).map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex items-end gap-2">
+                  <input
+                    type="checkbox"
+                    className="size-4"
+                    checked={query.includeSubcategories}
+                    onChange={(e) => setParam('includeSubcategories', e.target.checked ? '' : 'false')}
+                  />
+                  <span>Include subcategories</span>
+                </label>
+                {form?.advanced?.manufacturer?.offered && (
+                  <label className="block">
+                    <span className="block text-[12px] font-semibold text-gray-700 mb-1">Brand</span>
+                    <select
+                      className="w-full border border-nop-border rounded-sm px-2 py-1.5"
+                      value={query.manufacturerId ?? ''}
+                      onChange={(e) => setParam('manufacturerId', e.target.value)}
+                    >
+                      <option value="">All brands</option>
+                      {form.advanced.manufacturer.options.map((b) => (
+                        <option key={b.id} value={b.id}>{b.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {form?.advanced?.vendor?.offered && (
+                  <label className="block">
+                    <span className="block text-[12px] font-semibold text-gray-700 mb-1">Seller</span>
+                    <select
+                      className="w-full border border-nop-border rounded-sm px-2 py-1.5"
+                      value={query.vendorId ?? ''}
+                      onChange={(e) => setParam('vendorId', e.target.value)}
+                    >
+                      <option value="">All sellers</option>
+                      {form.advanced.vendor.options.map((v) => (
+                        <option key={v.id} value={v.id}>{v.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <label className="flex items-end gap-2">
+                  <input
+                    type="checkbox"
+                    className="size-4"
+                    checked={query.searchDescriptions}
+                    onChange={(e) => setParam('searchDescriptions', e.target.checked)}
+                  />
+                  <span>Search in product descriptions</span>
+                </label>
+                <label className="flex items-end gap-2">
+                  <input
+                    type="checkbox"
+                    className="size-4"
+                    checked={query.searchTags}
+                    onChange={(e) => setParam('searchTags', e.target.checked)}
+                  />
+                  <span>Search in product tags</span>
+                </label>
+              </div>
+            )}
+          </div>
+        )}
+
+        {data?.searched === false ? (
+          <Alert tone="warning">{data.message}</Alert>
+        ) : null}
+
+        {!data ? <Spinner /> : data.searched === false ? null : data.items.length === 0 ? (
           <Alert tone="info">No products were found that match the selection.</Alert>
         ) : (
           <>
@@ -334,6 +477,7 @@ export function ProductDetails() {
   const [chosenSlot, setChosenSlot] = useState('');
   const [promise, setPromise] = useState(null);
   const [report, setReport] = useState({ open: false, reasonCode: 'Counterfeit', text: '' });
+  const [tags, setTags] = useState([]);
   // CAT-018 the questions, CAT-029 the reviews and CAT-020 where the product comes from
   const [questions, setQuestions] = useState(null);
   const [question, setQuestion] = useState('');
@@ -363,6 +507,7 @@ export function ProductDetails() {
       api.get(`/catalogue/products/${id}/returnability`).catch(() => null),
       api.get(`/catalogue/products/${id}/availability`).catch(() => null),
     ]).then(([returnability, availability]) => setPolicy({ returnability, availability }));
+    api.get(`/search/products/${id}/tags`).then((d) => setTags(d.tags ?? [])).catch(() => setTags([]));
     api.get(`/catalogue/products/${id}/questions`).then(setQuestions).catch(() => setQuestions(null));
     api.get(`/catalogue/products/${id}/reviews`).then(setReviews).catch(() => setReviews(null));
     api.get(`/catalogue/products/${id}/provenance`).then(setProvenance).catch(() => setProvenance(null));
@@ -948,6 +1093,17 @@ export function ProductDetails() {
               </div>
             </div>
           )}
+          {tab === 'description' && tags.length > 0 && (
+            <p className="mt-4 text-[12.5px] text-nop-muted">
+              {'Tags: '}
+              {tags.map((tag, index) => (
+                <React.Fragment key={tag.id}>
+                  {index > 0 ? ', ' : ''}
+                  <Link className="underline hover:brand-text" to={`/tag/${tag.id}`}>{tag.name}</Link>
+                </React.Fragment>
+              ))}
+            </p>
+          )}
           {tab === 'questions' && (
             <div className="space-y-4">
               {questionNotice && <Alert tone={questionNotice.tone}>{questionNotice.text}</Alert>}
@@ -1098,6 +1254,75 @@ export function TopicPage() {
       <p className="text-[13.5px] text-gray-700 max-w-3xl whitespace-pre-line">{data.topic.body}</p>
       {data.topic.placeholder && (
         <Alert tone="info">The client has not supplied the text for this page yet.</Alert>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------------------------- */
+/* PRD-SRC-001: the tag page. Native DefaultClean lists the products that carry one tag,
+   with paging and, where the setting allows it, a price filter.                           */
+
+export function TagPage() {
+  const { id } = useParams();
+  const [params, setParams] = useSearchParams();
+  const { refreshCart } = useProduct();
+  const [data, setData] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const page = Number(params.get('page') ?? 1);
+
+  useEffect(() => {
+    setData(null);
+    api.get(`/search/tags/${encodeURIComponent(id)}?page=${page}`)
+      .then(setData)
+      .catch(() => setData({ ok: false }));
+  }, [id, page]);
+
+  const add = async (p) => {
+    const res = await api.post('/checkout-area/cart/items', { productId: p.id, quantity: 1 });
+    await refreshCart();
+    setNotice(res.ok ? `${p.name} was added to your shopping cart.` : res.warnings.join(' '));
+  };
+
+  if (data === null) return <Spinner />;
+  if (data.ok !== true) return <Alert tone="warning">This tag page is not available.</Alert>;
+  return (
+    <div className="space-y-4">
+      {notice && <Alert tone="success">{notice}</Alert>}
+      <div className="text-[12.5px] text-nop-muted flex items-center gap-1.5">
+        <Link to="/" className="hover:brand-text">Home</Link>
+        <span className="text-gray-300">/</span>
+        <span className="text-gray-700">{`Products tagged with "${data.tag.name}"`}</span>
+      </div>
+      <h1 className="text-[30px] font-normal leading-tight text-store-dark">
+        {`Products tagged with "${data.tag.name}"`}
+      </h1>
+      {data.priceFilter && (
+        <p className="text-[12.5px] text-nop-muted">
+          {`Prices from ${data.priceFilter.min} to ${data.priceFilter.max}`}
+        </p>
+      )}
+      <p className="text-[12.5px] text-nop-muted">{`${data.total} product${data.total === 1 ? '' : 's'}`}</p>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {data.items.map((p) => <ProductBox key={p.id} product={p} onAdd={add} />)}
+      </div>
+      {data.pages > 1 && (
+        <nav className="flex items-center gap-1 mt-5" aria-label="Pagination">
+          {Array.from({ length: data.pages }, (_, i) => i + 1).map((nth) => (
+            <button
+              key={nth}
+              type="button"
+              onClick={() => {
+                const next = new URLSearchParams(params);
+                next.set('page', String(nth));
+                setParams(next);
+              }}
+              className={`size-8 border rounded-sm text-[13px] ${nth === data.page ? 'bg-nop-blue text-white border-nop-blue' : 'border-nop-border bg-white'}`}
+            >
+              {nth}
+            </button>
+          ))}
+        </nav>
       )}
     </div>
   );
