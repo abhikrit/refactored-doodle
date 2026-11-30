@@ -335,7 +335,9 @@
     "pay.fiscal.retrycount": "number",
     "pay.receivable.agingbands": "array",
     "sel.documents.alertleaddays": "number",
-    "sel.documents.pauseonexpiry": "boolean"
+    "sel.documents.pauseonexpiry": "boolean",
+    "sel.marketplace.enabled": "boolean",
+    "sel.payout.verificationmethod": "object"
   },
   "removedIn500": {
     "customersettings.phonenumbervalidationuseregex": "removed in 5.00: 5.00 validates phone numbers with libphonenumber when CustomerSettings.PhoneNumberValidationEnabled is on",

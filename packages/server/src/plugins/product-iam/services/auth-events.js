@@ -415,6 +415,29 @@ export const verificationAdaptersAsync = (storeId = 1) => getSettingAsync('iam.v
 ]);
 
 /**
+ * IC-IAM-02 GetCapabilities: what the configured adapters can check, so a caller knows before it
+ * asks. SEL-004 reads this to decide whether a mobile-money KYC check is possible at all.
+ */
+export async function verificationCapabilitiesAsync({
+  country = null, identityType = null, storeId = 1,
+} = {}) {
+  const adapters = await verificationAdaptersAsync(storeId);
+  const matching = adapters
+    .filter((a) => (country === null || a.country === country))
+    .filter((a) => (identityType === null || a.identityTypes.includes(identityType)));
+  return {
+    ok: true,
+    contract: 'IC-IAM-02 GetCapabilities',
+    supported: matching.length > 0,
+    adapters: matching.map((a) => ({
+      systemName: a.systemName, country: a.country, identityTypes: a.identityTypes,
+    })),
+    identityTypes: [...new Set(matching.flatMap((a) => a.identityTypes))],
+    owner: 'PRD-IAM-020',
+  };
+}
+
+/**
  * IC-IAM-02 Verify. AC-IAM-020-01-01 to 01-04.
  * A result of Inconclusive or Unavailable opens a manual review case, except for checks another
  * module requested (SEL handles its own).

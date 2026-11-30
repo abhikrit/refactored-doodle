@@ -9,6 +9,7 @@ import {
   Alert, Badge, Button, Checkbox, Field, Input, KeyValue, Panel, Spinner, Textarea,
 } from '../../ui/nop/kit.jsx';
 import { AccountLayout } from './account.jsx';
+import { SellerPortalNav } from './seller-verification.jsx';
 
 /** The apply-for-vendor page: the native form, with the seller terms and the profile fields. */
 export function ApplyToSell() {
@@ -207,6 +208,7 @@ export function AccountSellerApplication() {
 
   return (
     <AccountLayout title="Selling with us">
+      <SellerPortalNav here="/account/seller" />
       {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
       <Panel title="Your application">
         <KeyValue rows={[

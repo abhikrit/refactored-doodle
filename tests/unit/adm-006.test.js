@@ -17,6 +17,21 @@ after(() => api?.stop());
 
 const submit = (body) => api.post('/api/admin-console/approvals/submit', body);
 
+/** A real SEL payout-account change, because SEL's own guard refuses a decision on a missing one. */
+async function payoutChangeAsync(requestedBy = 'seller@example.com') {
+  const change = await repository('PayoutAccountChange').insertAsync({
+    sellerId: 9,
+    vendorId: 9,
+    oldAccount: { accountIdentifier: 'enc:MS0x', accountName: 'Old name' },
+    newAccount: { accountIdentifier: 'enc:OS05', accountName: 'New name' },
+    status: 'PendingApproval',
+    requestedBy,
+    requestedOnUtc: new Date().toISOString(),
+    storeId: 1,
+  });
+  return change.id;
+}
+
 describe('US-ADM-006-01 my queue', () => {
   test('AC-ADM-006-01-01', async () => {
     // "only items whose current step names one of the approver's roles, whose amount is within
@@ -125,6 +140,19 @@ describe('US-ADM-006-01 my queue', () => {
       createdOnUtc: new Date().toISOString(),
     });
     assert.ok(uploaded.id);
+    // the seller's owner has accepted the current seller terms, which the SEL guard also reads
+    const owner = await repository('Customer').insertAsync({
+      email: `ready.seller.${second.vendor.id}@example.com`,
+      firstName: 'Ready',
+      lastName: 'Seller',
+      roles: ['Registered'],
+      vendorId: second.vendor.id,
+      active: true,
+      deleted: false,
+      synthetic: true,
+    });
+    const { recordTermsAcceptanceAsync } = await import('../../packages/server/src/plugins/product-sel/services/applications.js');
+    await recordTermsAcceptanceAsync({ customerId: owner.id, vendorId: second.vendor.id });
     const allowed = await api.post(`/api/admin-console/approvals/items/${second.approvalItemId}/decide`, { decision: 'approve' }, SESSIONS.compliance);
     assert.equal(allowed.ok, true);
     assert.equal(allowed.item.status, 'Approved');
@@ -135,7 +163,7 @@ describe('US-ADM-006-02 several steps and conditions', () => {
   test('AC-ADM-006-02-01', async () => {
     // "step 1 approves: the item moves to step 2; it is approved only when the last step approves"
     const submitted = await submit({
-      objectType: 'PayoutAccountChange', objectId: 9100, summary: 'two steps', amount: 120000, chainCode: 'payout-account-change', requesterEmail: 'seller@example.com',
+      objectType: 'PayoutAccountChange', objectId: await payoutChangeAsync(), summary: 'two steps', amount: 120000, chainCode: 'payout-account-change', requesterEmail: 'seller@example.com',
     });
     const first = await api.post(`/api/admin-console/approvals/items/${submitted.item.id}/decide`, { decision: 'approve' }, SESSIONS.finance);
     assert.equal(first.ok, true);
@@ -263,7 +291,7 @@ describe('US-ADM-006-03 and 04 conditions, rejection, resubmission, appeal', () 
     // "the item goes to the appeal step of the chain (an approver role other than the one that
     //  rejected); the appeal outcome is final"
     const submitted = await submit({
-      objectType: 'PayoutAccountChange', objectId: 9400, summary: 'to appeal', amount: 60000, chainCode: 'payout-account-change', requesterEmail: 'seller@example.com',
+      objectType: 'PayoutAccountChange', objectId: await payoutChangeAsync(), summary: 'to appeal', amount: 60000, chainCode: 'payout-account-change', requesterEmail: 'seller@example.com',
     });
     await api.post(`/api/admin-console/approvals/items/${submitted.item.id}/decide`, { decision: 'reject', reasonCode: 'POLICY_BREACH' }, SESSIONS.finance);
     const appealed = await api.post(`/api/admin-console/approvals/items/${submitted.item.id}/appeal`, {}, SESSIONS.operations);

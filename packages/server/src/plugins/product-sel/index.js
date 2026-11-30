@@ -36,6 +36,23 @@ import {
   runExpiryTaskAsync, reviewQueueAsync, requestPauseAsync, UPLOAD_CONTEXT, PAUSE_REASON,
 } from './services/documents.js';
 import { registerSelEventCodes, selEventCodesRegistered } from './services/notifications.js';
+import {
+  saveTierAsync, tiersAsync, saveSellerTypeAsync, sellerTypesAsync, assignTypeAndTierAsync,
+  submitToQueueAsync, takeForReviewAsync, approvalBlockersAsync, approveApplicationAsync,
+  rejectApplicationAsync, suspendAsync, reinstateAsync, registerEligibilityProvider,
+  checkEligibilityAsync, openRequestAsync, assignRequestAsync, decideRequestAsync, requestsAsync,
+  verificationPageAsync, verificationViewAsync, REQUEST_TYPE, WORKFLOW_HOLD,
+} from './services/verification.js';
+import {
+  runCheckAsync, runTierChecksAsync, runMobileMoneyCheckAsync, recordManualReviewAsync,
+  overrideCheckAsync, retryUnavailableTaskAsync, checksViewAsync, checksForAsync,
+  CHECK_RESULT, IDENTITY_TYPE,
+} from './services/identity-checks.js';
+import {
+  addAccountAsync, setDefaultAsync, verifyPayoutAccountAsync, requestChangeAsync,
+  applyChangeAsync, rejectChangeAsync, removeAccountAsync, payoutAccountsViewAsync,
+  ACCOUNT_TYPE, PAYOUT_HOLD,
+} from './services/payout-accounts.js';
 
 export default definePlugin({
   area: 'SEL',
@@ -110,46 +127,67 @@ export default definePlugin({
 
     // IC-ADM-03: SEL owns these object types, so SEL supplies the guard and the callbacks and
     // ADM-006 only decides. ADM never changes a seller object itself (BR-ADM-011).
+    // AC-SEL-005-03-02 to 03-04: SEL applies the change, refuses a self-approval and keeps the old
+    // details on a rejection. ADM-006 records the decision and touches no seller object.
     registerApprovalCallbacks('PayoutAccountChange', {
       feature: 'PRD-SEL-005',
-      onApproved: async ({ objectId }) => {
+      canDecide: async ({ objectId, approver, requesterEmail }) => {
         const change = await repository('PayoutAccountChange').getByIdAsync(Number(objectId));
-        if (!change) return { applied: false };
-        await repository('PayoutAccountChange').updateAsync({ ...change, status: 'Applied', appliedOnUtc: new Date().toISOString() });
-        return { applied: true, account: change.newAccount };
-      },
-      onRejected: async ({ objectId }) => {
-        const change = await repository('PayoutAccountChange').getByIdAsync(Number(objectId));
-        if (change) await repository('PayoutAccountChange').updateAsync({ ...change, status: 'Rejected' });
-        return { applied: false };
-      },
-    });
-    registerApprovalCallbacks('SellerApplication', {
-      feature: 'PRD-SEL-003',
-      // BR-ADM-031 / Sel.ApprovalBlocked: the owning module refuses the decision while its own
-      // checks are outstanding; a rejection is not guarded.
-      canDecide: async ({ objectId }) => {
-        const application = await repository('SellerApplication').getByIdAsync(Number(objectId));
-        if (!application) return { allowed: false, reason: 'the application no longer exists' };
-        const documents = await requirementsAsync({ vendorId: application.vendorId });
-        if (documents.outstanding > 0) {
-          const open = documents.requirements.filter((r) => r.status !== 'Accepted').map((r) => r.name);
-          return {
-            allowed: false,
-            reason: `the seller documents are not accepted yet (Sel.ApprovalBlocked): ${open.join(', ')}`,
-          };
+        if (!change) return { allowed: false, reason: 'the change no longer exists' };
+        const requester = change.requestedBy ?? requesterEmail ?? null;
+        if (approver && requester && String(approver).toLowerCase() === String(requester).toLowerCase()) {
+          return { allowed: false, reason: 'Sel.SelfApprovalNotAllowed: the person who requested the change may not approve it' };
         }
         return { allowed: true };
       },
-      onApproved: async ({ objectId, approver }) => {
+      onApproved: async ({ objectId, approver, itemId }) => applyChangeAsync({
+        changeId: objectId, approver, itemId, gateways: await messageGatewaysAsync(),
+      }),
+      onRejected: async ({ objectId, comment, reasonCode, approver }) => rejectChangeAsync({
+        changeId: objectId,
+        reason: comment ?? reasonCode ?? null,
+        approver,
+        gateways: await messageGatewaysAsync(),
+      }),
+    });
+    // AC-SEL-003-01-02 to 01-04: the guard lists what is still in the way (Sel.ApprovalBlocked),
+    // the approval activates the seller and the rejection leaves the vendor inactive.
+    registerApprovalCallbacks('SellerApplication', {
+      feature: 'PRD-SEL-003',
+      canDecide: async ({ objectId }) => {
+        const application = await repository('SellerApplication').getByIdAsync(Number(objectId));
+        if (!application) return { allowed: false, reason: 'the application no longer exists' };
+        const blockers = await approvalBlockersAsync({ vendorId: application.vendorId });
+        if (blockers.unmet.length) {
+          return { allowed: false, reason: `Sel.ApprovalBlocked: ${blockers.unmet.join('; ')}` };
+        }
+        return { allowed: true };
+      },
+      onApproved: async ({ objectId, approver, itemId }) => {
+        const application = await repository('SellerApplication').getByIdAsync(Number(objectId));
+        if (!application) return { applied: false, moduleError: 'the application no longer exists' };
+        return approveApplicationAsync({
+          vendorId: application.vendorId,
+          approver: approver ?? 'compliance',
+          itemId,
+          gateways: await messageGatewaysAsync(),
+        });
+      },
+      onRejected: async ({ objectId, comment, reasonCode, approver }) => {
         const application = await repository('SellerApplication').getByIdAsync(Number(objectId));
         if (!application) return { applied: false };
-        const moved = await setApplicationStatusAsync({
-          vendorId: application.vendorId, to: APPLICATION_STATE.Approved, by: approver ?? 'compliance',
+        return rejectApplicationAsync({
+          vendorId: application.vendorId,
+          reason: comment ?? reasonCode ?? 'no reason recorded',
+          approver: approver ?? 'compliance',
+          gateways: await messageGatewaysAsync(),
         });
-        return { applied: moved.ok === true };
       },
     });
+
+    // AC-SEL-003-02-03 / IC-SEL-01: the tier limits and the seller's own state are checked by the
+    // CAT-002 publish host; SEL registers the check and overrides nothing (BR-SEL-005).
+    registerEligibilityProvider();
 
     /* ---- settings (BR-SEL-025: every key in the catalogue, none of them a credential) -- */
     declareSettingKeys({
@@ -426,7 +464,219 @@ export default definePlugin({
       };
     }));
 
-    /* -- SEL-005 payout account changes (the skeleton's route, kept until batch B) ------- */
+    /* -- PRD-SEL-003 the verification workflow and tiers --------------------------------- */
+    r.get('/admin/verification', gate('Marketplace.Core.Applications.View'), send((req) => verificationViewAsync({
+      storeId: req.storeId,
+    })));
+    r.get('/admin/tiers', gate('Marketplace.Core.Applications.View'), send((req) => tiersAsync({
+      storeId: req.storeId,
+    })));
+    r.post('/admin/tiers', gate('Marketplace.Core.Rules.CreateEditDelete'), send((req) => saveTierAsync({
+      id: req.body?.id ?? null,
+      name: req.body?.name,
+      rank: req.body?.rank ?? null,
+      requiredDocumentTypeIds: req.body?.requiredDocumentTypeIds ?? [],
+      requiredChecks: req.body?.requiredChecks ?? [],
+      limits: req.body?.limits ?? {},
+      settlementCycle: req.body?.settlementCycle ?? null,
+      actor: req.actorEmail ?? 'administrator',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/seller-types', gate('Marketplace.Core.Applications.View'), send((req) => sellerTypesAsync({
+      storeId: req.storeId,
+    })));
+    r.post('/admin/seller-types', gate('Marketplace.Core.Rules.CreateEditDelete'), send((req) => saveSellerTypeAsync({
+      id: req.body?.id ?? null,
+      name: req.body?.name,
+      defaultTierId: req.body?.defaultTierId ?? null,
+      actor: req.actorEmail ?? 'administrator',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/applications/:vendorId/type-and-tier', gate('Marketplace.Core.Applications.Decide'), send((req) => assignTypeAndTierAsync({
+      vendorId: req.params.vendorId,
+      sellerTypeId: req.body?.sellerTypeId ?? null,
+      tierId: req.body?.tierId ?? null,
+      actor: req.actorEmail ?? 'compliance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/applications/:vendorId/submit-to-queue', gate('Marketplace.Core.Applications.View'), send((req) => submitToQueueAsync({
+      vendorId: req.params.vendorId,
+      requesterEmail: req.actorEmail ?? null,
+      storeId: req.storeId,
+    })));
+    r.post('/admin/applications/:vendorId/take', gate('Marketplace.Core.Applications.Decide'), send((req) => takeForReviewAsync({
+      vendorId: req.params.vendorId,
+      reviewer: req.actorEmail ?? 'compliance',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/applications/:vendorId/blockers', gate('Marketplace.Core.Applications.View'), send((req) => approvalBlockersAsync({
+      vendorId: req.params.vendorId, storeId: req.storeId,
+    })));
+    r.post('/admin/applications/:vendorId/suspend', gate('Marketplace.Core.Applications.Decide'), send(async (req) => suspendAsync({
+      vendorId: req.params.vendorId,
+      reason: req.body?.reason,
+      actor: req.actorEmail ?? 'compliance',
+      storeId: req.storeId,
+      gateways: await messageGatewaysAsync(),
+    })));
+    r.post('/admin/applications/:vendorId/reinstate', gate('Marketplace.Core.Applications.Decide'), send((req) => reinstateAsync({
+      vendorId: req.params.vendorId,
+      reason: req.body?.reason ?? null,
+      actor: req.actorEmail ?? 'compliance',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/eligibility/:vendorId', gate('Marketplace.Core.Applications.View'), send((req) => checkEligibilityAsync({
+      vendorId: req.params.vendorId, storeId: req.storeId,
+    })));
+
+    /* -- the seller's own verification page and its requests ----------------------------- */
+    r.get('/my-verification', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers and applicants' };
+      return verificationPageAsync({ vendorId: customer.vendorId, storeId: req.storeId });
+    }));
+    r.post('/my-verification/requests', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers and applicants' };
+      return openRequestAsync({
+        vendorId: customer.vendorId,
+        type: req.body?.type ?? REQUEST_TYPE.Upgrade,
+        targetTierId: req.body?.targetTierId ?? null,
+        statement: req.body?.statement ?? null,
+        downloadIds: req.body?.downloadIds ?? [],
+        requestedBy: customer.email,
+        storeId: req.storeId,
+      });
+    }));
+    r.get('/admin/verification-requests', gate('Marketplace.Core.Applications.View'), send((req) => requestsAsync({
+      vendorId: req.query.vendorId ?? null, status: req.query.status ?? null,
+    })));
+    r.post('/admin/verification-requests/:id/assign', gate('Marketplace.Core.Applications.Decide'), send((req) => assignRequestAsync({
+      requestId: req.params.id,
+      reviewer: req.body?.reviewer ?? req.actorEmail ?? 'compliance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/verification-requests/:id/decide', gate('Marketplace.Core.Applications.Decide'), send(async (req) => decideRequestAsync({
+      requestId: req.params.id,
+      decision: req.body?.decision,
+      reason: req.body?.reason,
+      reviewer: req.actorEmail ?? 'compliance',
+      storeId: req.storeId,
+      gateways: await messageGatewaysAsync(),
+    })));
+
+    /* -- PRD-SEL-004 the identity and registry checks ------------------------------------ */
+    r.get('/admin/applications/:vendorId/checks', gate('Marketplace.Core.Applications.View'), send((req) => checksViewAsync({
+      vendorId: req.params.vendorId, storeId: req.storeId,
+    })));
+    r.post('/admin/applications/:vendorId/checks', gate('Marketplace.Core.Applications.Decide'), send(async (req) => {
+      const { mockRegistry } = await import('@product/mocks');
+      return runCheckAsync({
+        vendorId: req.params.vendorId,
+        identityType: req.body?.identityType ?? IDENTITY_TYPE.nationalId,
+        country: req.body?.country ?? null,
+        identifier: req.body?.identifier ?? null,
+        name: req.body?.name ?? null,
+        requestedBy: req.actorEmail ?? 'compliance',
+        storeId: req.storeId,
+        adapter: mockRegistry['Identity.Registry'] ?? null,
+      });
+    }));
+    r.post('/admin/checks/:id/manual-review', gate('Marketplace.Core.Applications.Decide'), send((req) => recordManualReviewAsync({
+      checkId: req.params.id,
+      outcome: req.body?.outcome,
+      reason: req.body?.reason,
+      evidenceReference: req.body?.evidenceReference ?? null,
+      reviewer: req.actorEmail ?? 'compliance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/checks/:id/override', gate('Marketplace.Core.Applications.Decide'), send((req) => overrideCheckAsync({
+      checkId: req.params.id,
+      reason: req.body?.reason,
+      by: req.actorEmail ?? null,
+      storeId: req.storeId,
+    })));
+    r.post('/admin/checks/run-retry-task', gate('Marketplace.Core.Applications.Decide'), send(async (req) => {
+      const { mockRegistry } = await import('@product/mocks');
+      return retryUnavailableTaskAsync({
+        storeId: req.storeId, adapter: mockRegistry['Identity.Registry'] ?? null,
+      });
+    }));
+    r.post('/my-mobile-money-check', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers and applicants' };
+      const { mockRegistry } = await import('@product/mocks');
+      return runMobileMoneyCheckAsync({
+        vendorId: customer.vendorId,
+        mobileNumber: req.body?.mobileNumber,
+        ownerName: req.body?.ownerName ?? `${customer.firstName ?? ''} ${customer.lastName ?? ''}`.trim(),
+        requestedBy: customer.email,
+        storeId: req.storeId,
+        adapter: mockRegistry['Identity.Registry'] ?? null,
+      });
+    }));
+
+    /* -- PRD-SEL-005 the payout accounts ------------------------------------------------- */
+    r.get('/my-payout-accounts', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      return payoutAccountsViewAsync({ vendorId: customer.vendorId, customer, storeId: req.storeId });
+    }));
+    r.post('/my-payout-accounts', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      return addAccountAsync({
+        vendorId: customer.vendorId,
+        type: req.body?.type ?? ACCOUNT_TYPE.MobileMoney,
+        provider: req.body?.provider ?? null,
+        bank: req.body?.bank ?? null,
+        branch: req.body?.branch ?? null,
+        accountIdentifier: req.body?.accountIdentifier,
+        accountName: req.body?.accountName,
+        isDefault: req.body?.isDefault === true,
+        actor: customer.email,
+        storeId: req.storeId,
+      });
+    }));
+    r.post('/my-payout-accounts/:id/default', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      return setDefaultAsync({ accountId: req.params.id, actor: customer.email, storeId: req.storeId });
+    }));
+    r.post('/my-payout-accounts/:id/change', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      return requestChangeAsync({
+        accountId: req.params.id,
+        newDetails: req.body?.newDetails ?? {},
+        requestedBy: customer.email,
+        storeId: req.storeId,
+        gateways: await messageGatewaysAsync(),
+      });
+    }));
+    r.post('/my-payout-accounts/:id/remove', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      return removeAccountAsync({ accountId: req.params.id, actor: customer.email, storeId: req.storeId });
+    }));
+    r.get('/admin/payout-accounts', gate('Marketplace.Core.PayoutAccounts.Approve'), send(async (req) => payoutAccountsViewAsync({
+      vendorId: req.query.vendorId ?? null,
+      customer: await me(req),
+      storeId: req.storeId,
+    })));
+    r.post('/admin/payout-accounts/:id/verify', gate('Marketplace.Core.PayoutAccounts.Approve'), send(async (req) => {
+      const { mockRegistry } = await import('@product/mocks');
+      return verifyPayoutAccountAsync({
+        accountId: req.params.id,
+        method: req.body?.method ?? null,
+        evidenceReference: req.body?.evidenceReference ?? null,
+        actor: req.actorEmail ?? 'finance',
+        storeId: req.storeId,
+        adapter: mockRegistry['Identity.Registry'] ?? null,
+      });
+    }));
+
+    /* -- the first payout-account route, kept for the ADM-006 queue tests --------------- */
     r.post('/payout-account-changes', send(async (req) => {
       const change = await repository('PayoutAccountChange').insertAsync({
         sellerId: req.body.sellerId,
@@ -459,9 +709,14 @@ export default definePlugin({
     ctx.declare({
       built: false,
       partial: true,
-      owns: ['PRD-SEL-001', 'PRD-SEL-002', 'PRD-SEL-006', 'PRD-SEL-013'],
-      heldWithPrototypeDefault: ['PRD-SEL-001', 'PRD-SEL-002', 'PRD-SEL-006'],
-      note: `Batch A: the block, watch and allow lists (Platform core, ${eventCodes.registered} SEL event codes registered with TRK-005), the seller application and profile, the seller terms through IAM-016 (decision ONE-RECORD) and the KYC documents with their review, expiry task and ADM-008 upload policy. The verification workflow, payout accounts, listing rules, settlements and the rest of SEL are later batches. ${SELLER_DECISION.note}`,
+      owns: [
+        'PRD-SEL-001', 'PRD-SEL-002', 'PRD-SEL-003', 'PRD-SEL-004', 'PRD-SEL-005', 'PRD-SEL-006',
+        'PRD-SEL-013',
+      ],
+      heldWithPrototypeDefault: [
+        'PRD-SEL-001', 'PRD-SEL-002', 'PRD-SEL-003', 'PRD-SEL-005', 'PRD-SEL-006',
+      ],
+      note: `Batches A and B: the block, watch and allow lists (Platform core, ${eventCodes.registered} SEL event codes registered with TRK-005), the seller application and profile, the seller terms through IAM-016 (decision ONE-RECORD), the KYC documents with their review and expiry task, the verification workflow with its tiers, upgrades and appeals through ADM-006 (${WORKFLOW_HOLD.decision}), the identity and registry checks through IAM-020 (IC-IAM-02) and the payout accounts with their maker-checker change approval (${PAYOUT_HOLD.decision}). The listing rules, settlements, ratings, panels and reports are later batches. ${SELLER_DECISION.note}`,
     });
     return { eventCodes: eventCodes.registered, uploadContext: UPLOAD_CONTEXT, termsPolicy: TERMS_POLICY };
   },

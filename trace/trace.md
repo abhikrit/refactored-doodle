@@ -1,6 +1,6 @@
 # Trace report
 
-Generated 2026-11-30T12:22:31.980Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
+Generated 2026-11-30T13:57:07.750Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
 
 ## 1. Reconciliation
 
@@ -11,15 +11,15 @@ its criteria tested and the rest not is partial, and is never counted as built.
 
 | State | Features | Meaning |
 |---|---|---|
-| Built and passing | 134 | Every AC of the feature has a passing test named by the AC ID |
+| Built and passing | 137 | Every AC of the feature has a passing test named by the AC ID |
 | Partly covered | 3 | Some ACs have passing tests, the rest have none yet |
-| Held, prototype default | 72 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
-| Mocked externally | 24 | External-system feature standing behind a mock adapter (P-3) |
+| Held, prototype default | 70 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
+| Mocked externally | 23 | External-system feature standing behind a mock adapter (P-3) |
 | Not built | 201 | Scaffolded in Session 0, built in its own session |
 | **Total** | **434** | reconciles: yes |
 
 Acceptance criteria in the product: 2850. Criteria with a test in this repository:
-942 (942 passing, 0 failing).
+971 (971 passing, 0 failing).
 
 ## 2. Coverage by area and wave
 
@@ -31,7 +31,7 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 | 1 Foundation | SEC | Security, audit and compliance | 15 | 15 | 0 | 0 | 0 | 0 |
 | 2 Catalogue | CAT | Catalogue and listings | 43 | 0 | 0 | 9 | 0 | 34 |
 | 2 Catalogue | INV | Inventory and warehouses | 13 | 0 | 0 | 1 | 0 | 12 |
-| 2 Catalogue | SEL | Sellers and marketplace onboarding | 25 | 4 | 0 | 4 | 1 | 16 |
+| 2 Catalogue | SEL | Sellers and marketplace onboarding | 25 | 7 | 0 | 2 | 0 | 16 |
 | 2 Catalogue | SRC | Search, discovery and merchandising | 27 | 0 | 0 | 4 | 1 | 22 |
 | 3 Buy | CHK | Cart and checkout | 19 | 19 | 0 | 0 | 0 | 0 |
 | 3 Buy | ORD | Orders and B2B transactions (RFQ, contracts, requisitions, offers, group buying) | 28 | 0 | 2 | 11 | 0 | 15 |
@@ -55,7 +55,7 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 | Client | Requirements | Mapped to a feature | Demonstrated in the prototype | Project service |
 |---|---|---|---|---|
 | KTDA | 95 | 80 | 39 | 17 |
-| Malawi Post | 411 | 374 | 128 | 38 |
+| Malawi Post | 411 | 374 | 134 | 38 |
 
 "Demonstrated in the prototype" means at least one feature that delivers the requirement has a
 passing AC-named test here. It is not a compliance statement: the compliance status of each
@@ -893,6 +893,35 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-SEL-002-03-01 | PRD-SEL-002 | node (API and rules) | pass |
 | AC-SEL-002-04-01 | PRD-SEL-002 | node (API and rules) | pass |
 | AC-SEL-002-04-02 | PRD-SEL-002 | node (API and rules) | pass |
+| AC-SEL-003-01-01 | PRD-SEL-003 | node (API and rules) | pass |
+| AC-SEL-003-01-02 | PRD-SEL-003 | node (API and rules) | pass |
+| AC-SEL-003-01-03 | PRD-SEL-003 | node (API and rules) | pass |
+| AC-SEL-003-01-04 | PRD-SEL-003 | node (API and rules) | pass |
+| AC-SEL-003-01-05 | PRD-SEL-003 | node (API and rules) | pass |
+| AC-SEL-003-01-06 | PRD-SEL-003 | node (API and rules) | pass |
+| AC-SEL-003-01-07 | PRD-SEL-003 | node (API and rules) | pass |
+| AC-SEL-003-01-08 | PRD-SEL-003 | node (API and rules) | pass |
+| AC-SEL-003-02-01 | PRD-SEL-003 | node (API and rules) | pass |
+| AC-SEL-003-02-02 | PRD-SEL-003 | node (API and rules) | pass |
+| AC-SEL-003-02-03 | PRD-SEL-003 | node (API and rules) | pass |
+| AC-SEL-003-03-01 | PRD-SEL-003 | node (API and rules) | pass |
+| AC-SEL-003-03-02 | PRD-SEL-003 | node (API and rules) | pass |
+| AC-SEL-003-03-03 | PRD-SEL-003 | node (API and rules) | pass |
+| AC-SEL-003-04-01 | PRD-SEL-003 | node (API and rules) | pass |
+| AC-SEL-004-01-01 | PRD-SEL-004 | node (API and rules) | pass |
+| AC-SEL-004-01-02 | PRD-SEL-004 | node (API and rules) | pass |
+| AC-SEL-004-01-03 | PRD-SEL-004 | node (API and rules) | pass |
+| AC-SEL-004-01-04 | PRD-SEL-004 | node (API and rules) | pass |
+| AC-SEL-004-02-01 | PRD-SEL-004 | node (API and rules) | pass |
+| AC-SEL-004-02-02 | PRD-SEL-004 | node (API and rules) | pass |
+| AC-SEL-005-01-01 | PRD-SEL-005 | node (API and rules) | pass |
+| AC-SEL-005-01-02 | PRD-SEL-005 | node (API and rules) | pass |
+| AC-SEL-005-02-01 | PRD-SEL-005 | node (API and rules) | pass |
+| AC-SEL-005-02-02 | PRD-SEL-005 | node (API and rules) | pass |
+| AC-SEL-005-03-01 | PRD-SEL-005 | node (API and rules) | pass |
+| AC-SEL-005-03-02 | PRD-SEL-005 | node (API and rules) | pass |
+| AC-SEL-005-03-03 | PRD-SEL-005 | node (API and rules) | pass |
+| AC-SEL-005-03-04 | PRD-SEL-005 | node (API and rules) | pass |
 | AC-SEL-006-01-01 | PRD-SEL-006 | node (API and rules) | pass |
 | AC-SEL-006-01-02 | PRD-SEL-006 | node (API and rules) | pass |
 | AC-SEL-006-01-03 | PRD-SEL-006 | node (API and rules) | pass |
@@ -1008,7 +1037,7 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-TRK-012-04-01 | PRD-TRK-012 | node (API and rules) | pass |
 | AC-TRK-012-04-02 | PRD-TRK-012 | node (API and rules) | pass |
 
-## 5. Features held by an open decision (72)
+## 5. Features held by an open decision (70)
 
 Each is built as the PRD's Proposed option and labelled "Prototype default - decision <ID> pending"
 in the user interface and here.
@@ -1100,9 +1129,9 @@ in the user interface and here.
 | PRD-IAM-027 | Company cost centres and budgets | IAM | P2 | 1 | built | 3 | 3 | PH-INF |
 | PRD-SEL-001 | Seller application and profile | SEL | P1 | 2 | built | 6 | 6 | - |
 | PRD-SEL-002 | Seller KYC documents | SEL | P1 | 2 | built | 10 | 10 | - |
-| PRD-SEL-003 | Seller verification workflow and tiers | SEL | P1 | 2 | held-default | 15 | 0 | WF-ENG |
-| PRD-SEL-004 | Identity and registry verification adapters | SEL | P1 | 2 | mocked | 6 | 0 | - |
-| PRD-SEL-005 | Payout accounts and verification | SEL | P1 | 2 | held-default | 8 | 0 | WF-ENG |
+| PRD-SEL-003 | Seller verification workflow and tiers | SEL | P1 | 2 | built | 15 | 15 | WF-ENG |
+| PRD-SEL-004 | Identity and registry verification adapters | SEL | P1 | 2 | built | 6 | 6 | - |
+| PRD-SEL-005 | Payout accounts and verification | SEL | P1 | 2 | built | 8 | 8 | WF-ENG |
 | PRD-SEL-006 | Seller terms acceptance | SEL | P1 | 2 | built | 5 | 5 | - |
 | PRD-SEL-007 | Marketplace rules and listing eligibility | SEL | P1 | 2 | not-built | 7 | 0 | - |
 | PRD-SEL-008 | Seller dashboard and onboarding checklist | SEL | P1 | 2 | not-built | 3 | 0 | - |

@@ -133,6 +133,7 @@ const recordWorkItem = (item, event, assigneeId, actorId) => workItemRepo().inse
 export async function submitAsync({
   objectType, objectId, requesterId = null, requesterEmail = null, summary, amount = null,
   chainCode = null, approverRole = null, authorityLimit = null, workflow = null,
+  sellerType = null, sellerTier = null, category = null, country = null,
 }) {
   let chain = chainCode ? await chainRepo().getOneAsync((c) => c.code === chainCode) : await chainForAsync(objectType);
   if (!chain && approverRole) {
@@ -159,6 +160,11 @@ export async function submitAsync({
     round: 1,
     skippedSteps: [],
     workflow,
+    // what the assignment rule of a moderation queue matches on (AC-ADM-006-06-01)
+    sellerType,
+    sellerTier,
+    category,
+    country,
     submittedOnUtc: new Date().toISOString(),
     heldBy: 'WF-ENG',
     prototypeDefault: HELD_LABEL,
@@ -274,7 +280,13 @@ export async function decideAsync({
     const handlers = callbacks.get(item.objectType);
     if (['approve', 'approveWithConditions', 'confirmConditions'].includes(decision) && handlers?.canDecide) {
       const verdict = await handlers.canDecide({
-        itemId, objectType: item.objectType, objectId: item.objectId, decision,
+        itemId,
+        objectType: item.objectType,
+        objectId: item.objectId,
+        decision,
+        approver: email,
+        approverId: customer?.id ?? null,
+        requesterEmail: item.requesterEmail ?? null,
       });
       if (verdict && verdict.allowed === false) {
         return {
@@ -324,7 +336,16 @@ export async function decideAsync({
     if (decision === 'reject') {
       const updated = await itemRepo().updateAsync({ ...item, status: item.status === 'InAppeal' ? 'RejectedFinal' : 'Rejected', rejectionReasonCode: reasonCode, rejectionComment: comment });
       const reason = await reasonRepo().getOneAsync((r) => r.code === reasonCode);
-      if (handlers?.onRejected) await handlers.onRejected({ itemId, objectId: item.objectId, reasonCode, comment });
+      if (handlers?.onRejected) {
+        await handlers.onRejected({
+          itemId,
+          objectId: item.objectId,
+          objectType: item.objectType,
+          reasonCode,
+          comment,
+          approver: email,
+        });
+      }
       try {
         await sendEventAsync({
           code: 'Administration.ApprovalDecided',
@@ -378,20 +399,46 @@ async function finishApprovalAsync(item, customer, handlers, gateways) {
   let callback = { called: false };
   if (handlers?.onApproved) {
     try {
-      const result = await handlers.onApproved({ itemId: item.id, objectType: item.objectType, objectId: item.objectId });
+      const result = await handlers.onApproved({
+        itemId: item.id,
+        objectType: item.objectType,
+        objectId: item.objectId,
+        approver: customer?.email ?? null,
+        approverId: customer?.id ?? null,
+        requesterEmail: item.requesterEmail ?? null,
+      });
+      // BR-ADM-031: a module that refuses in its own callback leaves its object untouched and the
+      // refusal is raised as an exception, as an error from the callback would be
+      if (result && result.applied === false && result.moduleError) {
+        callback = { called: true, feature: handlers.feature, error: result.moduleError, result };
+        await repository('Log').insertAsync({
+          level: 'Error',
+          shortMessage: `${handlers.feature} refused the approval of ${item.objectType} ${item.objectId}`,
+          fullMessage: result.moduleError,
+          feature: 'PRD-ADM-009',
+          createdOnUtc: new Date().toISOString(),
+        });
+        await sendApprovalNotificationAsync(item, gateways);
+        await recordWorkItem(approved, 'Completed', approved.assigneeId, customer?.id);
+        return { ok: true, item: approved, moduleCallback: callback };
+      }
       callback = { called: true, feature: handlers.feature, result };
     } catch (err) {
       // BR-ADM-031: a callback error leaves the item decided and raises an ADM-009 exception
       callback = { called: true, feature: handlers.feature, error: err.message };
     }
   }
+  await sendApprovalNotificationAsync(item, gateways);
+  await recordWorkItem(approved, 'Completed', approved.assigneeId, customer?.id);
+  return { ok: true, item: approved, moduleCallback: callback };
+}
+
+async function sendApprovalNotificationAsync(item, gateways) {
   try {
     await sendEventAsync({
       code: 'Administration.ApprovalDecided', to: item.requesterEmail ?? 'requester@example.com', tokens: { decision: 'approved' }, gateways,
     });
-  } catch { /* ignore */ }
-  await recordWorkItem(approved, 'Completed', approved.assigneeId, customer?.id);
-  return { ok: true, item: approved, moduleCallback: callback };
+  } catch { /* a notification failure never changes the decision */ }
 }
 
 /** AC-ADM-006-04-02: resubmission starts a new round at step 1; earlier rounds are kept. */

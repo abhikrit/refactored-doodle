@@ -10,6 +10,9 @@ import {
   ApplyToSell, AccountSellerApplication, AccountSellerTerms,
 } from './surfaces/storefront/seller-apply.jsx';
 import {
+  AccountSellerVerification, AccountPayoutAccounts,
+} from './surfaces/storefront/seller-verification.jsx';
+import {
   AccountAddresses, AccountInfo, AccountOrderDetails, AccountOrders, AccountWishlist,
   AccountWallet, AccountStatement, Login,
   Register,
@@ -55,6 +58,9 @@ import {
 import {
   AdminSellerApplications, AdminSellerDocuments, AdminSellerRequirements, AdminPlatformLists,
 } from './surfaces/admin/sel.jsx';
+import {
+  AdminSellerVerification, AdminSellerTiers, AdminPayoutAccountApprovals,
+} from './surfaces/admin/sel-verification.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
   AdminChangeSets, AdminCountries, AdminHelpContent, AdminRetention,
@@ -128,6 +134,8 @@ export default function App() {
               <Route path="/account/statement" element={store(<AccountStatement />)} />
               <Route path="/account/seller" element={store(<AccountSellerApplication />)} />
               <Route path="/account/seller/terms" element={store(<AccountSellerTerms />)} />
+              <Route path="/account/seller/verification" element={store(<AccountSellerVerification />)} />
+              <Route path="/account/seller/payout-accounts" element={store(<AccountPayoutAccounts />)} />
               <Route path="/apply-to-sell" element={store(<ApplyToSell />)} />
               <Route path="/account/dashboard" element={store(<AccountDashboard />)} />
               <Route path="/account/history" element={store(<AccountHistory />)} />
@@ -175,6 +183,9 @@ export default function App() {
               <Route path="/admin/customers/seller-applications" element={<AdminSellerApplications />} />
               <Route path="/admin/customers/seller-documents" element={<AdminSellerDocuments />} />
               <Route path="/admin/customers/platform-lists" element={<AdminPlatformLists />} />
+              <Route path="/admin/customers/seller-verification" element={<AdminSellerVerification />} />
+              <Route path="/admin/customers/payout-account-approvals" element={<AdminPayoutAccountApprovals />} />
+              <Route path="/admin/configuration/seller-tiers" element={<AdminSellerTiers />} />
               <Route path="/admin/configuration/seller-requirements" element={<AdminSellerRequirements />} />
               <Route path="/admin/configuration/fee-schedules" element={<AdminFeeSchedules />} />
               <Route path="/admin/configuration/risk-rules" element={<AdminRiskRules />} />
