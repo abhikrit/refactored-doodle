@@ -100,7 +100,15 @@
       "defaultrate": "number",
       "euvatenabled": "boolean",
       "euvatusewebservice": "boolean",
-      "euvatallowvatexemption": "boolean"
+      "euvatallowvatexemption": "boolean",
+      "pricesincludetax": "boolean",
+      "taxdisplaytype": "string",
+      "displaytaxsuffix": "boolean",
+      "taxbasedon": "string",
+      "shippingistaxable": "boolean",
+      "shippingtaxclassid": "number",
+      "paymentmethodadditionalfeeistaxable": "boolean",
+      "paymentmethodadditionalfeetaxclassid": "number"
     },
     "gdprsettings": {
       "gdprenabled": "boolean",
@@ -214,7 +222,12 @@
       "mobilemoney.statusquerycount": "number",
       "card.capturemode.<systemname>": "string",
       "refund.expecteddays.<systemname>": "number",
-      "financenotificationemail": "string"
+      "financenotificationemail": "string",
+      "taxreport.fileformat": "string",
+      "disbursement.retrycount": "number",
+      "chargeback.leadtimedays": "number",
+      "refund.approvalthreshold": "number",
+      "reconciliation.fileformat": "string"
     },
     "sel": {
       "marketplace.enabled": "boolean"

@@ -166,8 +166,6 @@ export function AdminProductEdit() {
         Read-only in Session 0: editing the catalogue is CAT-002 and CAT-023 (version history and autosave), built in
         wave 2 Catalogue.
       </Alert>
-      <NativePaymentActions order={order} onDone={load} />
-
       <div>
         <Tabs tabs={tabs} active={tab} onChange={setTab} />
         <div className="border border-t-0 border-nop-border bg-white p-4">
@@ -408,6 +406,95 @@ function NativePaymentActions({ order, onDone }) {
   );
 }
 
+/**
+ * PAY-036: the seller records a payment the buyer made to them outside the platform and uploads
+ * the proof. The order is not paid on the seller's word: it waits for the buyer to confirm.
+ */
+function OfflineDirectPayment({ order, onDone }) {
+  const [state, setState] = useState(null);
+  const [form, setForm] = useState({ reference: '', note: '', fileName: '' });
+  const [notice, setNotice] = useState(null);
+
+  const load = useCallback(() => {
+    api.get(`/payments/offline/${order.orderNumber}`).then(setState).catch(() => setState(null));
+  }, [order.orderNumber]);
+  useEffect(load, [load]);
+
+  const markPaid = async () => {
+    const res = await api.post('/payments/offline/mark-paid', {
+      orderNumber: order.orderNumber,
+      reference: form.reference || null,
+      note: form.note || null,
+      fileName: form.fileName || null,
+      contentType: form.fileName?.endsWith('.pdf') ? 'application/pdf' : 'image/png',
+      // the prototype has no file picker: the bytes stand in for the scan the seller would attach
+      fileContent: form.fileName ? '%PDF-1.4 proof of payment' : null,
+    }).catch((err) => ({ ok: false, message: err.message }));
+    if (res.ok !== true) {
+      setNotice({
+        tone: 'warning',
+        text: res.refusedByUploadCheck
+          ? `${res.message} Nothing was stored.`
+          : res.message ?? 'The payment was not recorded.',
+      });
+      load();
+      return;
+    }
+    setNotice({
+      tone: 'success',
+      text: 'Recorded. The order stays unpaid until the buyer confirms it.',
+    });
+    setForm({ reference: '', note: '', fileName: '' });
+    load();
+    await onDone?.();
+  };
+
+  if (!state || state.ok !== true) return null;
+  return (
+    <Panel
+      title="Payment made outside the platform"
+      subtitle="The seller records it, the buyer confirms it (PAY-036)"
+    >
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+      {state.awaitingBuyer ? (
+        <Alert tone="info">
+          This payment is waiting for the buyer to confirm it. The order stays unpaid until they do.
+        </Alert>
+      ) : (
+        <div className="grid gap-3 md:grid-cols-4">
+          <Field label="Reference" hint="the transfer or cheque reference">
+            <Input value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} />
+          </Field>
+          <Field label="Note">
+            <Input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+          </Field>
+          <Field label="Proof" hint="a pdf or an image of the payment">
+            <Input value={form.fileName} onChange={(e) => setForm({ ...form, fileName: e.target.value })} placeholder="bank-transfer.pdf" />
+          </Field>
+          <div className="flex items-end">
+            <Button variant="primary" onClick={markPaid}>Record the payment</Button>
+          </div>
+        </div>
+      )}
+      {state.proofs.length > 0 && (
+        <ul className="mt-3 text-[12.5px] space-y-1">
+          {state.proofs.map((proof) => (
+            <li key={proof.orderNoteId}>
+              {proof.note}
+              {proof.downloadId ? ' · proof attached' : ''}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Citation className="mt-2">
+        The proof is checked by the upload rules of the administration module before anything is stored, and kept
+        as an order note the buyer can open. The order is marked paid only when the buyer confirms; if they
+        contest it, a dispute case is opened and the payment goes back to pending.
+      </Citation>
+    </Panel>
+  );
+}
+
 export function AdminOrderDetails() {
   const { orderNumber } = useParams();
   const [order, setOrder] = useState(null);
@@ -474,6 +561,9 @@ export function AdminOrderDetails() {
           </div>
         </div>
       </Panel>
+
+      <NativePaymentActions order={order} onDone={load} />
+      <OfflineDirectPayment order={order} onDone={load} />
 
       <div>
         <Tabs tabs={tabs} active={tab} onChange={setTab} />

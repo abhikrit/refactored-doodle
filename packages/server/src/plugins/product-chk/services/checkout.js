@@ -26,6 +26,7 @@ import { resource, sendAsync } from '../../../core/messages.js';
 import { getSettingAsync } from '../../../core/settings.js';
 import { getCartAsync } from './cart.js';
 import { paymentMethodsForStoreAsync, processPaymentAsync } from '../../product-pay/services/payments.js';
+import { calculateOrderTaxAsync } from '../../product-pay/services/tax.js';
 import { nextOrderNumberAsync, initialStageAsync } from '../../product-ord/services/orders.js';
 import { quoteFulfilmentAsync } from '../../product-log/services/logistics.js';
 import {
@@ -335,8 +336,20 @@ export async function totalsAsync({
     storeId, values: checkoutAttributes ?? session?.checkoutAttributeValues ?? {},
   });
   const checkoutAttributeFee = attributes.fee;
-  const taxRate = await getSettingAsync('taxsettings.defaultrate', storeId, 0.16);
-  const tax = money((subtotal + deliveryFee + paymentFee + checkoutAttributeFee) * taxRate);
+  // PAY-020 owns tax: the categories, the rates per country or region, and the native flags that
+  // say whether the delivery fee and the payment fee are taxed. CHK asks and does not calculate.
+  const taxed = await calculateOrderTaxAsync({
+    lines: cart.items.map((item) => ({
+      productId: item.productId, subtotal: item.subtotal, taxCategoryId: item.product?.taxCategoryId ?? null,
+    })),
+    deliveryFee,
+    paymentFee,
+    checkoutAttributeFee,
+    shippingAddress: session?.shippingAddress ?? null,
+    billingAddress: session?.billingAddress ?? null,
+    storeId,
+  });
+  const tax = taxed.total;
   const total = money(subtotal + deliveryFee + paymentFee + checkoutAttributeFee + tax);
   return {
     subtotal,
@@ -344,8 +357,14 @@ export async function totalsAsync({
     paymentFee,
     checkoutAttributeFee,
     checkoutAttributes: attributes.chosen,
-    taxRate,
+    taxRate: taxed.perLine[0]?.percentage !== undefined ? taxed.perLine[0].percentage / 100 : 0,
     tax,
+    taxRates: taxed.taxRates,
+    taxPerLine: taxed.perLine,
+    taxDisplayType: taxed.displayType,
+    pricesIncludeTax: taxed.settings.pricesIncludeTax === true,
+    shippingTax: taxed.shippingTax,
+    paymentFeeTax: taxed.paymentFeeTax,
     total,
     discount: 0,
     perSeller: fulfilment.perGroup,
@@ -516,6 +535,9 @@ export async function placeOrderAsync({
         storeId,
         data: paymentData,
         groupPayment: groups.length > 1,
+        // CHK-013 / AC-PAY-034-01-01: an order taken at a counter carries the agent, so the
+        // payment transaction records who took it
+        agentId: customer?.acting?.agentId ?? null,
       });
     } catch (err) {
       await exceptionRepo().insertAsync({

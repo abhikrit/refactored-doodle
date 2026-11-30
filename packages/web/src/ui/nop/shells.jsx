@@ -559,6 +559,9 @@ const ADMIN_NAV = [
       { label: 'Reconciliation', to: '/admin/sales/reconciliation' },
       { label: 'Refund approvals', to: '/admin/sales/refund-approvals' },
       { label: 'Chargebacks', to: '/admin/sales/chargebacks' },
+      { label: 'Payments console', to: '/admin/sales/payments-console' },
+      { label: 'Tax and tax reports', to: '/admin/sales/tax' },
+      { label: 'Disbursement batches', to: '/admin/sales/disbursements' },
     ],
   },
   {

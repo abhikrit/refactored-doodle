@@ -67,8 +67,9 @@ npm run build && npm start
    dependency. The same order is written to `trace/build-map-client-administrators.md`.
 
 Seeded sign-ins (synthetic, password `demo` for all): `buyer@example.com`,
-`company.buyer@example.com`, `admin@example.com`, `finance@example.com`, `logistics@example.com`,
-`auditor@example.com`, and for Malawi Post `agent.lilongwe@example.com`.
+`company.buyer@example.com`, `admin@example.com`, `finance@example.com`,
+`finance.approver@example.com` (the second approver a disbursement batch needs), `risk@example.com`,
+`logistics@example.com`, `auditor@example.com`, and for Malawi Post `agent.lilongwe@example.com`.
 
 ### Other commands
 

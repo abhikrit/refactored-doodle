@@ -559,6 +559,16 @@ export function AdminOutletPayments() {
             <Button variant="primary" disabled={!form.reference || !form.outletId} onClick={takeCash}>Take the cash</Button>
             <Button onClick={openShift}>Open a shift</Button>
           </div>
+          <Field label="Print a receipt for an order" hint="the 80 mm counter receipt">
+            <span className="flex items-center gap-2">
+              <Input
+                value={form.receiptOrder ?? ''}
+                onChange={(e) => setForm({ ...form, receiptOrder: e.target.value })}
+                placeholder="MP-2026-000001"
+              />
+              <Button disabled={!form.receiptOrder} onClick={() => printReceipt(form.receiptOrder)}>Print</Button>
+            </span>
+          </Field>
         </div>
         <Citation className="mt-2">
           A reference is for one payment only and carries a check character, so a mistyped one is refused
@@ -1423,6 +1433,589 @@ export function AdminRiskRules() {
           />
         )}
       </Panel>
+    </AdminPage>
+  );
+}
+
+/* ================================================= PRD-PAY-019 the operations console == */
+
+export function AdminPaymentsConsole() {
+  const [view, setView] = useState(null);
+  const [exceptions, setExceptions] = useState(null);
+  const [interventions, setInterventions] = useState([]);
+  const [filter, setFilter] = useState({
+    from: '', to: '', method: '', status: '', orderNumber: '', providerRef: '',
+  });
+  const [action, setAction] = useState({ action: 'requery-status', reason: '', evidence: '' });
+  const [selected, setSelected] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [denied, setDenied] = useState(null);
+
+  const load = useCallback(() => {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(filter)) if (value) query.set(key, value);
+    api.get(`/payments/admin/console?${query.toString()}`)
+      .then((d) => { setView(d); setDenied(null); })
+      .catch((err) => setDenied(err.message ?? 'Access denied'));
+    api.get('/payments/admin/console/exceptions').then(setExceptions).catch(() => {});
+    api.get('/payments/admin/console/interventions').then(setInterventions).catch(() => setInterventions([]));
+  }, [filter]);
+  useEffect(load, [load]);
+
+  const act = async () => {
+    const res = await api.post('/payments/admin/console/action', {
+      action: action.action,
+      transactionId: selected?.id ?? null,
+      orderNumber: selected?.orderNumbers?.[0] ?? null,
+      reason: action.reason,
+      evidence: action.evidence || null,
+    }).catch((err) => ({ ok: false, message: err.message }));
+    if (res.ok !== true) {
+      setNotice({
+        tone: 'warning',
+        text: res.reasonRequired
+          ? 'A reason is needed for a manual payment action.'
+          : res.evidenceRequired
+            ? 'Record what the payment was evidenced by.'
+            : res.message ?? 'The action was not taken.',
+      });
+      return;
+    }
+    setNotice({
+      tone: 'success',
+      text: `${action.action} done${res.through ? ` through ${res.through}` : ''}; the intervention is on the audit trail.`,
+    });
+    setAction({ ...action, reason: '', evidence: '' });
+    load();
+  };
+
+  if (denied) {
+    return (
+      <AdminPage title="Payments console" breadcrumb={salesCrumb({ label: 'Payments console' })}>
+        <Alert tone="error" title="Access denied">{denied}</Alert>
+      </AdminPage>
+    );
+  }
+
+  return (
+    <AdminPage
+      title="Payments console"
+      breadcrumb={salesCrumb({ label: 'Payments console' })}
+      intro="Every payment, the ones that need looking at, and the manual steps finance takes - each with a reason and on the audit trail."
+    >
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+
+      <Panel title="Payments" bodyClass="p-0">
+        <div className="p-3 grid gap-3 md:grid-cols-6 border-b border-nop-border">
+          <Field label="From"><Input type="date" value={filter.from} onChange={(e) => setFilter({ ...filter, from: e.target.value })} /></Field>
+          <Field label="To"><Input type="date" value={filter.to} onChange={(e) => setFilter({ ...filter, to: e.target.value })} /></Field>
+          <Field label="Method">
+            <Select value={filter.method} onChange={(e) => setFilter({ ...filter, method: e.target.value })}>
+              <option value="">All</option>
+              {(view?.methods ?? []).map((m) => <option key={m} value={m}>{m}</option>)}
+            </Select>
+          </Field>
+          <Field label="Status">
+            <Select value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value })}>
+              <option value="">All</option>
+              {(view?.statuses ?? []).map((s) => <option key={s} value={s}>{s}</option>)}
+            </Select>
+          </Field>
+          <Field label="Order"><Input value={filter.orderNumber} onChange={(e) => setFilter({ ...filter, orderNumber: e.target.value })} /></Field>
+          <Field label="Provider reference"><Input value={filter.providerRef} onChange={(e) => setFilter({ ...filter, providerRef: e.target.value })} /></Field>
+        </div>
+        {!view ? <Spinner /> : (
+          <Grid
+            columns={[
+              { key: 'createdOnUtc', header: 'When', render: (t) => (t.createdOnUtc ? new Date(t.createdOnUtc).toLocaleString('en-GB') : '-') },
+              { key: 'methodSystemName', header: 'Method' },
+              { key: 'amount', header: 'Amount', align: 'right', render: (t) => `${t.amount} ${t.currency ?? ''}` },
+              {
+                key: 'status',
+                header: 'Status',
+                render: (t) => (
+                  <Badge tone={t.status === 'Successful' ? 'green' : t.status === 'Failed' ? 'red' : t.status === 'Pending' ? 'amber' : 'slate'}>
+                    {t.status}
+                  </Badge>
+                ),
+              },
+              { key: 'orderNumbers', header: 'Order', render: (t) => (t.orderNumbers.length ? t.orderNumbers.join(', ') : '-') },
+              { key: 'providerRef', header: 'Provider reference', render: (t) => <span className="font-mono text-[12px]">{t.providerRef ?? '-'}</span> },
+              { key: 'attemptNo', header: 'Attempt', align: 'right' },
+              {
+                key: 'select',
+                header: '',
+                render: (t) => (
+                  <Button onClick={() => setSelected(t)} variant={selected?.id === t.id ? 'primary' : 'default'}>
+                    {selected?.id === t.id ? 'Selected' : 'Step in'}
+                  </Button>
+                ),
+              },
+            ]}
+            rows={view.transactions}
+            rowKey={(t) => t.id}
+            empty="No payment matches those filters."
+          />
+        )}
+      </Panel>
+
+      {selected && (
+        <Panel title={`Step in on payment ${selected.id}`} subtitle={selected.orderNumbers.join(', ') || 'no order'}>
+          <div className="grid gap-3 md:grid-cols-4">
+            <Field label="Action" required>
+              <Select value={action.action} onChange={(e) => setAction({ ...action, action: e.target.value })}>
+                {(view?.manualActions ?? []).map((a) => <option key={a.action} value={a.action}>{a.action}</option>)}
+              </Select>
+            </Field>
+            <Field label="Reason" required hint="a manual payment action is never anonymous">
+              <Input value={action.reason} onChange={(e) => setAction({ ...action, reason: e.target.value })} />
+            </Field>
+            <Field label="Evidence" hint="needed to mark a payment paid by hand">
+              <Input value={action.evidence} onChange={(e) => setAction({ ...action, evidence: e.target.value })} placeholder="a reference, a receipt or a statement line" />
+            </Field>
+            <div className="flex items-end gap-2">
+              <Button variant="primary" disabled={!action.reason} onClick={act}>Take the action</Button>
+              <Button onClick={() => setSelected(null)}>Cancel</Button>
+            </div>
+          </div>
+          <Citation className="mt-2">
+            {(view?.manualActions ?? []).find((a) => a.action === action.action)?.note}
+            {' '}
+            The order&apos;s payment status is changed only by the order-processing service, never by this screen.
+          </Citation>
+        </Panel>
+      )}
+
+      <Panel title="Needs looking at" subtitle={exceptions ? `${exceptions.total} in all` : undefined} bodyClass="p-0">
+        {!exceptions ? <Spinner /> : (
+          <Grid
+            dense
+            columns={[
+              { key: 'kind', header: 'What' },
+              { key: 'reference', header: 'Reference', render: (e) => <span className="font-mono text-[12px]">{e.providerRef ?? e.reference ?? '-'}</span> },
+              { key: 'orderNumber', header: 'Order', render: (e) => (e.orderNumbers ? e.orderNumbers.join(', ') : e.orderNumber ?? '-') },
+              { key: 'amount', header: 'Amount', align: 'right', render: (e) => (e.amount ?? '-') },
+              { key: 'detail', header: 'Detail', render: (e) => e.reason ?? e.note ?? e.message ?? e.detail ?? '-' },
+            ]}
+            rows={[
+              ...exceptions.beyondWait,
+              ...exceptions.recorded,
+              ...exceptions.unlinked,
+              ...exceptions.unmatched,
+              ...exceptions.callbackErrors,
+            ]}
+            rowKey={(e, i) => `${e.kind}-${e.transactionId ?? e.lineId ?? e.logId ?? e.exceptionId ?? i}`}
+            empty="Nothing needs looking at."
+          />
+        )}
+        {exceptions && (
+          <Citation className="m-3">
+            {exceptions.exceptionQueueDecision.label}: {exceptions.exceptionQueueDecision.question} is not settled,
+            so {exceptions.exceptionQueueDecision.untilThen}.
+          </Citation>
+        )}
+      </Panel>
+
+      <Panel title="Interventions" bodyClass="p-0">
+        <Grid
+          dense
+          columns={[
+            { key: 'at', header: 'When', render: (i) => (i.at ? new Date(i.at).toLocaleString('en-GB') : '-') },
+            { key: 'actor', header: 'Who' },
+            { key: 'action', header: 'Action', render: (i) => i.action ?? '-' },
+            { key: 'entityId', header: 'On', render: (i) => `${i.entity} ${i.entityId ?? ''}` },
+            { key: 'reason', header: 'Reason' },
+            { key: 'evidence', header: 'Evidence', render: (i) => i.evidence ?? '-' },
+            {
+              key: 'outcome',
+              header: 'Outcome',
+              render: (i) => <Badge tone={i.outcome === 'success' ? 'green' : 'amber'}>{i.outcome}</Badge>,
+            },
+          ]}
+          rows={interventions}
+          rowKey={(i, index) => index}
+          empty="No manual action has been taken."
+        />
+      </Panel>
+    </AdminPage>
+  );
+}
+
+/* ==================================================== PRD-PAY-021 tax and the report === */
+
+export function AdminTaxReports() {
+  const [data, setData] = useState(null);
+  const [report, setReport] = useState(null);
+  const [period, setPeriod] = useState({ from: '', to: '' });
+  const [category, setCategory] = useState({ name: '' });
+  const [rate, setRate] = useState({
+    taxCategoryId: '', countryCode: '', stateProvince: '', percentage: '',
+  });
+  const [rule, setRule] = useState({ scope: 'commission', percentage: '', effectiveFromUtc: '' });
+  const [notice, setNotice] = useState(null);
+  const [denied, setDenied] = useState(null);
+
+  const load = useCallback(() => {
+    api.get('/payments/admin/tax')
+      .then((d) => { setData(d); setDenied(null); })
+      .catch((err) => setDenied(err.message ?? 'Access denied'));
+  }, []);
+  useEffect(load, [load]);
+
+  const run = async () => {
+    const query = new URLSearchParams();
+    if (period.from) query.set('from', period.from);
+    if (period.to) query.set('to', period.to);
+    const res = await api.get(`/payments/admin/tax/report?${query.toString()}`)
+      .catch((err) => ({ ok: false, message: err.message }));
+    if (res.ok !== true) { setNotice({ tone: 'warning', text: res.message ?? 'The report did not run.' }); return; }
+    setReport(res);
+    setNotice({
+      tone: 'success',
+      text: `${res.orders} order(s) in the period, ${res.totalTax} in tax${res.formatNotStatedInSource ? '; no filing format is set for this client, so csv was used' : ''}.`,
+    });
+  };
+
+  const save = async (what) => {
+    const body = what === 'category' ? category : what === 'rate' ? {
+      ...rate,
+      taxCategoryId: rate.taxCategoryId ? Number(rate.taxCategoryId) : null,
+      countryCode: rate.countryCode || null,
+      stateProvince: rate.stateProvince || null,
+      percentage: Number(rate.percentage),
+    } : {
+      ...rule,
+      percentage: Number(rule.percentage),
+      effectiveFromUtc: rule.effectiveFromUtc || null,
+    };
+    const res = await api.post(`/payments/admin/tax/${what === 'category' ? 'categories' : what === 'rate' ? 'rates' : 'rules'}`, body)
+      .catch((err) => ({ ok: false, message: err.message }));
+    setNotice(res.ok === true
+      ? { tone: 'success', text: `The tax ${what} was saved${res.version ? ` as version ${res.version}` : ''}.` }
+      : { tone: 'error', text: res.message ?? `The tax ${what} was not saved.` });
+    if (res.ok === true) {
+      if (what === 'category') setCategory({ name: '' });
+      if (what === 'rate') setRate({ taxCategoryId: '', countryCode: '', stateProvince: '', percentage: '' });
+      if (what === 'rule') setRule({ scope: 'commission', percentage: '', effectiveFromUtc: '' });
+    }
+    load();
+  };
+
+  if (denied) {
+    return (
+      <AdminPage title="Tax" breadcrumb={salesCrumb({ label: 'Tax' })}>
+        <Alert tone="error" title="Access denied">{denied}</Alert>
+      </AdminPage>
+    );
+  }
+
+  return (
+    <AdminPage
+      title="Tax and tax reports"
+      breadcrumb={salesCrumb({ label: 'Tax' })}
+      intro="The tax categories and rates a sale is taxed by, the tax on the client's own commission, and the report finance files from."
+    >
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+
+      <Panel title="Settings">
+        {!data ? <Spinner /> : (
+          <>
+            <KeyValue rows={[
+              ['Prices include tax', data.settings.pricesIncludeTax ? 'yes' : 'no'],
+              ['Tax display', data.settings.taxDisplayType],
+              ['Tax based on', data.settings.taxBasedOn],
+              ['Delivery fee taxable', data.settings.shippingIsTaxable ? 'yes' : 'no'],
+              ['Payment fee taxable', data.settings.paymentMethodAdditionalFeeIsTaxable ? 'yes' : 'no'],
+              ['Default rate', `${(data.settings.defaultRate * 100).toFixed(2)}%`],
+              ['Provider', data.provider],
+            ]}
+            />
+            <Citation className="mt-2">
+              Whether prices are shown including or excluding tax, and whether the delivery and payment fees are
+              taxed, are native settings neither client has stated; the configuration pack carries them.
+            </Citation>
+          </>
+        )}
+      </Panel>
+
+      <Panel title="Categories and rates" bodyClass="p-0">
+        {!data ? <Spinner /> : (
+          <>
+            <Grid
+              dense
+              columns={[
+                { key: 'taxCategoryId', header: 'Category', render: (r) => data.categories.find((c) => Number(c.id) === Number(r.taxCategoryId))?.name ?? 'any' },
+                { key: 'countryCode', header: 'Country', render: (r) => r.countryCode ?? 'any' },
+                { key: 'stateProvince', header: 'Region', render: (r) => r.stateProvince ?? 'any' },
+                { key: 'percentage', header: 'Rate', align: 'right', render: (r) => `${r.percentage}%` },
+              ]}
+              rows={data.rates}
+              rowKey={(r) => r.id}
+              empty="No rate is configured, so the native default rate applies."
+            />
+            <div className="p-3 grid gap-3 md:grid-cols-5 border-t border-nop-border">
+              <Field label="New category">
+                <Input value={category.name} onChange={(e) => setCategory({ name: e.target.value })} placeholder="Standard goods" />
+              </Field>
+              <div className="flex items-end">
+                <Button disabled={!category.name} onClick={() => save('category')}>Add category</Button>
+              </div>
+              <Field label="Rate for category">
+                <Select value={rate.taxCategoryId} onChange={(e) => setRate({ ...rate, taxCategoryId: e.target.value })}>
+                  <option value="">any category</option>
+                  {data.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </Select>
+              </Field>
+              <Field label="Country / region" hint="leave empty for anywhere">
+                <Input value={rate.countryCode} onChange={(e) => setRate({ ...rate, countryCode: e.target.value.toUpperCase() })} placeholder="MW" />
+              </Field>
+              <Field label="Percentage">
+                <span className="flex items-center gap-2">
+                  <Input value={rate.percentage} onChange={(e) => setRate({ ...rate, percentage: e.target.value })} placeholder="16.5" />
+                  <Button disabled={rate.percentage === ''} onClick={() => save('rate')}>Add rate</Button>
+                </span>
+              </Field>
+            </div>
+          </>
+        )}
+      </Panel>
+
+      <Panel title="Tax on the client's own charges" bodyClass="p-0">
+        {!data ? <Spinner /> : (
+          <>
+            <Grid
+              dense
+              columns={[
+                { key: 'scope', header: 'Applies to' },
+                { key: 'percentage', header: 'Rate', align: 'right', render: (r) => `${r.percentage}%` },
+                { key: 'countryCode', header: 'Country', render: (r) => r.countryCode ?? 'any' },
+                { key: 'version', header: 'Version', align: 'right' },
+                {
+                  key: 'effectiveFromUtc',
+                  header: 'Effective from',
+                  render: (r) => {
+                    const when = new Date(r.effectiveFromUtc);
+                    return (
+                      <span>
+                        {when.toLocaleString('en-GB')}
+                        {when.getTime() > Date.now() && <Badge tone="blue" className="ml-2">not yet</Badge>}
+                      </span>
+                    );
+                  },
+                },
+              ]}
+              rows={data.rules}
+              rowKey={(r) => r.id}
+              empty="No rule yet, so no tax is added to the client's own charges."
+            />
+            <div className="p-3 grid gap-3 md:grid-cols-4 border-t border-nop-border">
+              <Field label="Applies to" required>
+                <Select value={rule.scope} onChange={(e) => setRule({ ...rule, scope: e.target.value })}>
+                  {data.scopes.map((s) => <option key={s} value={s}>{s}</option>)}
+                </Select>
+              </Field>
+              <Field label="Percentage" required>
+                <Input value={rule.percentage} onChange={(e) => setRule({ ...rule, percentage: e.target.value })} placeholder="16.5" />
+              </Field>
+              <Field label="Effective from" hint="leave empty for now">
+                <Input type="datetime-local" value={rule.effectiveFromUtc} onChange={(e) => setRule({ ...rule, effectiveFromUtc: e.target.value })} />
+              </Field>
+              <div className="flex items-end">
+                <Button variant="primary" disabled={rule.percentage === ''} onClick={() => save('rule')}>Save rule</Button>
+              </div>
+            </div>
+          </>
+        )}
+      </Panel>
+
+      <Panel title="Tax report">
+        <div className="grid gap-3 md:grid-cols-4">
+          <Field label="From"><Input type="date" value={period.from} onChange={(e) => setPeriod({ ...period, from: e.target.value })} /></Field>
+          <Field label="To"><Input type="date" value={period.to} onChange={(e) => setPeriod({ ...period, to: e.target.value })} /></Field>
+          <div className="flex items-end">
+            <Button variant="primary" onClick={run}>Run the report</Button>
+          </div>
+        </div>
+        {report && (
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            <div>
+              <h3 className="text-[13px] font-semibold mb-1.5">By tax category</h3>
+              <KeyValue rows={Object.entries(report.byCategory).map(([name, v]) => [name, `${v.tax} on ${v.net}`])} />
+            </div>
+            <div>
+              <h3 className="text-[13px] font-semibold mb-1.5">By rate</h3>
+              <KeyValue rows={Object.entries(report.byRate).map(([percentage, v]) => [`${percentage}%`, `${v.tax} on ${v.net}`])} />
+            </div>
+            <div>
+              <h3 className="text-[13px] font-semibold mb-1.5">By transaction type</h3>
+              <KeyValue rows={Object.entries(report.byType).map(([type, v]) => [type, `${v.tax} on ${v.net} (${v.count})`])} />
+            </div>
+            <div className="md:col-span-3">
+              <h3 className="text-[13px] font-semibold mb-1.5">The filing file ({report.format})</h3>
+              <pre className="border border-nop-border rounded-sm bg-gray-50 p-3 text-[12px] overflow-x-auto">{report.file}</pre>
+            </div>
+          </div>
+        )}
+      </Panel>
+    </AdminPage>
+  );
+}
+
+/* ================================================== PRD-PAY-022 disbursement batches === */
+
+export function AdminDisbursements() {
+  const [view, setView] = useState(null);
+  const [rows, setRows] = useState([{ recipient: '', account: '', amount: '' }]);
+  const [name, setName] = useState('');
+  const [notice, setNotice] = useState(null);
+  const [denied, setDenied] = useState(null);
+
+  const load = useCallback(() => {
+    api.get('/payments/admin/disbursements')
+      .then((d) => { setView(d); setDenied(null); })
+      .catch((err) => setDenied(err.message ?? 'Access denied'));
+  }, []);
+  useEffect(load, [load]);
+
+  const upload = async () => {
+    const res = await api.post('/payments/admin/disbursements', {
+      name: name || null,
+      rows: rows.filter((r) => r.recipient || r.account || r.amount).map((r) => ({
+        ...r, amount: r.amount === '' ? null : Number(r.amount),
+      })),
+    }).catch((err) => ({ ok: false, message: err.message }));
+    if (res.ok !== true) { setNotice({ tone: 'error', text: res.message ?? 'The batch was not uploaded.' }); return; }
+    setNotice({
+      tone: res.canBeApproved ? 'success' : 'warning',
+      text: res.canBeApproved
+        ? `${res.batch.rows} row(s) are valid${res.unverified ? `, ${res.unverified} unverified by the bank` : ''}; the batch can be approved.`
+        : `${res.invalid.length} row(s) are wrong: ${res.invalid[0].problems.join('; ')}. The batch cannot be approved until they are fixed.`,
+    });
+    setRows([{ recipient: '', account: '', amount: '' }]);
+    setName('');
+    load();
+  };
+
+  const act = async (batch, what) => {
+    const res = await api.post(`/payments/admin/disbursements/${batch.id}/${what}`, {})
+      .catch((err) => ({ ok: false, message: err.message }));
+    if (res.ok !== true) {
+      setNotice({
+        tone: 'warning',
+        text: res.segregationOfDuties
+          ? 'The person who created a batch cannot approve it.'
+          : res.message ?? 'That could not be done.',
+      });
+      load();
+      return;
+    }
+    setNotice(what === 'approve'
+      ? { tone: 'success', text: `${res.approvedLines} payout(s) are approved and ready to send.` }
+      : {
+        tone: res.failed ? 'warning' : 'success',
+        text: `${res.succeeded} payout(s) went through${res.failed ? `, ${res.failed} failed` : ''} through ${res.adapter}.`,
+      });
+    load();
+  };
+
+  if (denied) {
+    return (
+      <AdminPage title="Disbursement batches" breadcrumb={salesCrumb({ label: 'Disbursement batches' })}>
+        <Alert tone="error" title="Access denied">{denied}</Alert>
+      </AdminPage>
+    );
+  }
+
+  return (
+    <AdminPage
+      title="Disbursement batches"
+      breadcrumb={salesCrumb({ label: 'Disbursement batches' })}
+      intro="Paying many recipients at once: the rows are checked, a second person approves, and each payout carries its own status, reason and retries."
+    >
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+
+      <Panel title="Upload a batch">
+        <div className="grid gap-3 md:grid-cols-4">
+          <Field label="Batch name"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="farmer payout, week 48" /></Field>
+        </div>
+        <div className="mt-3 space-y-2">
+          {rows.map((row, index) => (
+            <div key={index} className="grid gap-3 md:grid-cols-4">
+              <Field label={index === 0 ? 'Recipient' : ''}>
+                <Input value={row.recipient} onChange={(e) => setRows(rows.map((r, i) => (i === index ? { ...r, recipient: e.target.value } : r)))} />
+              </Field>
+              <Field label={index === 0 ? 'Account' : ''}>
+                <Input value={row.account} onChange={(e) => setRows(rows.map((r, i) => (i === index ? { ...r, account: e.target.value } : r)))} />
+              </Field>
+              <Field label={index === 0 ? 'Amount' : ''}>
+                <Input value={row.amount} onChange={(e) => setRows(rows.map((r, i) => (i === index ? { ...r, amount: e.target.value } : r)))} />
+              </Field>
+              {index === rows.length - 1 && (
+                <div className="flex items-end gap-2">
+                  <Button onClick={() => setRows([...rows, { recipient: '', account: '', amount: '' }])}>Another row</Button>
+                  <Button variant="primary" onClick={upload}>Upload</Button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+        {view && (
+          <Citation className="mt-2">
+            Where the recipient&apos;s bank can verify an account, the holder name is checked ({view.verificationContract});
+            a bank that cannot verify leaves the row valid and records that it was not checked.
+            {view.retry.notStatedInSource
+              ? ' How many times a failed payout is retried is a client value the configuration pack carries.'
+              : ` A payout that fails for a transient reason is retried ${view.retry.retryCount} time(s).`}
+            {' '}This feature is phase {view.phase}.
+          </Citation>
+        )}
+      </Panel>
+
+      {!view ? <Spinner /> : view.batches.map((batch) => (
+        <Panel
+          key={batch.id}
+          title={`${batch.name} - ${batch.status}`}
+          subtitle={`${batch.rows} row(s), ${batch.total} in all${batch.approvedBy ? `, approved by ${batch.approvedBy}` : ''}`}
+          bodyClass="p-0"
+          actions={(
+            <span className="flex gap-2">
+              {batch.status === 'Validated' && <Button variant="primary" onClick={() => act(batch, 'approve')}>Approve</Button>}
+              {batch.status === 'Approved' && <Button variant="primary" onClick={() => act(batch, 'send')}>Send the payouts</Button>}
+              {batch.status === 'Invalid' && <Button onClick={() => act(batch, 'revalidate')}>Check again</Button>}
+            </span>
+          )}
+        >
+          <Grid
+            dense
+            columns={[
+              { key: 'rowNumber', header: '#', align: 'right' },
+              { key: 'recipient', header: 'Recipient' },
+              { key: 'account', header: 'Account', render: (l) => <span className="font-mono text-[12px]">{l.account ?? '-'}</span> },
+              { key: 'amount', header: 'Amount', align: 'right' },
+              {
+                key: 'status',
+                header: 'Status',
+                render: (l) => (
+                  <Badge tone={l.status === 'Succeeded' ? 'green' : l.status === 'Failed' ? 'red' : l.status === 'Sent' ? 'blue' : 'slate'}>
+                    {l.status}
+                  </Badge>
+                ),
+              },
+              { key: 'attempts', header: 'Tries', align: 'right', render: (l) => (l.attempts ?? 0) },
+              { key: 'reason', header: 'Reason', render: (l) => l.reason ?? '-' },
+              {
+                key: 'verification',
+                header: 'Account check',
+                render: (l) => (l.verification?.checked
+                  ? <Badge tone={l.verification.result === 'Match' ? 'green' : 'red'}>{l.verification.result}</Badge>
+                  : <span className="text-[12px] text-nop-muted">not checked</span>),
+              },
+            ]}
+            rows={batch.lines}
+            rowKey={(l) => l.id}
+          />
+        </Panel>
+      ))}
     </AdminPage>
   );
 }

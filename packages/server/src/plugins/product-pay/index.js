@@ -78,6 +78,27 @@ import {
   registerPayEventCodes, payEventCodesRegistered, sendReceiptAsync, receiptDeliveriesAsync,
   PAY_MESSAGE_TEMPLATE,
 } from './services/receipts.js';
+import {
+  taxSettingsAsync, saveCategoryAsync, categoriesAsync, saveRateAsync, ratesAsync,
+  calculateOrderTaxAsync, saveTaxRuleAsync, taxRulesAsync, applyCommissionTaxAsync, taxReportAsync,
+  TAX_RULE_SCOPE,
+} from './services/tax.js';
+import {
+  consoleAsync, exceptionsViewAsync, manualActionAsync, interventionsAsync,
+  EXCEPTION_QUEUE_DECISION,
+} from './services/console.js';
+import {
+  uploadBatchAsync, revalidateBatchAsync, approveBatchAsync, sendBatchAsync,
+  disbursementViewAsync, batchesAsync,
+} from './services/disbursements.js';
+import {
+  printReceiptAsync, cashUpViewAsync, reviewShiftAsync, RECEIPT_FORMAT, PHASE_HOLD,
+} from './services/shifts.js';
+import { runShiftReconciliationAsync } from './services/reconciliation.js';
+import {
+  registerProofContextAsync, markPaidBySellerAsync, buyerConfirmsAsync, buyerContestsAsync,
+  offlinePaymentStateAsync, HOLDS as OFFLINE_HOLDS,
+} from './services/offline-direct.js';
 
 /**
  * AC-PAY-024-01-01: each adapter declares its PaymentMethodType, its RecurringPaymentType and a
@@ -266,6 +287,10 @@ export default definePlugin({
     // PAY-018: the second PAY placement validator (IC-PAY-03, consumed as IC-CHK-02), after
     // routing: a Block rule stops placement, a Flag rule lets it through.
     registerRiskValidator();
+
+    // PAY-036: the upload context the proof of an offline payment is checked against, registered
+    // with ADM-008 at installation (IC-ADM-08 RegisterUploadContext, own endpoint)
+    await registerProofContextAsync();
 
     // BR-PAY-082: the native admin payment buttons are intercepted by a PAY action filter
     for (const action of Object.keys(NATIVE_PAYMENT_ACTIONS)) {
@@ -769,17 +794,158 @@ export default definePlugin({
       orderNumber: req.params.orderNumber, storeId: req.storeId,
     })));
 
+    /* -- PRD-PAY-019 the operations console --------------------------------------------- */
+    r.get('/admin/console', gate('Payments.Core.Transactions.View'), send((req) => consoleAsync({
+      from: req.query.from ?? null,
+      to: req.query.to ?? null,
+      method: req.query.method ?? null,
+      status: req.query.status ?? null,
+      orderNumber: req.query.orderNumber ?? null,
+      providerRef: req.query.providerRef ?? null,
+      storeId: req.storeId,
+    })));
+    r.get('/admin/console/exceptions', gate('Payments.Core.Transactions.View'), send((req) => exceptionsViewAsync({ storeId: req.storeId })));
+    r.get('/admin/console/interventions', gate('Payments.Core.Transactions.View'), send((req) => interventionsAsync({ storeId: req.storeId })));
+    r.post('/admin/console/action', gate('Payments.Core.Transactions.CreateEditDelete'), send((req) => manualActionAsync({
+      action: req.body?.action,
+      transactionId: req.body?.transactionId ?? null,
+      orderNumber: req.body?.orderNumber ?? null,
+      reason: req.body?.reason ?? null,
+      evidence: req.body?.evidence ?? null,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+
+    /* -- PRD-PAY-020 tax, PRD-PAY-021 tax on fees and the report ------------------------ */
+    r.get('/admin/tax', gate('Payments.Core.Tax.View'), send(async (req) => ({
+      settings: await taxSettingsAsync(req.storeId),
+      categories: await categoriesAsync(),
+      rates: await ratesAsync({ storeId: req.storeId }),
+      rules: await taxRulesAsync({ storeId: req.storeId }),
+      scopes: Object.values(TAX_RULE_SCOPE),
+      provider: 'the bundled fixed / by-country-state-zip provider',
+    })));
+    r.post('/admin/tax/categories', gate('Payments.Core.Tax.View'), send((req) => saveCategoryAsync({
+      ...req.body, actor: req.actorEmail ?? req.customer?.email ?? 'finance', storeId: req.storeId,
+    })));
+    r.post('/admin/tax/rates', gate('Payments.Core.Tax.View'), send((req) => saveRateAsync({
+      ...req.body, actor: req.actorEmail ?? req.customer?.email ?? 'finance', storeId: req.storeId,
+    })));
+    r.post('/admin/tax/rules', gate('Payments.Core.Tax.View'), send((req) => saveTaxRuleAsync({
+      ...req.body, actor: req.actorEmail ?? req.customer?.email ?? 'finance', storeId: req.storeId,
+    })));
+    r.post('/admin/tax/commission', gate('Payments.Core.Tax.View'), send((req) => applyCommissionTaxAsync({
+      splitId: req.body?.splitId,
+      at: req.body?.at ?? null,
+      countryCode: req.body?.countryCode ?? null,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/tax/report', gate('Payments.Core.Tax.View'), send((req) => taxReportAsync({
+      from: req.query.from ?? null,
+      to: req.query.to ?? null,
+      format: req.query.format ?? null,
+      storeId: req.storeId,
+    })));
+    r.get('/tax/quote', send(async (req) => calculateOrderTaxAsync({
+      lines: [{ subtotal: Number(req.query.amount ?? 0) }],
+      storeId: req.storeId,
+    })));
+
+    /* -- PRD-PAY-022 bulk disbursements (P3) -------------------------------------------- */
+    r.get('/admin/disbursements', gate('Payments.Core.Transactions.View'), send((req) => disbursementViewAsync({ storeId: req.storeId })));
+    r.post('/admin/disbursements', gate('Payments.Core.Transactions.CreateEditDelete'), send((req) => uploadBatchAsync({
+      name: req.body?.name ?? null,
+      rows: req.body?.rows ?? [],
+      createdBy: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/disbursements/:id/revalidate', gate('Payments.Core.Transactions.CreateEditDelete'), send((req) => revalidateBatchAsync({
+      batchId: req.params.id,
+      rows: req.body?.rows ?? null,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/disbursements/:id/approve', gate('Payments.Core.Disbursement.Approve'), send((req) => approveBatchAsync({
+      batchId: req.params.id,
+      approver: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/disbursements/:id/send', gate('Payments.Core.Disbursement.Approve'), send((req) => sendBatchAsync({
+      batchId: req.params.id,
+      systemName: req.body?.systemName ?? null,
+      failure: req.body?.failure ?? null,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/disbursements/batches', gate('Payments.Core.Transactions.View'), send((req) => batchesAsync({ storeId: req.storeId })));
+
+    /* -- PRD-PAY-034 the counter receipt and the cash-up -------------------------------- */
+    r.get('/outlet/cash-up', gate('Payments.Core.CashUp.CreateEditDelete'), send((req) => cashUpViewAsync({
+      outletId: req.query.outletId ?? null, storeId: req.storeId,
+    })));
+    r.post('/outlet/receipts/print', gate('Payments.Core.CashUp.CreateEditDelete'), send((req) => printReceiptAsync({
+      orderNumber: req.body?.orderNumber,
+      outletId: req.body?.outletId ?? null,
+      staffId: req.body?.staffId ?? req.customer?.id,
+      staffName: req.body?.staffName ?? null,
+      reprint: req.body?.reprint === true,
+      storeId: req.storeId,
+    })));
+    r.post('/outlet/shifts/:id/review', gate('Payments.Core.CashUp.CreateEditDelete'), send((req) => reviewShiftAsync({
+      shiftId: req.params.id,
+      note: req.body?.note ?? null,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/outlet/shifts/:id/reconcile', gate('Payments.Core.Reconciliation.CreateEditDelete'), send((req) => runShiftReconciliationAsync({
+      shiftId: req.params.id,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.get('/outlet/receipt-format', send(() => ({ ...RECEIPT_FORMAT, hold: PHASE_HOLD })));
+
+    /* -- PRD-PAY-036 offline direct payment --------------------------------------------- */
+    r.get('/offline/:orderNumber', send((req) => offlinePaymentStateAsync({ orderNumber: req.params.orderNumber })));
+    r.post('/offline/mark-paid', send(async (req) => {
+      const customer = await me(req);
+      return markPaidBySellerAsync({
+        orderNumber: req.body?.orderNumber,
+        vendorId: req.body?.vendorId ?? customer?.vendorId ?? null,
+        fileName: req.body?.fileName ?? null,
+        contentType: req.body?.contentType ?? null,
+        bytes: Buffer.from(String(req.body?.fileContent ?? ''), 'utf8'),
+        reference: req.body?.reference ?? null,
+        note: req.body?.note ?? null,
+        actor: req.actorEmail ?? customer?.email ?? 'seller',
+        storeId: req.storeId,
+        antivirus: ctx.mocks?.['Antivirus.Engine'] ?? null,
+      });
+    }));
+    r.post('/offline/confirm', send(async (req) => buyerConfirmsAsync({
+      orderNumber: req.body?.orderNumber, customer: await me(req), storeId: req.storeId,
+    })));
+    r.post('/offline/contest', send(async (req) => buyerContestsAsync({
+      orderNumber: req.body?.orderNumber,
+      statement: req.body?.statement ?? null,
+      customer: await me(req),
+      storeId: req.storeId,
+    })));
+
     ctx.addRouter('/api/payments', r);
     ctx.declare({
       built: true,
       owns: [
         'PRD-PAY-001', 'PRD-PAY-002', 'PRD-PAY-003', 'PRD-PAY-004', 'PRD-PAY-005', 'PRD-PAY-008',
         'PRD-PAY-011', 'PRD-PAY-012', 'PRD-PAY-013', 'PRD-PAY-014', 'PRD-PAY-015', 'PRD-PAY-016',
-        'PRD-PAY-017', 'PRD-PAY-018', 'PRD-PAY-024', 'PRD-PAY-028', 'PRD-PAY-029', 'PRD-PAY-030',
-        'PRD-PAY-031', 'PRD-PAY-032', 'PRD-PAY-036',
+        'PRD-PAY-017', 'PRD-PAY-018', 'PRD-PAY-019', 'PRD-PAY-020', 'PRD-PAY-021', 'PRD-PAY-022',
+        'PRD-PAY-024', 'PRD-PAY-028', 'PRD-PAY-029', 'PRD-PAY-030', 'PRD-PAY-031', 'PRD-PAY-032',
+        'PRD-PAY-034', 'PRD-PAY-036',
       ],
-      heldWithPrototypeDefault: ['PRD-PAY-003', 'PRD-PAY-031', 'PRD-PAY-032'],
-      note: `${connectors.length} payment connectors registered through IC-PAY-01; the routing rules, the SM-PAY-01 lifecycle and idempotency came with batch A, the card, mobile-money, bank-transfer and cash rails with batch B`,
+      heldWithPrototypeDefault: [
+        'PRD-PAY-003', 'PRD-PAY-031', 'PRD-PAY-032', 'PRD-PAY-034', 'PRD-PAY-036',
+      ],
+      note: `${connectors.length} payment connectors through IC-PAY-01: the lifecycle and idempotency, the rails, receipts, reconciliation, fees, refunds, chargebacks, risk, the operations console, tax, disbursements, the counter and offline direct payment. A payment exception is listed in the PAY console only while ${EXCEPTION_QUEUE_DECISION.decision} is open; the counter receipt and cash-up carry ${PHASE_HOLD.decision}; the offline-direct flow carries ${OFFLINE_HOLDS.decisions.join(', ')}`,
     });
     // the operations not supported by any installed adapter, so the console shows the manual path
     const unsupported = await callAsync('Payments.CashAtOutlet', 'GetStatement', {});

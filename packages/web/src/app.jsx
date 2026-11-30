@@ -41,7 +41,8 @@ import {
 } from './surfaces/admin/chk.jsx';
 import {
   AdminPaymentRouting, AdminOutletPayments, AdminReconciliation, AdminFeeSchedules,
-  AdminRefundApprovals, AdminChargebacks, AdminRiskRules,
+  AdminRefundApprovals, AdminChargebacks, AdminRiskRules, AdminPaymentsConsole, AdminTaxReports,
+  AdminDisbursements,
 } from './surfaces/admin/pay.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
@@ -148,6 +149,9 @@ export default function App() {
               <Route path="/admin/sales/reconciliation" element={<AdminReconciliation />} />
               <Route path="/admin/sales/refund-approvals" element={<AdminRefundApprovals />} />
               <Route path="/admin/sales/chargebacks" element={<AdminChargebacks />} />
+              <Route path="/admin/sales/payments-console" element={<AdminPaymentsConsole />} />
+              <Route path="/admin/sales/tax" element={<AdminTaxReports />} />
+              <Route path="/admin/sales/disbursements" element={<AdminDisbursements />} />
               <Route path="/admin/configuration/fee-schedules" element={<AdminFeeSchedules />} />
               <Route path="/admin/configuration/risk-rules" element={<AdminRiskRules />} />
               <Route path="/admin/configuration/shipping-methods" element={<AdminShippingMethods />} />

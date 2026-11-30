@@ -327,6 +327,79 @@ export async function dailyFileContentAsync(fileId) {
   return file ? { ok: true, file } : { ok: false, message: 'no such file' };
 }
 
+/* ================================ AC-PAY-034-02-03 the outlet shift =================== */
+
+/**
+ * A closed shift's cash payments, each with the secure reference it was taken against, brought
+ * into reconciliation. PAY-034 owns the shift; this is the reconciliation side of it.
+ */
+export async function runShiftReconciliationAsync({
+  shiftId, actor = 'finance', storeId = 1,
+}) {
+  const shift = await repository('OutletShift').getByIdAsync(Number(shiftId));
+  if (!shift) return { ok: false, message: 'no such shift' };
+  if (shift.status === 'Open') {
+    return {
+      ok: false,
+      message: 'a shift is reconciled once it is closed',
+      rule: 'BR-PAY-140',
+    };
+  }
+  const payments = await repository('OutletShiftLine')
+    .getAllAsync((l) => Number(l.shiftId) === Number(shift.id));
+  const run = await runRepo().insertAsync({
+    provider: 'OutletShift',
+    statementDate: String(shift.closedOnUtc ?? new Date().toISOString()).slice(0, 10),
+    source: 'the counter',
+    lines: payments.length,
+    shiftId: shift.id,
+    feature: 'PRD-PAY-034',
+    actor,
+    storeId,
+    createdOnUtc: new Date().toISOString(),
+  });
+  const lines = [];
+  for (const payment of payments) {
+    const transaction = payment.orderNumber
+      ? await repository('PaymentTransaction').getOneAsync((t) => t.orderNumber === payment.orderNumber)
+      : null;
+    const reference = transaction?.paymentReference ?? payment.reference ?? null;
+    lines.push(await lineRepo().insertAsync({
+      runId: run.id,
+      provider: 'OutletShift',
+      source: 'the counter',
+      providerReference: reference,
+      amount: money(payment.amount),
+      currency: null,
+      statementDate: run.statementDate,
+      transactionId: transaction?.id ?? null,
+      orderNumber: payment.orderNumber ?? null,
+      shiftId: shift.id,
+      class: RECONCILIATION_CLASS.matched,
+      reason: null,
+      feature: 'PRD-PAY-014',
+      storeId,
+      createdOnUtc: new Date().toISOString(),
+    }));
+  }
+  const takenInPay = money(payments.reduce((sum, p) => sum + Number(p.amount), 0));
+  const difference = money(Number(shift.countedCash ?? 0) - takenInPay);
+  return {
+    ok: true,
+    runId: run.id,
+    shiftId: shift.id,
+    payments: payments.length,
+    lines: lines.map((l) => ({
+      lineId: l.id, reference: l.providerReference, amount: l.amount, orderNumber: l.orderNumber, class: l.class,
+    })),
+    takenInPay,
+    countedCash: shift.countedCash === null ? null : Number(shift.countedCash),
+    difference,
+    agrees: difference === 0,
+    owners: { shift: 'PRD-PAY-034', reconciliation: 'PRD-PAY-014' },
+  };
+}
+
 /* ============================== AC-PAY-014-01-04 the seller settlement batches ======== */
 
 /**

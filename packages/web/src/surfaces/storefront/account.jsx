@@ -4,7 +4,7 @@
 //   Order details     ORD-001 buyer view, CHK-012 pickup code block, TRK-001 tracking
 //   Order status      TRK-011 guest order status check
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Link, NavLink, useNavigate, useParams, useSearchParams,
 } from 'react-router-dom';
@@ -234,6 +234,64 @@ export const ACCOUNT_NAV = [
 ];
 
 /**
+ * PAY-036: the seller says the buyer paid them directly. The buyer confirms it - which is what
+ * marks the order paid - or contests it, which opens a dispute case.
+ */
+function OfflinePaymentConfirmation({ orderNumber, onDone }) {
+  const [state, setState] = useState(null);
+  const [statement, setStatement] = useState('');
+  const [notice, setNotice] = useState(null);
+
+  const load = useCallback(() => {
+    api.get(`/payments/offline/${orderNumber}`).then(setState).catch(() => setState(null));
+  }, [orderNumber]);
+  useEffect(load, [load]);
+
+  const decide = async (what) => {
+    const res = await api.post(`/payments/offline/${what}`, {
+      orderNumber,
+      statement: what === 'contest' ? (statement || null) : undefined,
+    }).catch((err) => ({ ok: false, message: err.message }));
+    if (res.ok !== true) { setNotice({ tone: 'warning', text: res.message ?? 'That could not be recorded.' }); return; }
+    setNotice(what === 'confirm'
+      ? { tone: 'success', text: 'Thank you - your order is now marked as paid.' }
+      : { tone: 'info', text: 'We have opened a case about this payment and will come back to you.' });
+    setStatement('');
+    load();
+    await onDone?.();
+  };
+
+  if (!state || state.ok !== true) return null;
+  // once the shopper has answered, the question goes away but what they were told stays on the
+  // page, so they can see their answer was taken
+  if (!state.awaitingBuyer) {
+    return notice ? <Panel title="This payment"><Alert tone={notice.tone}>{notice.text}</Alert></Panel> : null;
+  }
+  return (
+    <Panel title="Did you pay the seller directly?" subtitle="The seller says this order was paid outside the shop.">
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+      <ul className="text-[13px] space-y-1 mb-3">
+        {state.proofs.map((proof) => (
+          <li key={proof.orderNoteId}>
+            {proof.note}
+            {proof.downloadId && (
+              <a className="ml-2 underline" href={`/api/downloads/order-notes/${proof.orderNoteId}`}>open the proof</a>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="grid gap-3 md:grid-cols-[1fr_auto_auto] items-end">
+        <Field label="If this is wrong, tell us what happened">
+          <Input value={statement} onChange={(e) => setStatement(e.target.value)} placeholder="I never made that payment" />
+        </Field>
+        <Button variant="brand" onClick={() => decide('confirm')}>Yes, I paid</Button>
+        <Button onClick={() => decide('contest')}>No, I did not</Button>
+      </div>
+    </Panel>
+  );
+}
+
+/**
  * PAY-016: what the shopper is told about money coming back - the state of each refund and how
  * long it should take for the method they paid with.
  */
@@ -366,7 +424,7 @@ export function AccountOrderDetails() {
   const [pickupCode, setPickupCode] = useState(null);
   const [notice, setNotice] = useState(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     api.get(`/orders/${orderNumber}`).then(async (o) => {
       setOrder(o);
       const t = o.shipments?.[0]?.trackingNumber;
@@ -376,6 +434,7 @@ export function AccountOrderDetails() {
       api.get(`/checkout-area/orders/${orderNumber}/pickup-code`).then(setPickupCode).catch(() => {});
     }).catch(() => {});
   }, [orderNumber]);
+  useEffect(load, [load]);
 
   if (!order) return <AccountLayout title="Order"><Spinner /></AccountLayout>;
 
@@ -443,6 +502,7 @@ export function AccountOrderDetails() {
           )}
         </Panel>
 
+        <OfflinePaymentConfirmation orderNumber={order.orderNumber} onDone={load} />
         <OrderRefunds orderNumber={order.orderNumber} currency={order.currency} />
 
         {order.hasPickupCode && (

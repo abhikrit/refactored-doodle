@@ -285,6 +285,12 @@ async function seedCustomersAsync(clientId) {
     {
       email: 'finance@example.com', firstName: 'Finance', lastName: 'Officer', roles: ['Finance'], password: 'demo', authorityLimits: { approval: 500000 },
     },
+    // BR-PAY-080: a disbursement batch is approved by someone other than the person who uploaded
+    // it, and Payments.Core.Disbursement.Approve is a Finance permission, so the role needs two
+    // people in it (AC-PAY-022-01-02)
+    {
+      email: 'finance.approver@example.com', firstName: 'Finance', lastName: 'Approver', roles: ['Finance'], password: 'demo', authorityLimits: { approval: 500000 },
+    },
     // LogisticsOps is the product catalogue role the TRK and LOG chapters grant their
     // permissions to (BR-IAM-050); Logistics is the staff group the console screens read
     { email: 'logistics@example.com', firstName: 'Logistics', lastName: 'Officer', roles: ['Logistics', 'LogisticsOps'], password: 'demo' },
