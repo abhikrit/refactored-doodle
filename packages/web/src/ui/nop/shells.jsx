@@ -374,6 +374,8 @@ export function StorefrontShell({ children }) {
               <li>Contact us</li>
               <li><Link to="/order-status" className="hover:text-nop-blue">Order status</Link></li>
               <li>Returns</li>
+              {/* SEL-001: the way in to the apply-for-vendor page */}
+              <li><Link to="/apply-to-sell" className="hover:text-nop-blue">Sell with us</Link></li>
             </ul>
           </div>
           <div>
@@ -579,6 +581,9 @@ const ADMIN_NAV = [
     label: 'Customers',
     children: [
       { label: 'Customers', to: '/admin/customers' },
+      { label: 'Seller applications', to: '/admin/customers/seller-applications' },
+      { label: 'Seller documents', to: '/admin/customers/seller-documents' },
+      { label: 'Block, watch and allow lists', to: '/admin/customers/platform-lists' },
       { label: 'Customer roles', to: '/admin/customers/roles' },
       { label: 'Sellers', to: '/admin/customers/vendors' },
       { label: 'Sessions and sign-in security', to: '/admin/customers/security' },
@@ -595,6 +600,7 @@ const ADMIN_NAV = [
       { label: 'Configuration packs', to: '/admin/configuration/packs' },
       { label: 'Change sets', to: '/admin/configuration/change-sets' },
       { label: 'Feature registry', to: '/admin/configuration/feature-registry' },
+      { label: 'Seller requirements', to: '/admin/configuration/seller-requirements' },
       { label: 'Stores', to: '/admin/configuration/stores' },
       { label: 'Languages', to: '/admin/configuration/languages' },
       { label: 'Currencies', to: '/admin/configuration/currencies' },

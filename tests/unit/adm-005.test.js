@@ -169,8 +169,9 @@ describe('US-ADM-005-03 sanctions screening', () => {
     assert.equal(confirmed.ok, true);
     assert.equal(confirmed.blockListed, true);
     assert.equal(confirmed.checkoutWorks, false);
-    const blockList = await repository('SellerBlockListEntry').getAllAsync();
-    assert.ok(blockList.some((b) => b.email === 'sanctioned.party@example.com'), 'added to the SEL-013 block list');
+    const blockList = await repository('ListEntry').getAllAsync();
+    assert.ok(blockList.some((b) => b.subjectType === 'email' && b.value === 'sanctioned.party@example.com'
+      && b.listType === 'Block'), 'added to the SEL-013 block list');
 
     // a second party, cleared this time
     const other = await repository('Customer').insertAsync({

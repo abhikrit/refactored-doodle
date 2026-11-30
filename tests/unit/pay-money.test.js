@@ -8,6 +8,7 @@ import {
 import assert from 'node:assert/strict';
 import { startAsync, SESSIONS, createCustomerAsync } from './helpers/adm.js';
 import { repository } from '../../packages/server/src/core/repository.js';
+import { addEntryAsync, changeEntryAsync } from '../../packages/server/src/plugins/product-sel/services/lists.js';
 import { getSettingAsync, saveSettingAsync, deleteSettingAsync } from '../../packages/server/src/core/settings.js';
 import { auditTrailAsync } from '../../packages/server/src/core/audit.js';
 import { deliveriesAsync } from '../../packages/server/src/core/messages.js';
@@ -1577,14 +1578,16 @@ describe('PRD-PAY-018 the checks that flag what looks wrong', () => {
     const product = await productAsync();
     const { sessionId, customer } = await signedInAsync('risk-restricted');
     await api.post('/api/checkout-area/cart/items', { productId: product.id, quantity: 1 }, sessionId);
-    const entry = await repository('SellerBlockListEntry').insertAsync({
+    // the entry belongs to SEL-013, which owns the lists; PAY only reads them
+    const added = await addEntryAsync({
+      subjectType: 'email',
+      value: customer.email,
       listType: 'Block',
       scope: 'checkout',
-      email: customer.email,
       reason: 'suspected fraud (not shown to the shopper)',
-      active: true,
-      createdOnUtc: new Date().toISOString(),
+      createdBy: 'risk@example.com',
     });
+    const entry = added.entry;
     try {
       const restriction = await restrictionForAsync({ customer });
       assert.equal(restriction.restricted, true);
@@ -1603,7 +1606,7 @@ describe('PRD-PAY-018 the checks that flag what looks wrong', () => {
         'the message does not state the reason',
       );
     } finally {
-      await repository('SellerBlockListEntry').deleteAsync(entry.id);
+      await repository('ListEntry').deleteAsync(entry.id);
     }
   });
 
@@ -1612,9 +1615,14 @@ describe('PRD-PAY-018 the checks that flag what looks wrong', () => {
     //  their email, phone, IP address or device ... PAY-018 enforces it exactly as in
     //  AC-PAY-018-03-01; PAY keeps no copy of the list"
     const { customer } = await signedInAsync('risk-sel-list');
-    const byPhone = await repository('SellerBlockListEntry').insertAsync({
-      listType: 'Block', scope: 'all', phone: customer.phone, active: true, createdOnUtc: new Date().toISOString(),
-    });
+    const byPhone = (await addEntryAsync({
+      subjectType: 'phone',
+      value: customer.phone,
+      listType: 'Block',
+      scope: 'all',
+      reason: 'on the platform list',
+      createdBy: 'risk@example.com',
+    })).entry;
     try {
       const restriction = await restrictionForAsync({ phone: customer.phone });
       assert.equal(restriction.restricted, true);
@@ -1623,7 +1631,7 @@ describe('PRD-PAY-018 the checks that flag what looks wrong', () => {
       assert.equal(Number(restriction.entryId), Number(byPhone.id), 'the SEL-013 row itself');
 
       // an entry of another scope is not a checkout restriction
-      await repository('SellerBlockListEntry').updateAsync({ ...byPhone, scope: 'registration' });
+      await changeEntryAsync({ entryId: byPhone.id, scope: 'registration', actor: 'risk@example.com' });
       assert.equal((await restrictionForAsync({ phone: customer.phone })).restricted, false);
 
       // and PAY holds no list of its own
@@ -1631,7 +1639,7 @@ describe('PRD-PAY-018 the checks that flag what looks wrong', () => {
       assert.match(view.listOwner, /PRD-SEL-013/);
       assert.equal((await repository('PayBlockList').getAllAsync()).length, 0);
     } finally {
-      await repository('SellerBlockListEntry').deleteAsync(byPhone.id);
+      await repository('ListEntry').deleteAsync(byPhone.id);
     }
   });
 });

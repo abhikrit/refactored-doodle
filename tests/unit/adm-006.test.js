@@ -90,11 +90,18 @@ describe('US-ADM-006-01 my queue', () => {
     // "ADM calls the guard before it records the decision; if the guard refuses, nothing is
     //  recorded, the item stays in its current status and Adm.DecisionBlocked shows the reason;
     //  rejection is not guarded"
-    const application = await api.post('/api/sellers/applications', { name: 'Blocked Seller Ltd', documentsOutstanding: true }, SESSIONS.operations);
+    // the module's own check is real now: SEL-002 requires a document type of every seller, and
+    // the guard refuses while it is not accepted (Sel.ApprovalBlocked)
+    const documentType = await api.post('/api/sellers/admin/document-types', {
+      name: 'Business registration certificate', hasExpiry: true,
+    }, SESSIONS.admin);
+    assert.equal(documentType.ok, true, documentType.message ?? 'the document type was saved');
+    const application = await api.post('/api/sellers/applications', { name: 'Blocked Seller Ltd' }, SESSIONS.admin);
+    assert.equal(application.ok, true, application.message ?? 'the application was raised');
     const blocked = await api.post(`/api/admin-console/approvals/items/${application.approvalItemId}/decide`, { decision: 'approve' }, SESSIONS.compliance);
     assert.equal(blocked.ok, false);
     assert.equal(blocked.messageKey, 'Adm.DecisionBlocked');
-    assert.match(blocked.message, /documents are not verified yet/);
+    assert.match(blocked.message, /not accepted yet|Business registration certificate/);
     assert.equal(blocked.blockedBy, 'PRD-SEL-003');
     assert.equal(blocked.status, 'InReview', 'the item stays where it was');
     const steps = await repository('ApprovalStep').getAllAsync((s) => s.itemId === application.approvalItemId);
@@ -106,7 +113,18 @@ describe('US-ADM-006-01 my queue', () => {
     assert.equal(rejected.item.status, 'Rejected');
 
     // once the module's own check passes, the guard allows the decision
-    const second = await api.post('/api/sellers/applications', { name: 'Ready Seller Ltd', documentsOutstanding: false }, SESSIONS.operations);
+    const second = await api.post('/api/sellers/applications', { name: 'Ready Seller Ltd' }, SESSIONS.admin);
+    // the seller's document is uploaded and accepted, so the module's own check now passes
+    const uploaded = await repository('SellerDocument').insertAsync({
+      vendorId: second.vendor.id,
+      typeId: documentType.documentType.id,
+      typeName: documentType.documentType.name,
+      status: 'Accepted',
+      version: 1,
+      storeId: 1,
+      createdOnUtc: new Date().toISOString(),
+    });
+    assert.ok(uploaded.id);
     const allowed = await api.post(`/api/admin-console/approvals/items/${second.approvalItemId}/decide`, { decision: 'approve' }, SESSIONS.compliance);
     assert.equal(allowed.ok, true);
     assert.equal(allowed.item.status, 'Approved');

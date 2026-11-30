@@ -7,6 +7,9 @@ import { Alert, Spinner } from './ui/nop/kit.jsx';
 import { Home, ProductList, ProductDetails } from './surfaces/storefront/catalog.jsx';
 import { Cart, Checkout, OrderCompleted } from './surfaces/storefront/checkout.jsx';
 import {
+  ApplyToSell, AccountSellerApplication, AccountSellerTerms,
+} from './surfaces/storefront/seller-apply.jsx';
+import {
   AccountAddresses, AccountInfo, AccountOrderDetails, AccountOrders, AccountWishlist,
   AccountWallet, AccountStatement, Login,
   Register,
@@ -49,6 +52,9 @@ import {
   AdminReceivables,
   AdminSellerPayments,
 } from './surfaces/admin/pay.jsx';
+import {
+  AdminSellerApplications, AdminSellerDocuments, AdminSellerRequirements, AdminPlatformLists,
+} from './surfaces/admin/sel.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
   AdminChangeSets, AdminCountries, AdminHelpContent, AdminRetention,
@@ -120,6 +126,9 @@ export default function App() {
               <Route path="/account/wishlist" element={store(<AccountWishlist />)} />
               <Route path="/account/wallet" element={store(<AccountWallet />)} />
               <Route path="/account/statement" element={store(<AccountStatement />)} />
+              <Route path="/account/seller" element={store(<AccountSellerApplication />)} />
+              <Route path="/account/seller/terms" element={store(<AccountSellerTerms />)} />
+              <Route path="/apply-to-sell" element={store(<ApplyToSell />)} />
               <Route path="/account/dashboard" element={store(<AccountDashboard />)} />
               <Route path="/account/history" element={store(<AccountHistory />)} />
               <Route path="/account/preferences" element={store(<AccountPreferences />)} />
@@ -163,6 +172,10 @@ export default function App() {
               <Route path="/admin/sales/e-invoicing" element={<AdminFiscalSubmissions />} />
               <Route path="/admin/sales/receivables" element={<AdminReceivables />} />
               <Route path="/admin/sales/my-payments" element={<AdminSellerPayments />} />
+              <Route path="/admin/customers/seller-applications" element={<AdminSellerApplications />} />
+              <Route path="/admin/customers/seller-documents" element={<AdminSellerDocuments />} />
+              <Route path="/admin/customers/platform-lists" element={<AdminPlatformLists />} />
+              <Route path="/admin/configuration/seller-requirements" element={<AdminSellerRequirements />} />
               <Route path="/admin/configuration/fee-schedules" element={<AdminFeeSchedules />} />
               <Route path="/admin/configuration/risk-rules" element={<AdminRiskRules />} />
               <Route path="/admin/configuration/shipping-methods" element={<AdminShippingMethods />} />

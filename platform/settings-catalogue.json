@@ -77,7 +77,8 @@
     },
     "vendorsettings": {
       "showvendoronproductdetailspage": "boolean",
-      "termsofserviceenabled": "boolean"
+      "termsofserviceenabled": "boolean",
+      "allowcustomerstoapplyforvendoraccount": "boolean"
     },
     "otpsettings": {
       "loginbyphoneenabled": "boolean",
@@ -332,7 +333,9 @@
     "pay.currency.conversionfee": "number",
     "pay.currency.settlement": "object",
     "pay.fiscal.retrycount": "number",
-    "pay.receivable.agingbands": "array"
+    "pay.receivable.agingbands": "array",
+    "sel.documents.alertleaddays": "number",
+    "sel.documents.pauseonexpiry": "boolean"
   },
   "removedIn500": {
     "customersettings.phonenumbervalidationuseregex": "removed in 5.00: 5.00 validates phone numbers with libphonenumber when CustomerSettings.PhoneNumberValidationEnabled is on",

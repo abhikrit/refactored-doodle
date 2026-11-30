@@ -33,6 +33,22 @@ export async function signInAsync({
   } = await import('./passwords.js');
   const customer = await repository('Customer').getOneAsync((c) => c.email === email && !c.deleted);
 
+  // the action filters registered for the login POST run before authentication: SEL-013 owns the
+  // block-list check and IAM overrides none of its own services for it (OVR-REG)
+  const { runActionFilters } = await import('../../../core/providers.js');
+  const filters = await runActionFilters('Nop.Web CustomerController.Login', {
+    email, phone: customer?.phone ?? null, ipAddress, customer: customer ?? null,
+  });
+  if (filters.ok === false) {
+    return {
+      ok: false,
+      blocked: true,
+      refusedBy: filters.refusedBy,
+      messageKey: filters.messageKey ?? null,
+      message: filters.message,
+    };
+  }
+
   if (!customer) {
     await auditAsync({
       event: 'AUD-IAM-012-02', area: 'IAM', feature: 'PRD-IAM-012', entity: 'Customer', entityId: email, actor: email, outcome: 'rejected', note: 'failed sign-in: no such account',

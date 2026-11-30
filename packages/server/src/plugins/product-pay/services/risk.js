@@ -321,31 +321,27 @@ async function modelScoreHitAsync({
 export async function restrictionForAsync({
   customer = null, email = null, phone = null, ipAddress = null, deviceId = null,
 }) {
-  const entries = await repository('SellerBlockListEntry').getAllAsync((b) => b.active !== false);
-  const values = [
-    email ?? customer?.email ?? null,
-    phone ?? customer?.phone ?? null,
+  // SEL-013 owns the lists, so PAY asks it rather than reading its table (AC-SEL-013-02-01)
+  const { matchAsync, SCOPE } = await import('../../product-sel/services/lists.js');
+  const verdict = await matchAsync({
+    customerId: customer?.id ?? null,
+    email: email ?? customer?.email ?? null,
+    phone: phone ?? customer?.phone ?? null,
     ipAddress,
     deviceId,
-    customer?.id ?? null,
-  ].filter((v) => v !== null && v !== undefined).map(String);
-  const hit = entries.find((entry) => ['checkout', 'all'].includes(entry.scope ?? 'all')
-    && (entry.listType ?? 'Block') === 'Block'
-    && [entry.email, entry.phone, entry.ipAddress, entry.deviceId, entry.customerId]
-      .filter((v) => v !== null && v !== undefined)
-      .map(String)
-      .some((v) => values.includes(v)));
-  return hit
+    scope: SCOPE.checkout,
+  });
+  return verdict.blocked
     ? {
       restricted: true,
-      entryId: hit.id,
+      entryId: verdict.blockEntry.id,
       owner: 'PRD-SEL-013',
       payKeepsNoCopy: true,
       messageKey: 'Pay.CheckoutRestricted',
       message: resource('Pay.CheckoutRestricted'),
       reasonShownToShopper: false,
     }
-    : { restricted: false, owner: 'PRD-SEL-013', payKeepsNoCopy: true };
+    : { restricted: false, owner: 'PRD-SEL-013', payKeepsNoCopy: true, watched: verdict.watch };
 }
 
 /* ====================================== IC-PAY-03: the risk placement validator ======== */

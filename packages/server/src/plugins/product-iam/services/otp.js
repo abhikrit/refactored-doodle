@@ -50,6 +50,27 @@ export async function requestCodeAsync({
   if (!PURPOSES.includes(purpose)) throw new Error(`unknown one-time code purpose ${purpose}`);
   const cfg = await settingsAsync(storeId);
 
+  // AC-SEL-013-02-06: the native code-login actions are public POSTs of their own, so the same
+  // filter runs here too - before a code is sent
+  if (purpose === 'login') {
+    const { runActionFilters } = await import('../../../core/providers.js');
+    const filters = await runActionFilters('Nop.Web CustomerController.SendOtp', {
+      phone: channel === 'sms' ? recipient : null,
+      email: channel === 'email' ? recipient : null,
+      ipAddress,
+    });
+    if (filters.ok === false) {
+      return {
+        ok: false,
+        blocked: true,
+        refusedBy: filters.refusedBy,
+        messageKey: filters.messageKey ?? null,
+        message: filters.message,
+        challenge: null,
+      };
+    }
+  }
+
   // BR-IAM-150: ask TRK first (category "Security codes")
   const allowed = await checkAllowedAsync({
     recipient, channel, category: 'Security codes', sender: 'IAM', storeId,

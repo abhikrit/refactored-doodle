@@ -50,6 +50,29 @@ export async function createApiApp({ defaultClient = 'MPC' } = {}) {
     }, () => next());
   });
 
+  // AC-SEL-013-02-05: an address on the platform block list with scope 'all' is refused for every
+  // request, with the message that says nothing about why. SEL-013 owns the list; this is the one
+  // place the answer is turned into an HTTP status.
+  app.use(async (req, res, next) => {
+    try {
+      const { storefrontGateAsync } = await import('./plugins/product-sel/services/lists.js');
+      const gate = await storefrontGateAsync({
+        ipAddress: req.get('x-forwarded-for') ?? req.ip ?? null,
+        customerId: req.actor?.id ?? null,
+      });
+      if (gate.ok === false) {
+        return res.status(gate.status).json({
+          ok: false,
+          blocked: true,
+          refusedBy: 'PRD-SEL-013',
+          messageKey: gate.messageKey,
+          message: gate.message,
+        });
+      }
+    } catch { /* the lists must never take the shop down */ }
+    return next();
+  });
+
   const host = await loadPluginsAsync({ root: repoRoot(), mocks: mockRegistry });
   await applyClientAsync({ clientId: defaultClient, storeId: 1, actor: 'boot' });
 

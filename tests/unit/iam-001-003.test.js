@@ -8,6 +8,7 @@ import {
 import assert from 'node:assert/strict';
 import { startAsync, SESSIONS } from './helpers/adm.js';
 import { repository } from '../../packages/server/src/core/repository.js';
+import { addEntryAsync } from '../../packages/server/src/plugins/product-sel/services/lists.js';
 import { saveSettingAsync } from '../../packages/server/src/core/settings.js';
 
 let api;
@@ -63,8 +64,13 @@ describe('PRD-IAM-001 registration and login', () => {
   test('AC-IAM-001-01-04', async () => {
     // "no account is created and the SEL-013 block message is shown; the check is the platform
     //  action filter owned by SEL-013, not an IAM filter"
-    await repository('SellerBlockListEntry').insertAsync({
-      email: 'blocked.party@example.com', scope: 'registration', active: true, reason: 'test block', feature: 'PRD-SEL-013',
+    await addEntryAsync({
+      subjectType: 'email',
+      value: 'blocked.party@example.com',
+      listType: 'Block',
+      scope: 'registration',
+      reason: 'test block',
+      createdBy: 'risk@example.com',
     });
     const refused = await api.post('/api/identity/register', { policyAccepted: true, email: 'blocked.party@example.com', password: 'Str0ng-pass' }, 'reg-4');
     assert.equal(refused.ok, false);

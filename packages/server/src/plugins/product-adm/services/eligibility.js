@@ -264,14 +264,23 @@ export async function decideScreeningAsync({
   const cleared = decision === 'clear';
   await customerRepo().updateAsync({ ...subject, screeningHold: !cleared });
   if (!cleared) {
-    await repository('SellerBlockListEntry').insertAsync({
-      customerId: subject.id,
-      email: subject.email,
-      reason: 'confirmed sanctions match',
-      addedBy: customer?.email ?? 'compliance',
-      feature: 'PRD-SEL-013',
-      addedOnUtc: new Date().toISOString(),
-    });
+    // SEL-013 owns the lists (Platform core), so ADM-005 adds the entry through its service
+    const { addEntryAsync, SUBJECT_TYPE, LIST_TYPE, SCOPE } = await import('../../product-sel/services/lists.js');
+    for (const [subjectType, value] of [
+      [SUBJECT_TYPE.customer, subject.id],
+      [SUBJECT_TYPE.email, subject.email],
+    ]) {
+      if (value === null || value === undefined) continue;
+      await addEntryAsync({
+        subjectType,
+        value,
+        listType: LIST_TYPE.Block,
+        scope: SCOPE.all,
+        reason: 'confirmed sanctions match',
+        createdBy: customer?.email ?? 'compliance',
+        feature: 'PRD-ADM-005',
+      });
+    }
   }
   const updated = await screeningRepo().updateAsync({
     ...record,
