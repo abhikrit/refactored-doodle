@@ -21,6 +21,7 @@ export function Dashboard() {
   const [products, setProducts] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [work, setWork] = useState({ approvals: 0, exceptions: 0, alerts: 0 });
+  const [sellerWidget, setSellerWidget] = useState(null);
 
   useEffect(() => {
     api.get('/orders').then(setOrders).catch(() => {});
@@ -37,6 +38,14 @@ export function Dashboard() {
     }));
   }, [content?.clientName]);
 
+  useEffect(() => {
+    // SEL-008: a seller user sees its own checklist and what needs doing, in the widget zone of
+    // the native vendor dashboard
+    api.get('/sellers/my-dashboard-widget')
+      .then((d) => setSellerWidget(d?.ok === true ? d : null))
+      .catch(() => setSellerWidget(null));
+  }, [content?.clientName]);
+
   const revenue = orders.reduce((s, o) => s + o.total, 0);
   const currency = orders[0]?.currency
     ?? (entities?.currencies ?? []).find((c) => c.primary)?.code
@@ -44,6 +53,38 @@ export function Dashboard() {
 
   return (
     <AdminPage title="Dashboard" intro={content?.clientName ?? ''} breadcrumb={crumb()}>
+      {sellerWidget && (
+        <Panel
+          title={sellerWidget.complete ? 'Your seller checklist: all done' : 'Your seller checklist'}
+          subtitle={sellerWidget.vacation ? 'you are away at the moment' : undefined}
+        >
+          {sellerWidget.complete
+            ? <p className="text-[13px] text-nop-muted">Nothing is outstanding on your account.</p>
+            : (
+              <ul className="divide-y divide-gray-100">
+                {sellerWidget.openItems.map((item) => (
+                  <li key={item.key} className="flex flex-wrap items-center gap-3 py-2 text-[13px]">
+                    <Badge tone="amber">to do</Badge>
+                    <span className="font-medium">{item.label}</span>
+                    {(item.open ?? []).length > 0 && <span className="text-nop-muted">{item.open.join(', ')}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          {sellerWidget.requiredActions.length > 0 && (
+            <Alert tone="warning" className="mt-3" title="Needs doing now">
+              <ul className="space-y-1">
+                {sellerWidget.requiredActions.map((a) => <li key={a.what}>{a.what}</li>)}
+              </ul>
+            </Alert>
+          )}
+          <p className="text-[12px] text-nop-muted mt-3">
+            {sellerWidget.nextPayout.known
+              ? `Your next payout: ${sellerWidget.nextPayout.amount}`
+              : `Next payout: ${sellerWidget.nextPayout.note}`}
+          </p>
+        </Panel>
+      )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile label="Orders" value={orders.length} tone="blue" />
         <StatTile label="Revenue" value={money(revenue, currency)} tone="green" />

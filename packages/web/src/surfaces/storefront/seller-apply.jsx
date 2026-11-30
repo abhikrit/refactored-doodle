@@ -154,6 +154,7 @@ export function ApplyToSell() {
 export function AccountSellerApplication() {
   const [state, setState] = useState(null);
   const [documents, setDocuments] = useState(null);
+  const [checklist, setChecklist] = useState(null);
   const [form, setForm] = useState({
     typeId: '', fileName: '', issuedOn: '', expiresOn: '',
   });
@@ -162,6 +163,7 @@ export function AccountSellerApplication() {
   const load = useCallback(() => {
     api.get('/sellers/my-application').then(setState).catch(() => setState({ ok: false }));
     api.get('/sellers/my-documents').then(setDocuments).catch(() => setDocuments(null));
+    api.get('/sellers/my-checklist').then(setChecklist).catch(() => setChecklist(null));
   }, []);
   useEffect(load, [load]);
 
@@ -227,6 +229,32 @@ export function AccountSellerApplication() {
           </Alert>
         )}
       </Panel>
+
+      {checklist?.ok === true && (
+        <Panel
+          title={checklist.complete ? 'Your checklist: all done' : 'What is left to do'}
+          subtitle={checklist.complete ? 'nothing is outstanding' : undefined}
+        >
+          {checklist.complete
+            ? <p className="text-[13px] text-nop-muted">Everything on your checklist is done.</p>
+            : (
+              <ul className="divide-y divide-gray-100">
+                {checklist.items.map((item) => (
+                  <li key={item.key} className="flex flex-wrap items-center gap-3 py-2 text-[13px]">
+                    <Badge tone={item.done ? 'green' : 'amber'}>{item.done ? 'done' : 'to do'}</Badge>
+                    <span className={item.done ? 'text-nop-muted' : 'font-medium'}>{item.label}</span>
+                    {(item.open ?? []).length > 0 && (
+                      <span className="text-nop-muted">{item.open.join(', ')}</span>
+                    )}
+                    {!item.done && (
+                      <Link to={item.to} className="underline brand-text ml-auto">Go there</Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+        </Panel>
+      )}
 
       {documents?.ok === true && (
         <Panel title="Your documents">

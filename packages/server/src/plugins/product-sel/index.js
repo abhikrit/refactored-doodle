@@ -53,6 +53,30 @@ import {
   applyChangeAsync, rejectChangeAsync, removeAccountAsync, payoutAccountsViewAsync,
   ACCOUNT_TYPE, PAYOUT_HOLD,
 } from './services/payout-accounts.js';
+import {
+  saveRuleAsync, rulesAsync, publishRulesAsync, ruleSummaryAsync, checkRulesAsync,
+  registerRulesProvider, violationsReportAsync, RULE_TYPE,
+} from './services/rules.js';
+import {
+  checklistAsync, dashboardWidgetAsync, classifySellerAsync, typeEffectsAsync,
+} from './services/dashboard.js';
+import {
+  saveProfileAsync, profilesAsync, inviteStaffAsync, acceptInvitationAsync, removeStaffAsync,
+  staffGateAsync, validateVendorAsync, registerStaffFilter, staffPageAsync, membersAsync,
+  STAFF_ACTION,
+} from './services/staff.js';
+import {
+  addLocationAsync, deactivateLocationAsync, saveFulfilmentServiceAsync, availableServicesAsync,
+  optInAsync, optOutAsync, clientFulfilledAsync, locationsPageAsync, LOCATION_TYPE, PREFERENCE,
+} from './services/locations.js';
+import {
+  scheduleAsync, endAsync, runVacationTaskAsync, vacationNoticeAsync, vacationPageAsync,
+  vacationsAsync, VACATION_STATE,
+} from './services/vacation.js';
+import {
+  blacklistAsync, applicationBlockCheckAsync, flagSellerActionAsync, openSellerAppealAsync,
+  decideSellerAppealAsync, blacklistStateAsync, linkedIdentifiersAsync,
+} from './services/blacklist.js';
 
 export default definePlugin({
   area: 'SEL',
@@ -107,6 +131,9 @@ export default definePlugin({
         }),
       });
     }
+
+    // BR-SEL-010: the seller staff limits, one global filter per admin and portal action.
+    registerStaffFilter();
 
     /* ---- SEL-002: the upload policy, the download rule and the event codes ------------- */
     await registerDocumentContextAsync();
@@ -188,6 +215,9 @@ export default definePlugin({
     // AC-SEL-003-02-03 / IC-SEL-01: the tier limits and the seller's own state are checked by the
     // CAT-002 publish host; SEL registers the check and overrides nothing (BR-SEL-005).
     registerEligibilityProvider();
+    // AC-SEL-007-02-03: the marketplace rules are a second provider of the same host, so each
+    // failed rule is named without SEL ever touching Product.Published.
+    registerRulesProvider();
 
     /* ---- settings (BR-SEL-025: every key in the catalogue, none of them a credential) -- */
     declareSettingKeys({
@@ -697,6 +727,267 @@ export default definePlugin({
     }));
     r.get('/payout-account-changes', send(() => repository('PayoutAccountChange').getAllAsync()));
 
+    /* -- PRD-SEL-007 the marketplace rules ----------------------------------------------- */
+    r.get('/admin/rules', gate('Marketplace.Core.Rules.CreateEditDelete'), send((req) => rulesAsync({
+      storeId: req.storeId,
+    })));
+    r.post('/admin/rules', gate('Marketplace.Core.Rules.CreateEditDelete'), send((req) => saveRuleAsync({
+      id: req.body?.id ?? null,
+      type: req.body?.type,
+      parameters: req.body?.parameters ?? {},
+      scope: req.body?.scope ?? {},
+      isActive: req.body?.isActive !== false,
+      actor: req.actorEmail ?? 'administrator',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/rules/publish', gate('Marketplace.Core.Rules.CreateEditDelete'), send((req) => publishRulesAsync({
+      actor: req.actorEmail ?? 'administrator',
+      summaryTopicId: req.body?.summaryTopicId ?? null,
+      storeId: req.storeId,
+    })));
+    r.get('/admin/rules/violations', gate('Marketplace.Core.Rules.CreateEditDelete'), send((req) => violationsReportAsync({
+      storeId: req.storeId,
+    })));
+    r.get('/rules', send((req) => ruleSummaryAsync({ storeId: req.storeId })));
+    r.get('/rules/check/:productId', send((req) => checkRulesAsync({
+      productId: req.params.productId, stage: req.query.stage ?? 'Publish', storeId: req.storeId,
+    })));
+    r.get('/admin/rule-types', gate('Marketplace.Core.Rules.CreateEditDelete'), send(() => ({
+      ok: true, types: Object.values(RULE_TYPE),
+    })));
+
+    /* -- PRD-SEL-008 the checklist and the dashboard widget ------------------------------ */
+    r.get('/my-checklist', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers and applicants' };
+      return checklistAsync({
+        vendorId: customer.vendorId, customerId: customer.id, storeId: req.storeId,
+      });
+    }));
+    r.get('/my-dashboard-widget', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this widget is for sellers' };
+      return dashboardWidgetAsync({
+        vendorId: customer.vendorId, customerId: customer.id, storeId: req.storeId,
+      });
+    }));
+
+    /* -- PRD-SEL-010 the seller's type and what it drives -------------------------------- */
+    r.post('/admin/applications/:vendorId/classify', gate('Marketplace.Core.Applications.Decide'), send((req) => classifySellerAsync({
+      vendorId: req.params.vendorId,
+      sellerTypeId: req.body?.sellerTypeId,
+      size: req.body?.size ?? null,
+      actor: req.actorEmail ?? 'compliance',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/applications/:vendorId/type-effects', gate('Marketplace.Core.Applications.View'), send((req) => typeEffectsAsync({
+      vendorId: req.params.vendorId, storeId: req.storeId,
+    })));
+
+    /* -- PRD-SEL-009 the seller's own staff --------------------------------------------- */
+    r.get('/admin/staff-profiles', gate('Marketplace.Core.Rules.CreateEditDelete'), send((req) => profilesAsync({
+      storeId: req.storeId,
+    })));
+    r.post('/admin/staff-profiles', gate('Marketplace.Core.Rules.CreateEditDelete'), send((req) => saveProfileAsync({
+      id: req.body?.id ?? null,
+      name: req.body?.name,
+      allowedActions: req.body?.allowedActions ?? [],
+      actor: req.actorEmail ?? 'administrator',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/staff-actions', send(() => ({ ok: true, actions: Object.values(STAFF_ACTION) })));
+    r.get('/my-staff', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      const allowed = await staffGateAsync({
+        customer, target: 'Seller portal Staff', storeId: req.storeId,
+      });
+      if (allowed.allowed !== true) return allowed;
+      return staffPageAsync({ vendorId: customer.vendorId, storeId: req.storeId });
+    }));
+    r.post('/my-staff', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      const allowed = await staffGateAsync({
+        customer, target: 'Seller portal Staff', storeId: req.storeId,
+      });
+      if (allowed.allowed !== true) return allowed;
+      return inviteStaffAsync({
+        vendorId: customer.vendorId,
+        email: req.body?.email,
+        profileId: req.body?.profileId,
+        invitedBy: customer.email,
+        storeId: req.storeId,
+        gateways: await messageGatewaysAsync(),
+      });
+    }));
+    r.post('/my-staff/:id/remove', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      const allowed = await staffGateAsync({
+        customer, target: 'Seller portal Staff', storeId: req.storeId,
+      });
+      if (allowed.allowed !== true) return allowed;
+      return removeStaffAsync({
+        memberId: req.params.id, actor: customer.email, storeId: req.storeId,
+      });
+    }));
+    r.post('/staff-invitations/:id/accept', send(async (req) => {
+      const customer = await me(req);
+      if (!customer) return { ok: false, message: 'sign in to accept the invitation' };
+      return acceptInvitationAsync({ memberId: req.params.id, customer, storeId: req.storeId });
+    }));
+    r.get('/staff-invitations', send(async (req) => {
+      const customer = await me(req);
+      if (!customer) return { ok: false, message: 'sign in to see your invitations' };
+      const invitations = (await membersAsync({ status: 'Invited' }))
+        .filter((m) => String(m.email).toLowerCase() === String(customer.email).toLowerCase());
+      return { ok: true, invitations };
+    }));
+    r.get('/my-staff-access', send(async (req) => {
+      const customer = await me(req);
+      return {
+        ok: true,
+        gate: await staffGateAsync({
+          customer, target: req.query.target ?? null, storeId: req.storeId,
+        }),
+        validateVendor: await validateVendorAsync({ customer }),
+      };
+    }));
+
+    /* -- PRD-SEL-018 the seller's locations and the fulfilment opt-in ------------------- */
+    r.get('/my-locations', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      return locationsPageAsync({ vendorId: customer.vendorId, storeId: req.storeId });
+    }));
+    r.post('/my-locations', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      return addLocationAsync({
+        vendorId: customer.vendorId,
+        address: req.body?.address ?? {},
+        type: req.body?.type ?? LOCATION_TYPE.Business,
+        preference: req.body?.preference ?? PREFERENCE.Neither,
+        name: req.body?.name ?? null,
+        actor: customer.email,
+        storeId: req.storeId,
+      });
+    }));
+    r.post('/my-locations/:id/deactivate', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      return deactivateLocationAsync({
+        locationId: req.params.id, actor: customer.email, storeId: req.storeId,
+      });
+    }));
+    r.post('/my-fulfilment-opt-in', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      return optInAsync({
+        vendorId: customer.vendorId,
+        serviceCode: req.body?.serviceCode,
+        actor: customer.email,
+        storeId: req.storeId,
+      });
+    }));
+    r.post('/my-fulfilment-opt-out', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      return optOutAsync({
+        vendorId: customer.vendorId, serviceCode: req.body?.serviceCode, actor: customer.email,
+      });
+    }));
+    r.get('/admin/fulfilment-services', gate('Marketplace.Core.Rules.CreateEditDelete'), send((req) => repository('FulfilmentServiceArea')
+      .getAllAsync((x) => Number(x.storeId) === Number(req.storeId))));
+    r.post('/admin/fulfilment-services', gate('Marketplace.Core.Rules.CreateEditDelete'), send((req) => saveFulfilmentServiceAsync({
+      id: req.body?.id ?? null,
+      serviceCode: req.body?.serviceCode,
+      name: req.body?.name,
+      areas: req.body?.areas ?? [],
+      actor: req.actorEmail ?? 'administrator',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/fulfilment/:vendorId', gate('Marketplace.Core.Applications.View'), send((req) => availableServicesAsync({
+      vendorId: req.params.vendorId, storeId: req.storeId,
+    })));
+    r.get('/fulfilment/client-fulfilled/:vendorId', send((req) => clientFulfilledAsync({
+      vendorId: req.params.vendorId, storeId: req.storeId,
+    })));
+
+    /* -- PRD-SEL-019 vacation ------------------------------------------------------------ */
+    r.get('/my-vacation', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      return vacationPageAsync({ vendorId: customer.vendorId, storeId: req.storeId });
+    }));
+    r.post('/my-vacation', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      return scheduleAsync({
+        vendorId: customer.vendorId,
+        startsOnUtc: req.body?.startsOnUtc,
+        endsOnUtc: req.body?.endsOnUtc,
+        message: req.body?.message ?? {},
+        actor: customer.email,
+        storeId: req.storeId,
+      });
+    }));
+    r.post('/my-vacation/end', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      return endAsync({ vendorId: customer.vendorId, actor: customer.email, storeId: req.storeId });
+    }));
+    r.post('/admin/vacations/run-task', gate('Marketplace.Core.Applications.Decide'), send((req) => runVacationTaskAsync({
+      at: req.body?.at ?? null, storeId: req.storeId,
+    })));
+    r.get('/admin/vacations', gate('Marketplace.Core.Applications.View'), send(() => vacationsAsync({})));
+    r.get('/:vendorId/vacation-notice', send((req) => vacationNoticeAsync({
+      vendorId: req.params.vendorId,
+      surface: req.query.surface ?? 'vendor',
+      languageId: Number(req.query.languageId ?? 1),
+      storeId: req.storeId,
+    })));
+
+    /* -- PRD-SEL-024 blacklisting ------------------------------------------------------- */
+    r.post('/admin/blacklist', gate('Platform.Core.Lists.CreateEditDelete'), send(async (req) => blacklistAsync({
+      vendorId: req.body?.vendorId,
+      reason: req.body?.reason,
+      startsOnUtc: req.body?.startsOnUtc ?? null,
+      endsOnUtc: req.body?.endsOnUtc ?? null,
+      actor: req.actorEmail ?? 'risk',
+      storeId: req.storeId,
+      gateways: await messageGatewaysAsync(),
+    })));
+    r.get('/admin/blacklist/:vendorId', gate('Platform.Core.Lists.View'), send((req) => blacklistStateAsync({
+      vendorId: req.params.vendorId, storeId: req.storeId,
+    })));
+    r.get('/admin/blacklist/:vendorId/identifiers', gate('Platform.Core.Lists.View'), send((req) => linkedIdentifiersAsync(req.params.vendorId)));
+    r.post('/blacklist-appeals', send(async (req) => {
+      const customer = await me(req);
+      if (!customer) return { ok: false, message: 'sign in to appeal' };
+      return openSellerAppealAsync({
+        vendorId: req.body?.vendorId ?? customer.vendorId,
+        statement: req.body?.statement ?? null,
+        subject: { customerId: customer.id, email: customer.email, vendorId: customer.vendorId },
+        storeId: req.storeId,
+      });
+    }));
+    r.post('/admin/blacklist-appeals/:id/decide', gate('Platform.Core.Lists.CreateEditDelete'), send(async (req) => decideSellerAppealAsync({
+      appealId: req.params.id,
+      decision: req.body?.decision,
+      reason: req.body?.reason ?? null,
+      reviewer: req.actorEmail ?? 'compliance',
+      storeId: req.storeId,
+      gateways: await messageGatewaysAsync(),
+    })));
+    r.post('/admin/watch-flags/seller-action', gate('Platform.Core.Lists.View'), send((req) => flagSellerActionAsync({
+      vendorId: req.body?.vendorId,
+      action: req.body?.action ?? 'lists a product',
+      reference: req.body?.reference ?? null,
+      storeId: req.storeId,
+    })));
+
     /* -- the seller list and dashboard read model ---------------------------------------- */
     r.get('/', send(() => sellersAsync()));
     r.get('/event-codes', send(() => selEventCodesRegistered()));
@@ -711,12 +1002,13 @@ export default definePlugin({
       partial: true,
       owns: [
         'PRD-SEL-001', 'PRD-SEL-002', 'PRD-SEL-003', 'PRD-SEL-004', 'PRD-SEL-005', 'PRD-SEL-006',
-        'PRD-SEL-013',
+        'PRD-SEL-007', 'PRD-SEL-008', 'PRD-SEL-009', 'PRD-SEL-010', 'PRD-SEL-013', 'PRD-SEL-018',
+        'PRD-SEL-019', 'PRD-SEL-024',
       ],
       heldWithPrototypeDefault: [
-        'PRD-SEL-001', 'PRD-SEL-002', 'PRD-SEL-003', 'PRD-SEL-005', 'PRD-SEL-006',
+        'PRD-SEL-001', 'PRD-SEL-002', 'PRD-SEL-003', 'PRD-SEL-005', 'PRD-SEL-006', 'PRD-SEL-007',
       ],
-      note: `Batches A and B: the block, watch and allow lists (Platform core, ${eventCodes.registered} SEL event codes registered with TRK-005), the seller application and profile, the seller terms through IAM-016 (decision ONE-RECORD), the KYC documents with their review and expiry task, the verification workflow with its tiers, upgrades and appeals through ADM-006 (${WORKFLOW_HOLD.decision}), the identity and registry checks through IAM-020 (IC-IAM-02) and the payout accounts with their maker-checker change approval (${PAYOUT_HOLD.decision}). The listing rules, settlements, ratings, panels and reports are later batches. ${SELLER_DECISION.note}`,
+      note: `Batches A to C: the block, watch and allow lists (Platform core, ${eventCodes.registered} SEL event codes registered with TRK-005), the seller application and profile, the seller terms through IAM-016 (decision ONE-RECORD), the KYC documents with their review and expiry task, the verification workflow with its tiers, upgrades and appeals through ADM-006 (${WORKFLOW_HOLD.decision}), the identity and registry checks through IAM-020 (IC-IAM-02) and the payout accounts with their maker-checker change approval (${PAYOUT_HOLD.decision}). The marketplace rules with their versions (checked by the CAT-002 publish host as an IC-CAT-04 provider), the onboarding checklist and dashboard widget, the seller's own staff under a profile (BR-SEL-010), the seller type and what it drives, the locations and the fulfilment opt-in (BR-SEL-024), vacation mode (BR-SEL-018) and blacklisting with its linked identifiers and appeals (BR-SEL-017). The settlements, commissions, ratings, panels, imports and reports are later batches. ${SELLER_DECISION.note}`,
     });
     return { eventCodes: eventCodes.registered, uploadContext: UPLOAD_CONTEXT, termsPolicy: TERMS_POLICY };
   },

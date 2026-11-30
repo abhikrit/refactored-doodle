@@ -320,12 +320,23 @@ export function ProductDetails() {
   const [quantity, setQuantity] = useState(1);
   const [notice, setNotice] = useState(null);
   const [tab, setTab] = useState('description');
+  const [vacation, setVacation] = useState(null);
   const currency = useCurrency();
 
   useEffect(() => {
     setProduct(null);
     api.get(`/catalogue/products/${id}?quantity=${quantity}`).then(setProduct).catch(() => {});
   }, [id, quantity, content?.clientName]);
+
+  // SEL-019: where the seller is away and the shop lets a paused page be seen, the notice goes in
+  // the widget zone productdetails_top
+  useEffect(() => {
+    setVacation(null);
+    if (!product?.vendor?.id) return;
+    api.get(`/sellers/${product.vendor.id}/vacation-notice?surface=product`)
+      .then(setVacation)
+      .catch(() => {});
+  }, [product?.vendor?.id]);
 
   if (!product) return <Spinner />;
 
@@ -346,6 +357,10 @@ export function ProductDetails() {
   return (
     <div className="space-y-6">
       {notice && <Alert tone="warning">{notice}</Alert>}
+      {/* widget zone productdetails_top */}
+      {vacation?.show && (
+        <Alert tone="info" title="This seller is away">{vacation.notice.text}</Alert>
+      )}
       <div className="text-[12.5px] text-nop-muted flex items-center gap-1.5">
         <Link to="/" className="hover:brand-text">Home</Link>
         {product.categories.map((c) => (
@@ -380,7 +395,12 @@ export function ProductDetails() {
             {product.vendor && (
               <div className="flex gap-2">
                 <span className="text-nop-muted w-28">Sold by</span>
-                <span>{product.vendor.name}{product.vendor.rating ? ` · ${product.vendor.rating}/5` : ''}</span>
+                <span>
+                  <Link to={`/vendor/${product.vendor.id}`} className="hover:brand-text underline">
+                    {product.vendor.name}
+                  </Link>
+                  {product.vendor.rating ? ` · ${product.vendor.rating}/5` : ''}
+                </span>
               </div>
             )}
             {product.packSize && <div className="flex gap-2"><span className="text-nop-muted w-28">Pack size</span><span>{product.packSize}</span></div>}

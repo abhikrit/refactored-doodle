@@ -78,7 +78,8 @@
     "vendorsettings": {
       "showvendoronproductdetailspage": "boolean",
       "termsofserviceenabled": "boolean",
-      "allowcustomerstoapplyforvendoraccount": "boolean"
+      "allowcustomerstoapplyforvendoraccount": "boolean",
+      "maximumproductnumber": "number"
     },
     "otpsettings": {
       "loginbyphoneenabled": "boolean",

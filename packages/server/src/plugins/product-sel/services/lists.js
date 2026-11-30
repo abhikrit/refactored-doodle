@@ -18,6 +18,14 @@ const appealRepo = () => repository('ListAppeal');
 const flagRepo = () => repository('ListWatchFlag');
 
 /** The subject of an entry. A device identifier is stored hashed, never in the clear. */
+/**
+ * AC-SEL-013-01-01 names the subject types a user may add on the list screen: customer, vendor,
+ * email, phone, IP address or range, device identifier. BR-SEL-017 then says a blacklisting adds
+ * the seller's registration number and payout account identifiers as linked Block entries - two
+ * identifiers that are not in that list. Both citations stand, so the two are kept here as
+ * subject types that only PRD-SEL-024 writes: the list screen still offers exactly the six the
+ * acceptance criterion names (see SUBJECT_TYPE_ON_SCREEN below).
+ */
 export const SUBJECT_TYPE = {
   customer: 'customer',
   vendor: 'vendor',
@@ -26,7 +34,20 @@ export const SUBJECT_TYPE = {
   ip: 'ip',
   iprange: 'iprange',
   device: 'device',
+  registrationnumber: 'registrationnumber',
+  payoutaccount: 'payoutaccount',
 };
+
+/** The subject types the SEL-013 screen offers (AC-SEL-013-01-01, exactly). */
+export const SUBJECT_TYPE_ON_SCREEN = [
+  SUBJECT_TYPE.customer, SUBJECT_TYPE.vendor, SUBJECT_TYPE.email, SUBJECT_TYPE.phone,
+  SUBJECT_TYPE.ip, SUBJECT_TYPE.iprange, SUBJECT_TYPE.device,
+];
+
+/** The subject types only a blacklisting writes (BR-SEL-017). */
+export const SUBJECT_TYPE_LINKED_ONLY = [
+  SUBJECT_TYPE.registrationnumber, SUBJECT_TYPE.payoutaccount,
+];
 
 export const LIST_TYPE = { Block: 'Block', Watch: 'Watch', Allow: 'Allow' };
 
@@ -255,7 +276,8 @@ export async function expireEntriesTaskAsync({ at = null, storeId = 1 } = {}) {
  */
 export async function matchAsync({
   customerId = null, vendorId = null, email = null, phone = null, ipAddress = null,
-  deviceId = null, scope = SCOPE.all, at = null,
+  deviceId = null, registrationNumber = null, payoutAccountIdentifier = null,
+  scope = SCOPE.all, at = null,
 }) {
   const when = at ?? now();
   const subjects = [
@@ -265,6 +287,8 @@ export async function matchAsync({
     [SUBJECT_TYPE.phone, phone],
     [SUBJECT_TYPE.ip, ipAddress],
     [SUBJECT_TYPE.device, deviceId],
+    [SUBJECT_TYPE.registrationnumber, registrationNumber],
+    [SUBJECT_TYPE.payoutaccount, payoutAccountIdentifier],
   ].filter(([, value]) => value !== null && value !== undefined && String(value) !== '');
 
   const entries = await entryRepo().getAllAsync((e) => e.status === ENTRY_STATE.Active);
@@ -327,6 +351,14 @@ export async function raiseWatchFlagAsync({
 
 export const watchFlagsAsync = ({ status = null } = {}) => flagRepo()
   .getAllAsync((f) => (status === null || f.status === status));
+
+/** The entries themselves, for the features that use the list (SEL-024). */
+export const entriesAsync = ({
+  listType = null, subjectType = null, status = null, scope = null,
+} = {}) => entryRepo().getAllAsync((e) => (listType === null || e.listType === listType)
+  && (subjectType === null || e.subjectType === subjectType)
+  && (status === null || e.status === status)
+  && (scope === null || e.scope === scope));
 
 /**
  * The shape the action filters want (AC-SEL-013-02-02, 02-03, 02-06): refuse with Sel.Blocked,
@@ -491,7 +523,8 @@ export async function listsViewAsync({ storeId = 1, listType = null, scope = nul
     entries: entries.map((e) => ({ ...e, inForce: inForce(e) })),
     appeals,
     watchFlags: flags,
-    subjectTypes: Object.values(SUBJECT_TYPE),
+    subjectTypes: SUBJECT_TYPE_ON_SCREEN,
+    linkedOnlySubjectTypes: SUBJECT_TYPE_LINKED_ONLY,
     listTypes: Object.values(LIST_TYPE),
     scopes: Object.values(SCOPE),
     states: SM_SEL_07,

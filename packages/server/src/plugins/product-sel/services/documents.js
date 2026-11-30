@@ -464,7 +464,7 @@ export async function reviewAsync({
 const registeredListingProviders = () => providers('IC-CAT-03');
 
 export async function requestPauseAsync({
-  vendorId, reason, actor = 'system', resume = false, storeId = 1,
+  vendorId, reason, actor = 'system', resume = false, storeId = 1, feature = 'PRD-SEL-002',
 }) {
   if (!Object.values(PAUSE_REASON).includes(reason)) {
     return { ok: false, message: `${reason} is not an IC-SEL-01 pause reason` };
@@ -479,7 +479,12 @@ export async function requestPauseAsync({
         actor,
         storeId,
       });
-      asked.push({ feature: provider.feature, listings: answer?.listings ?? null });
+      asked.push({
+        feature: provider.feature,
+        listings: answer?.listings ?? null,
+        reasonsInForce: answer?.reasonsInForce ?? null,
+        stillPaused: answer?.stillPaused === true,
+      });
     } catch (err) {
       asked.push({ feature: provider.feature, error: err.message });
     }
@@ -496,7 +501,7 @@ export async function requestPauseAsync({
   await auditAsync({
     event: 'AUD-SEL-006',
     area: 'SEL',
-    feature: 'PRD-SEL-002',
+    feature,
     entity: 'SellerListingPauseRequest',
     entityId: record.id,
     actor,
@@ -509,6 +514,9 @@ export async function requestPauseAsync({
     request: record,
     contract: 'IC-SEL-01 (implemented by CAT-022 as IC-CAT-03)',
     answeredBy: asked,
+    listings: asked.reduce((total, a) => total + Number(a.listings ?? 0), 0),
+    reasonsInForce: asked.find((a) => Array.isArray(a.reasonsInForce))?.reasonsInForce ?? null,
+    stillPaused: asked.some((a) => a.stillPaused === true),
     hostInstalled: asked.length > 0,
     note: asked.length
       ? null

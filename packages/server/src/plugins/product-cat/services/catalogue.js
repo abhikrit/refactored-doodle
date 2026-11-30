@@ -26,6 +26,20 @@ export async function vendorsAsync() {
 }
 
 /**
+ * The fields a product must carry, which CAT-002 owns (AC-SEL-007-01-01 names CAT-002 as the one
+ * owner of mandatory fields, so the seller rule page asks CAT rather than keeping a list of its
+ * own). Only the native requirement is stated in the source; anything further is not.
+ */
+export async function mandatoryProductFieldsAsync() {
+  return {
+    ok: true,
+    owner: 'PRD-CAT-002',
+    fields: [{ name: 'Name', required: true, source: 'native product validator (5.00.1)' }],
+    note: 'any mandatory field beyond the native ones is not stated in source',
+  };
+}
+
+/**
  * The published products of a store. PRD-PLT-013 owns the store-mapping check
  * (StoreMappingService.AuthorizeAsync): a product mapped to stores is listed and searchable only
  * in those stores (AC-PLT-013-01-01).

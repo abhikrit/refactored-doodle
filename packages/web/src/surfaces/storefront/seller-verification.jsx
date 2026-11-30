@@ -37,6 +37,9 @@ export function SellerPortalNav({ here }) {
     { to: '/account/seller', label: 'Application and documents' },
     { to: '/account/seller/verification', label: 'Verification and tier' },
     { to: '/account/seller/payout-accounts', label: 'Payout accounts' },
+    { to: '/account/seller/staff', label: 'Your people' },
+    { to: '/account/seller/locations', label: 'Locations and delivery' },
+    { to: '/account/seller/vacation', label: 'Time away' },
     { to: '/account/seller/terms', label: 'Seller terms' },
   ];
   return (

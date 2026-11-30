@@ -17,7 +17,7 @@ import { withLockAsync } from '../../../core/locker.js';
 import {
   recordAcceptanceAsync, hasAcceptedEffectiveAsync, effectiveVersionAsync,
 } from '../../product-iam/services/privacy.js';
-import { gateAsync, SCOPE } from './lists.js';
+import { gateAsync, matchAsync, SCOPE } from './lists.js';
 import { sendSelEventAsync, NATIVE_VENDOR_TEMPLATES } from './notifications.js';
 
 const applicationRepo = () => repository('SellerApplication');
@@ -278,6 +278,30 @@ export async function applyAsync({
     return {
       ok: false, blocked: true, refusedBy: gate.refusedBy, messageKey: gate.messageKey, message: gate.message,
     };
+  }
+
+  // AC-SEL-024-01-02: a linked identifier of a blacklisted seller - here the registration number
+  // on the form - refuses the application at submission, with the same message that says nothing
+  const registrationAttribute = (await vendorAttributesAsync({ storeId }))
+    .find((a) => String(a.name).trim().toLowerCase() === 'registration number') ?? null;
+  const submittedNumber = registrationAttribute
+    ? (attributes[String(registrationAttribute.id)] ?? attributes[registrationAttribute.id] ?? null)
+    : null;
+  if (submittedNumber) {
+    const byNumber = await matchAsync({
+      registrationNumber: submittedNumber, scope: SCOPE.sellerapplication,
+    });
+    if (byNumber.blocked === true) {
+      return {
+        ok: false,
+        blocked: true,
+        refusedBy: 'PRD-SEL-024',
+        matchedOn: 'registration number',
+        messageKey: byNumber.messageKey,
+        message: byNumber.message,
+        vendorCreated: false,
+      };
+    }
   }
 
   // AC-SEL-006-01-01: the terms are the SEL filter's business, not the browser's

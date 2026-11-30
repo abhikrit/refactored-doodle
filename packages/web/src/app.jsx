@@ -13,6 +13,9 @@ import {
   AccountSellerVerification, AccountPayoutAccounts,
 } from './surfaces/storefront/seller-verification.jsx';
 import {
+  AccountSellerStaff, AccountSellerLocations, AccountSellerVacation, AccountSellerAppeal, VendorPage,
+} from './surfaces/storefront/seller-portal.jsx';
+import {
   AccountAddresses, AccountInfo, AccountOrderDetails, AccountOrders, AccountWishlist,
   AccountWallet, AccountStatement, Login,
   Register,
@@ -61,6 +64,9 @@ import {
 import {
   AdminSellerVerification, AdminSellerTiers, AdminPayoutAccountApprovals,
 } from './surfaces/admin/sel-verification.jsx';
+import {
+  AdminMarketplaceRules, AdminSellerStaffProfiles, AdminSellerBlacklist,
+} from './surfaces/admin/sel-rules.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
   AdminChangeSets, AdminCountries, AdminHelpContent, AdminRetention,
@@ -136,6 +142,11 @@ export default function App() {
               <Route path="/account/seller/terms" element={store(<AccountSellerTerms />)} />
               <Route path="/account/seller/verification" element={store(<AccountSellerVerification />)} />
               <Route path="/account/seller/payout-accounts" element={store(<AccountPayoutAccounts />)} />
+              <Route path="/account/seller/staff" element={store(<AccountSellerStaff />)} />
+              <Route path="/account/seller/locations" element={store(<AccountSellerLocations />)} />
+              <Route path="/account/seller/vacation" element={store(<AccountSellerVacation />)} />
+              <Route path="/account/seller/appeal" element={store(<AccountSellerAppeal />)} />
+              <Route path="/vendor/:id" element={store(<VendorPage />)} />
               <Route path="/apply-to-sell" element={store(<ApplyToSell />)} />
               <Route path="/account/dashboard" element={store(<AccountDashboard />)} />
               <Route path="/account/history" element={store(<AccountHistory />)} />
@@ -186,6 +197,9 @@ export default function App() {
               <Route path="/admin/customers/seller-verification" element={<AdminSellerVerification />} />
               <Route path="/admin/customers/payout-account-approvals" element={<AdminPayoutAccountApprovals />} />
               <Route path="/admin/configuration/seller-tiers" element={<AdminSellerTiers />} />
+              <Route path="/admin/configuration/marketplace-rules" element={<AdminMarketplaceRules />} />
+              <Route path="/admin/configuration/seller-staff" element={<AdminSellerStaffProfiles />} />
+              <Route path="/admin/customers/seller-blacklist" element={<AdminSellerBlacklist />} />
               <Route path="/admin/configuration/seller-requirements" element={<AdminSellerRequirements />} />
               <Route path="/admin/configuration/fee-schedules" element={<AdminFeeSchedules />} />
               <Route path="/admin/configuration/risk-rules" element={<AdminRiskRules />} />
