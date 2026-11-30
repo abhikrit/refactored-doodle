@@ -39,7 +39,10 @@ import {
   AdminAssistedOrders, AdminCartRules, AdminCheckoutNotices, AdminCreditAccounts,
   AdminDeliveryWindows,
 } from './surfaces/admin/chk.jsx';
-import { AdminPaymentRouting, AdminOutletPayments } from './surfaces/admin/pay.jsx';
+import {
+  AdminPaymentRouting, AdminOutletPayments, AdminReconciliation, AdminFeeSchedules,
+  AdminRefundApprovals, AdminChargebacks, AdminRiskRules,
+} from './surfaces/admin/pay.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
   AdminChangeSets, AdminCountries, AdminHelpContent, AdminRetention,
@@ -142,6 +145,11 @@ export default function App() {
               <Route path="/admin/configuration/payment-methods" element={<AdminPaymentMethods />} />
               <Route path="/admin/configuration/payment-routing" element={<AdminPaymentRouting />} />
               <Route path="/admin/outlet/payments" element={<AdminOutletPayments />} />
+              <Route path="/admin/sales/reconciliation" element={<AdminReconciliation />} />
+              <Route path="/admin/sales/refund-approvals" element={<AdminRefundApprovals />} />
+              <Route path="/admin/sales/chargebacks" element={<AdminChargebacks />} />
+              <Route path="/admin/configuration/fee-schedules" element={<AdminFeeSchedules />} />
+              <Route path="/admin/configuration/risk-rules" element={<AdminRiskRules />} />
               <Route path="/admin/configuration/shipping-methods" element={<AdminShippingMethods />} />
               <Route path="/admin/configuration/delivery-windows" element={<AdminDeliveryWindows />} />
               <Route path="/admin/configuration/cart-rules" element={<AdminCartRules />} />

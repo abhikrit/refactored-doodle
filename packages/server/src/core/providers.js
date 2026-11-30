@@ -124,6 +124,7 @@ export async function runActionFilters(target, context) {
     .filter((e) => e.mechanism === 'action filter' && e.target === target)
     .sort((a, b) => a.order - b.order);
   const ran = [];
+  let last = {};
   for (const f of filters) {
     ran.push({ feature: f.feature, order: f.order });
     let verdict = { ok: true };
@@ -134,13 +135,16 @@ export async function runActionFilters(target, context) {
       const r = await p.fn(context);
       if (r && r.ok === false) verdict = r;
     }
+    last = verdict;
     if (verdict.ok === false) {
       return {
-        ok: false, refusedBy: f.feature, message: verdict.message, ran,
+        ...verdict, ok: false, refusedBy: f.feature, message: verdict.message, ran,
       };
     }
   }
-  return { ok: true, ran };
+  // the verdict of the last filter travels with the answer: a filter that replaced the native
+  // action (BR-PAY-082) has to be able to say what it did instead
+  return { ...last, ok: true, ran };
 }
 
 const byMechanismThenTarget = (a, b) => a.mechanism.localeCompare(b.mechanism)

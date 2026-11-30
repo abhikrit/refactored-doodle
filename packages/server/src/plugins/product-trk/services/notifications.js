@@ -698,7 +698,7 @@ export async function sendOrderPlacedAsync({ order, storeId = 1, gateways = null
  * template, or the definition a module registered for its own status through IC-TRK-04.
  */
 export async function sendOrderStatusAsync({
-  order, status, productStatusCode = null, storeId = 1, gateways = null,
+  order, status, productStatusCode = null, storeId = 1, gateways = null, onlyChannels = null,
 }) {
   const key = productStatusCode ?? STATUS_TEMPLATES[status] ?? null;
   if (!key) {
@@ -712,6 +712,8 @@ export async function sendOrderStatusAsync({
     order,
     storeId,
     gateways,
+    // a caller may narrow the channels: a shopper with no mobile number gets e-mail only
+    onlyChannels,
     occurrence: `status:${status}`,
   });
 }

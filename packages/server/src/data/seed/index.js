@@ -33,6 +33,8 @@ const ROLES = [
   { name: 'Compliance', systemName: 'Compliance' },
   { name: 'Operations', systemName: 'Operations' },
   { name: 'Agent', systemName: 'Agent' },
+  // the PAY chapter's own staff role: risk rules and the review queue are Risk's (section 4)
+  { name: 'Risk', systemName: 'Risk' },
   { name: 'Auditor', systemName: 'Auditor' },
   { name: 'Business buyer', systemName: 'BusinessBuyer' },
   { name: 'Company approver', systemName: 'CompanyApprover' },
@@ -113,7 +115,7 @@ async function seedSecurityAsync() {
   // Security.AccessAdminPanel: "Administrators, Vendors and roles granted by IAM-007" (ADM
   // chapter section 4). The staff roles below are the IAM-007 grant for this prototype; Auditor
   // is deliberately left out, because SEC-010 gives an auditor a read-only surface of its own.
-  for (const role of ['Catalogue', 'Finance', 'Logistics', 'Warehouse', 'Support', 'Compliance', 'Agent', 'PlatformTeam', 'Operations', 'PrivacyOfficer', 'SecurityOfficer']) {
+  for (const role of ['Catalogue', 'Finance', 'Logistics', 'Warehouse', 'Support', 'Compliance', 'Agent', 'Risk', 'PlatformTeam', 'Operations', 'PrivacyOfficer', 'SecurityOfficer']) {
     try { await grantAsync('Security.AccessAdminPanel', role); } catch { /* role not seeded */ }
   }
   // "Administration.Core.Approvals.Act: Administrators and the roles named on approval steps"
@@ -297,6 +299,8 @@ async function seedCustomersAsync(clientId) {
     // the SEC chapter's own roles: the privacy officer holds the data-protection permissions and
     // the security officer the sign-in and audit ones
     { email: 'privacy@example.com', firstName: 'Privacy', lastName: 'Officer', roles: ['PrivacyOfficer'], password: 'demo' },
+    // the PAY chapter's risk staff: risk rules, thresholds and the review queue
+    { email: 'risk@example.com', firstName: 'Risk', lastName: 'Analyst', roles: ['Risk'], password: 'demo' },
     // a seller signs in to the admin area, where the Vendors role scopes what they see
     {
       email: 'seller@example.com', firstName: 'Seller', lastName: 'Account', roles: ['Registered', 'Vendors'], password: 'demo', vendorName: 'Chikondi Crafts',

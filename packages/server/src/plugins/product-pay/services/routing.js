@@ -15,6 +15,7 @@ import { auditAsync } from '../../../core/audit.js';
 import { resource } from '../../../core/messages.js';
 import { registerProvider } from '../../../core/providers.js';
 import { checkoutConnectors, connectorFor } from './connector.js';
+import { feeForAsync } from './fees.js';
 
 const ruleRepo = () => repository('PaymentRoutingRule');
 
@@ -66,9 +67,6 @@ export const methodAvailabilityRegistered = () => availabilityChecks
   .map(({ fn: _fn, ...rest }) => rest);
 
 export function clearMethodAvailability() { availabilityChecks.length = 0; }
-
-/** The additional fee a method carries until PAY-015 fee schedules are built. */
-const FEE_KEY = (systemName) => `pay.additionalfee.${String(systemName).toLowerCase()}`;
 
 export async function saveRuleAsync({
   id = null, methodSystemName, dimension, operator = RULE_OPERATOR.in, values = [],
@@ -284,7 +282,7 @@ const roleNames = (customer) => (customer?.roles ?? []).map((r) => String(r));
  */
 export async function methodsForCheckoutAsync({
   storeId = 1, cart = [], customer = null, fulfilment = null, address = null, pickupPointId = null,
-  multiSeller = false, total = null, sellerIds = [], countryCode = null,
+  multiSeller = false, total = null, sellerIds = [], countryCode = null, serviceLevel = null,
 }) {
   const active = await getSettingAsync('paymentsettings.activepaymentmethodsystemnames', storeId, []);
   const activeList = Array.isArray(active) ? active : [];
@@ -311,6 +309,17 @@ export async function methodsForCheckoutAsync({
   const excluded = [];
   for (const adapter of adapters) {
     const connector = connectorFor(adapter.systemName);
+    // PAY-015: the fee shown before payment comes from the schedule version in force, narrowed
+    // by the location type (LOG-004) and the service level; a store with no schedule keeps the
+    // native per-method additional fee
+    const fee = await feeForAsync({
+      methodSystemName: adapter.systemName,
+      amount: total ?? 0,
+      locationType: location.locationType,
+      serviceLevel,
+      storeId,
+      isCod: adapter.systemName === 'Payments.CashOnDelivery',
+    });
     const entry = {
       systemName: adapter.systemName,
       name: adapter.name,
@@ -321,7 +330,12 @@ export async function methodsForCheckoutAsync({
       supportsGroupPayment: adapter.supportsGroupPayment,
       methodType: connector?.methodType ?? 'Standard',
       feature: adapter.feature,
-      additionalFee: await getSettingAsync(FEE_KEY(adapter.systemName), storeId, 0),
+      additionalFee: fee.fee,
+      feeBasis: fee.basis ?? 'fixed',
+      feeSource: fee.source,
+      feeScheduleId: fee.scheduleId,
+      feeScheduleVersion: fee.version,
+      feeTaxable: fee.taxable === true,
       logo: `payment-${String(adapter.kind)}`,
     };
 

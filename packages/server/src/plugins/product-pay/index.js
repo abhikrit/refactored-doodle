@@ -12,6 +12,7 @@ import { mockRegistry } from '@product/mocks';
 import { definePlugin } from '../../core/plugin-host.js';
 import { declareSettingKeys } from '../../core/pack-loader.js';
 import { authorizeAsync } from '../../core/permissions.js';
+import { registerActionFilter, runActionFilters } from '../../core/providers.js';
 import { registerPlacementParticipant } from '../product-chk/services/validation.js';
 import { registerEventCodeAsync } from '../product-trk/services/notifications.js';
 import { currentCustomerAsync } from '../product-iam/services/identity.js';
@@ -52,6 +53,31 @@ import {
 } from './services/cash.js';
 import { openShiftAsync, closeShiftAsync, shiftsAsync } from './services/shifts.js';
 import { refundsAsync, SM_PAY_02 } from './services/refunds.js';
+import {
+  saveScheduleAsync, schedulesAsync, feeForAsync, recordOrderFeeAsync, orderFeeLinesAsync,
+  feeTaxableAsync, FEE_SCOPE, FEE_BASIS,
+} from './services/fees.js';
+import {
+  runReconciliationAsync, resolveExceptionAsync, reconciliationViewAsync, generateDailyFileAsync,
+  dailyFilesAsync, dailyFileContentAsync, compareSettlementBatchesAsync, RECONCILIATION_CLASS,
+} from './services/reconciliation.js';
+import {
+  requestRefundAsync, approveRefundAsync, rejectRefundAsync, approvalQueueAsync,
+  refundsForCustomerAsync, nativeActionFilterAsync, proportionalAdjustmentAsync,
+  approvalThresholdAsync, NATIVE_PAYMENT_ACTIONS,
+} from './services/refunds.js';
+import {
+  openCaseAsync, recordOutcomeAsync, remindDeadlinesAsync, chargebackViewAsync, casesAsync,
+} from './services/chargebacks.js';
+import {
+  saveRuleAsync as saveRiskRuleAsync, setRuleActiveAsync as setRiskRuleActiveAsync,
+  restoreVersionAsync, rulesAsync as riskRulesAsync, flagsAsync, reviewFlagAsync, riskViewAsync,
+  registerRiskValidator, writeRememberedFlagsAsync, restrictionForAsync,
+} from './services/risk.js';
+import {
+  registerPayEventCodes, payEventCodesRegistered, sendReceiptAsync, receiptDeliveriesAsync,
+  PAY_MESSAGE_TEMPLATE,
+} from './services/receipts.js';
 
 /**
  * AC-PAY-024-01-01: each adapter declares its PaymentMethodType, its RecurringPaymentType and a
@@ -194,47 +220,65 @@ export default definePlugin({
       lockKey: () => null,
       fn: async ({ phase, order, storeId }) => {
         if (phase !== 'Confirm' || !order) return { ok: true };
-        return linkSubOrderAsync({ order, storeId });
+        const linked = await linkSubOrderAsync({ order, storeId });
+        // PAY-015: the fee charged on the order is stored per line with the schedule version in
+        // force when it was placed, so a later partial refund can reduce it in proportion
+        const fee = await feeForAsync({
+          methodSystemName: order.paymentMethodSystemName,
+          amount: order.subtotal ?? 0,
+          at: order.placedOnUtc ?? null,
+          storeId,
+          isCod: order.paymentMethodSystemName === 'Payments.CashOnDelivery',
+        });
+        const feeLines = await recordOrderFeeAsync({
+          order, fee: order.paymentFee ?? 0, version: fee.version, scheduleId: fee.scheduleId, storeId,
+        });
+        // PAY-018: a rule that flags writes its flag now that the order exists, and asks ORD-010
+        // for a hold where the rule says so
+        const flagged = await writeRememberedFlagsAsync({ order, storeId });
+        return {
+          ...linked,
+          feeLines: feeLines.lines?.length ?? 0,
+          riskFlags: flagged.flags?.length ?? 0,
+          holdsAsked: flagged.holds?.length ?? 0,
+        };
       },
     });
 
-    // BR-PAY-160 / section 13: the payment-pending and payment-failed notifications are PAY
-    // event codes registered with TRK-005 (IC-TRK-04); their text is the section 11.2 resource.
-    registerEventCodeAsync({
-      code: 'Pay.Status.Pending',
-      owningModule: 'Product.PAY',
-      feature: 'PRD-PAY-011',
-      category: 'Payments',
-      defaultChannels: ['inapp'],
-      content: {
-        inapp: 'Your payment is being confirmed. You will receive a message when it completes.',
-        sms: 'Your payment is being confirmed. You will receive a message when it completes.',
-      },
-    });
-    registerEventCodeAsync({
-      code: 'Pay.Status.Failed',
-      owningModule: 'Product.PAY',
-      feature: 'PRD-PAY-011',
-      category: 'Payments',
-      defaultChannels: ['inapp'],
-      content: {
-        inapp: 'Your payment did not go through. You can try again or choose another method.',
-        sms: 'Your payment did not go through. You can try again or choose another method.',
+    // AC-PAY-013-01-04 / BR-PAY-160: every PAY event code of section 13 is registered with
+    // TRK-005 through IC-TRK-04 at installation, each with the default text of the message key
+    // of the same name. PAY sends no e-mail and no SMS itself.
+    const eventCodes = registerPayEventCodes();
+
+    // PAY-013: the receipt. A consumer only notifies, and swallows its own errors (CLAUDE.md).
+    ctx.events.subscribe('OrderPaidEvent', {
+      area: 'PAY',
+      feature: 'PRD-PAY-013',
+      name: 'payment receipt (through TRK-005)',
+      fn: async ({ order }) => {
+        try {
+          const { messageGateways } = await import('@product/mocks');
+          await sendReceiptAsync({ order, storeId: order?.storeId ?? 1, gateways: messageGateways });
+        } catch { /* a consumer never breaks the action that raised the event */ }
       },
     });
 
-    // BR-PAY-160: the reversal notice finance gets is a PAY event code registered with TRK-005
-    registerEventCodeAsync({
-      code: 'Pay.ReversalRecorded',
-      owningModule: 'Product.PAY',
-      feature: 'PRD-PAY-004',
-      category: 'Payments',
-      defaultChannels: ['email'],
-      content: {
-        email: 'The provider reversed payment {reference} for order {order}.',
-        inapp: 'The provider reversed payment {reference} for order {order}.',
-      },
-    });
+    // PAY-018: the second PAY placement validator (IC-PAY-03, consumed as IC-CHK-02), after
+    // routing: a Block rule stops placement, a Flag rule lets it through.
+    registerRiskValidator();
+
+    // BR-PAY-082: the native admin payment buttons are intercepted by a PAY action filter
+    for (const action of Object.keys(NATIVE_PAYMENT_ACTIONS)) {
+      registerActionFilter(`Nop.Web.Admin OrderController.${action}`, {
+        owner: 'Product.PAY',
+        feature: 'PRD-PAY-016',
+        order: 10,
+        singleOwner: true,
+        rule: 'BR-PAY-082',
+        note: `${action}: routed to the PAY flow, with a reason, the PAY permission and approval`,
+        fn: (context) => nativeActionFilterAsync({ action, ...context }),
+      });
+    }
 
     // BR-PAY-111: every PAY key is in the key catalogue. BR-PAY-110: a key that holds a
     // credential is flagged secret, so the pack loader refuses it (AC-PAY-024-02-02).
@@ -507,11 +551,168 @@ export default definePlugin({
       storeId: req.storeId,
     })));
 
-    /* -- the refund records these rails open (PAY-016 owns refunds end to end) ---------- */
+    /* -- PRD-PAY-013 receipts ----------------------------------------------------------- */
+    r.get('/receipts/event-codes', gate('Payments.Core.Transactions.View'), send(() => ({
+      codes: payEventCodesRegistered(),
+      template: PAY_MESSAGE_TEMPLATE,
+      registered: eventCodes.registered,
+      rule: 'BR-PAY-160',
+    })));
+    r.get('/receipts/:orderNumber', gate('Payments.Core.Transactions.View'), send((req) => receiptDeliveriesAsync({
+      orderNumber: req.params.orderNumber,
+    })));
+
+    /* -- PRD-PAY-015 fee schedules ------------------------------------------------------ */
+    // the schedules are read by anyone who may see payments (Administrators, Finance, Risk) and
+    // changed only by the role that owns fees
+    r.get('/admin/fee-schedules', gate('Payments.Core.Transactions.View'), send(async (req) => ({
+      schedules: await schedulesAsync({ storeId: req.storeId }),
+      scopes: Object.values(FEE_SCOPE),
+      bases: Object.values(FEE_BASIS),
+      feeTaxable: await feeTaxableAsync(req.storeId),
+      taxabilityKey: 'taxsettings.paymentmethodadditionalfeeistaxable',
+    })));
+    r.post('/admin/fee-schedules', gate('Payments.Core.Fees.CreateEditDelete'), send((req) => saveScheduleAsync({
+      ...req.body,
+      storeId: req.storeId,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+    })));
+    r.get('/admin/fee-preview', gate('Payments.Core.Transactions.View'), send((req) => feeForAsync({
+      methodSystemName: req.query.systemName,
+      amount: Number(req.query.amount ?? 0),
+      locationType: req.query.locationType ?? null,
+      serviceLevel: req.query.serviceLevel ?? null,
+      isCod: req.query.systemName === 'Payments.CashOnDelivery',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/fee-lines/:orderId', gate('Payments.Core.Transactions.View'), send((req) => orderFeeLinesAsync(req.params.orderId)));
+
+    /* -- PRD-PAY-014 reconciliation ----------------------------------------------------- */
+    r.get('/admin/reconciliation', gate('Payments.Core.Transactions.View'), send((req) => reconciliationViewAsync({
+      runId: req.query.runId ?? null,
+      cls: req.query.class ?? null,
+      onlyOpen: req.query.open === 'true',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/reconciliation/run', gate('Payments.Core.Reconciliation.CreateEditDelete'), send((req) => runReconciliationAsync({
+      provider: req.body?.provider ?? 'Bank.Statements',
+      lines: req.body?.lines ?? null,
+      statementDate: req.body?.statementDate ?? null,
+      source: req.body?.source ?? 'upload',
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/reconciliation/lines/:id/resolve', gate('Payments.Core.Reconciliation.CreateEditDelete'), send((req) => resolveExceptionAsync({
+      lineId: req.params.id,
+      note: req.body?.note,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/reconciliation/daily-file', gate('Payments.Core.Reconciliation.CreateEditDelete'), send((req) => generateDailyFileAsync({
+      date: req.body?.date ?? null,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/reconciliation/daily-files', gate('Payments.Core.Transactions.View'), send((req) => dailyFilesAsync({ storeId: req.storeId })));
+    r.get('/admin/reconciliation/daily-files/:id', gate('Payments.Core.Reconciliation.CreateEditDelete'), send((req) => dailyFileContentAsync(req.params.id)));
+    r.post('/admin/reconciliation/settlements', gate('Payments.Core.Reconciliation.CreateEditDelete'), send((req) => compareSettlementBatchesAsync({ storeId: req.storeId })));
+
+    /* -- PRD-PAY-016 refunds ------------------------------------------------------------ */
     r.get('/refunds', gate('Payments.Core.Transactions.View'), send((req) => refundsAsync({
       orderNumber: req.query.orderNumber ?? null,
     })));
     r.get('/refunds/state-model', gate('Payments.Core.Transactions.View'), send(() => SM_PAY_02));
+    r.post('/refunds/request', gate('Payments.Core.Refunds.Request'), send((req) => requestRefundAsync({
+      ...req.body,
+      caller: req.body?.caller ?? 'PAY',
+      requestedBy: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.get('/refunds/approval-queue', gate('Payments.Core.Refunds.Approve'), send((req) => approvalQueueAsync({ storeId: req.storeId })));
+    r.get('/refunds/threshold', gate('Payments.Core.Transactions.View'), send((req) => approvalThresholdAsync(req.storeId)));
+    r.post('/refunds/:id/approve', gate('Payments.Core.Refunds.Approve'), send((req) => approveRefundAsync({
+      refundId: req.params.id,
+      approver: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/refunds/:id/reject', gate('Payments.Core.Refunds.Approve'), send((req) => rejectRefundAsync({
+      refundId: req.params.id,
+      approver: req.actorEmail ?? req.customer?.email ?? 'finance',
+      reason: req.body?.reason ?? null,
+      storeId: req.storeId,
+    })));
+    r.get('/refunds/adjustment/:orderId', gate('Payments.Core.Transactions.View'), send((req) => proportionalAdjustmentAsync({
+      orderId: req.params.orderId,
+      lines: req.body?.lines ?? [],
+    })));
+    // the shopper's own view of a refund: status and how long it should take
+    r.get('/my/refunds/:orderNumber', send(async (req) => refundsForCustomerAsync({
+      orderNumber: req.params.orderNumber, customer: await me(req), storeId: req.storeId,
+    })));
+    // BR-PAY-082: a native admin payment button, as the action filter sees it
+    r.post('/native-action', send(async (req) => {
+      const customer = await me(req);
+      return runActionFilters(`Nop.Web.Admin OrderController.${req.body?.action}`, {
+        customer,
+        reason: req.body?.reason ?? null,
+        orderNumber: req.body?.orderNumber ?? null,
+        amount: req.body?.amount ?? null,
+        storeId: req.storeId,
+      });
+    }));
+
+    /* -- PRD-PAY-017 chargebacks -------------------------------------------------------- */
+    r.get('/admin/chargebacks', gate('Payments.Core.Transactions.View'), send((req) => chargebackViewAsync({ storeId: req.storeId })));
+    r.post('/admin/chargebacks', gate('Payments.Core.Transactions.CreateEditDelete'), send((req) => openCaseAsync({
+      ...req.body,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/chargebacks/:id/outcome', gate('Payments.Core.Transactions.CreateEditDelete'), send((req) => recordOutcomeAsync({
+      chargebackId: req.params.id,
+      outcome: req.body?.outcome,
+      note: req.body?.note ?? null,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/chargebacks/remind', gate('Payments.Core.Transactions.CreateEditDelete'), send((req) => remindDeadlinesAsync({ storeId: req.storeId })));
+
+    /* -- PRD-PAY-018 risk rules and the review queue ------------------------------------ */
+    r.get('/admin/risk', gate('Payments.Core.Transactions.View'), send((req) => riskViewAsync({ storeId: req.storeId })));
+    r.post('/admin/risk/rules', gate('Payments.Core.Risk.CreateEditDelete'), send((req) => saveRiskRuleAsync({
+      ...req.body,
+      actor: req.actorEmail ?? req.customer?.email ?? 'risk',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/risk/rules/:id/active', gate('Payments.Core.Risk.CreateEditDelete'), send((req) => setRiskRuleActiveAsync({
+      id: req.params.id,
+      isActive: req.body?.isActive === true,
+      actor: req.actorEmail ?? req.customer?.email ?? 'risk',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/risk/rules/:id/restore', gate('Payments.Core.Risk.CreateEditDelete'), send((req) => restoreVersionAsync({
+      ruleId: req.params.id,
+      version: req.body?.version,
+      actor: req.actorEmail ?? req.customer?.email ?? 'risk',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/risk/flags', gate('Payments.Core.Transactions.View'), send((req) => flagsAsync({
+      storeId: req.storeId, status: req.query.status ?? null,
+    })));
+    r.post('/admin/risk/flags/:id/review', gate('Payments.Core.Risk.CreateEditDelete'), send((req) => reviewFlagAsync({
+      flagId: req.params.id,
+      decision: req.body?.decision ?? 'cleared',
+      note: req.body?.note ?? null,
+      actor: req.actorEmail ?? req.customer?.email ?? 'risk',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/risk/restriction', gate('Payments.Core.Transactions.View'), send(async (req) => restrictionForAsync({
+      customer: await me(req),
+      email: req.query.email ?? null,
+      phone: req.query.phone ?? null,
+      ipAddress: req.query.ip ?? null,
+      deviceId: req.query.deviceId ?? null,
+    })));
     // the mobile-money handset confirmation the prototype's waiting page posts
     r.post('/callback', send((req) => confirmPushAsync({
       providerRef: req.body?.providerRef, accept: req.body?.accept !== false, storeId: req.storeId,
@@ -573,7 +774,8 @@ export default definePlugin({
       built: true,
       owns: [
         'PRD-PAY-001', 'PRD-PAY-002', 'PRD-PAY-003', 'PRD-PAY-004', 'PRD-PAY-005', 'PRD-PAY-008',
-        'PRD-PAY-011', 'PRD-PAY-012', 'PRD-PAY-024', 'PRD-PAY-028', 'PRD-PAY-029', 'PRD-PAY-030',
+        'PRD-PAY-011', 'PRD-PAY-012', 'PRD-PAY-013', 'PRD-PAY-014', 'PRD-PAY-015', 'PRD-PAY-016',
+        'PRD-PAY-017', 'PRD-PAY-018', 'PRD-PAY-024', 'PRD-PAY-028', 'PRD-PAY-029', 'PRD-PAY-030',
         'PRD-PAY-031', 'PRD-PAY-032', 'PRD-PAY-036',
       ],
       heldWithPrototypeDefault: ['PRD-PAY-003', 'PRD-PAY-031', 'PRD-PAY-032'],

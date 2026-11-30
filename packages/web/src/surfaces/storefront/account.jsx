@@ -233,6 +233,51 @@ export const ACCOUNT_NAV = [
   { to: '/account/wishlist', label: 'Wishlist' },
 ];
 
+/**
+ * PAY-016: what the shopper is told about money coming back - the state of each refund and how
+ * long it should take for the method they paid with.
+ */
+function OrderRefunds({ orderNumber, currency }) {
+  const [data, setData] = useState(null);
+  useEffect(() => {
+    api.get(`/payments/my/refunds/${orderNumber}`).then(setData).catch(() => setData(null));
+  }, [orderNumber]);
+  if (!data || data.ok !== true || data.refunds.length === 0) return null;
+  return (
+    <Panel title="Refunds" subtitle="Money going back to the way you paid.">
+      <ul className="divide-y divide-gray-100">
+        {data.refunds.map((refund) => (
+          <li key={refund.refundId} className="py-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Badge tone={refund.status === 'Completed' ? 'green' : refund.status === 'Failed' ? 'red' : 'amber'}>
+                {refund.status}
+              </Badge>
+              <span className="font-medium">{money(refund.amount, refund.currency ?? currency)}</span>
+              {refund.reason && <span className="text-[12.5px] text-nop-muted">{refund.reason}</span>}
+              <span className="ml-auto text-[12.5px] text-nop-muted">
+                {refund.expectedCompletionNotStated
+                  ? 'we will confirm how long this takes'
+                  : `usually ${refund.expectedCompletionDays} day(s) for ${data.method}`}
+              </span>
+            </div>
+            {refund.lines.length > 0 && (
+              <ul className="mt-1 text-[12px] text-nop-muted">
+                {refund.lines.map((line, index) => (
+                  <li key={index}>
+                    {line.component === 'Line' ? 'an item' : line.component}
+                    {' · '}
+                    {money(line.amount, refund.currency ?? currency)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
 export function AccountLayout({ children, title }) {
   const { customer } = useProduct();
   if (!customer) {
@@ -397,6 +442,8 @@ export function AccountOrderDetails() {
 </div>
           )}
         </Panel>
+
+        <OrderRefunds orderNumber={order.orderNumber} currency={order.currency} />
 
         {order.hasPickupCode && (
           <Panel title="Collection">

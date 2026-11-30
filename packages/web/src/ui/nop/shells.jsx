@@ -556,6 +556,9 @@ const ADMIN_NAV = [
       { label: 'Checkout exceptions', to: '/admin/sales/checkout-exceptions' },
       { label: 'Orders placed at a counter', to: '/admin/sales/assisted-orders' },
       { label: 'Outlet payments', to: '/admin/outlet/payments' },
+      { label: 'Reconciliation', to: '/admin/sales/reconciliation' },
+      { label: 'Refund approvals', to: '/admin/sales/refund-approvals' },
+      { label: 'Chargebacks', to: '/admin/sales/chargebacks' },
     ],
   },
   {
@@ -584,6 +587,8 @@ const ADMIN_NAV = [
       { label: 'Countries', to: '/admin/configuration/countries' },
       { label: 'Payment methods', to: '/admin/configuration/payment-methods' },
       { label: 'Payment methods and routing rules', to: '/admin/configuration/payment-routing' },
+      { label: 'Fee schedules', to: '/admin/configuration/fee-schedules' },
+      { label: 'Risk rules', to: '/admin/configuration/risk-rules' },
       { label: 'Shipping methods', to: '/admin/configuration/shipping-methods' },
       { label: 'Delivery windows', to: '/admin/configuration/delivery-windows' },
       { label: 'Cart restriction rules', to: '/admin/configuration/cart-rules' },

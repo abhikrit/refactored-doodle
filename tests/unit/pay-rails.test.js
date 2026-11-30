@@ -706,7 +706,7 @@ describe('PRD-PAY-005 paying by bank transfer', () => {
     assert.equal(imported.results[0].orderMarkedPaid, true);
     assert.equal((await repository('Order').getByIdAsync(order.id)).paymentStatus, 'Paid');
     const lines = await reconciliationLinesAsync({});
-    assert.ok(lines.some((l) => l.class === 'matched' && l.providerReference === instructions.reference));
+    assert.ok(lines.some((l) => l.class === 'Matched' && l.providerReference === instructions.reference));
   });
 
   test('AC-PAY-005-02-02', async () => {
@@ -720,7 +720,8 @@ describe('PRD-PAY-005 paying by bank transfer', () => {
       storeId: 1,
     });
     assert.equal(wrongAmount.matched, 0);
-    assert.equal(wrongAmount.exceptions[0].class, 'amount-differs');
+    assert.equal(wrongAmount.exceptions[0].class, 'Unmatched - provider only', 'one of the four BR-PAY-060 classes');
+    assert.match(wrongAmount.exceptions[0].reason, /the provider reports/);
     assert.equal(wrongAmount.exceptions[0].orderMarkedPaid, false);
     assert.equal((await repository('Order').getByIdAsync(order.id)).paymentStatus, 'Pending');
 
@@ -728,10 +729,11 @@ describe('PRD-PAY-005 paying by bank transfer', () => {
       lines: [{ reference: 'BT-ZZZZZZZZZZ0', amount: 999 }],
       storeId: 1,
     });
-    assert.equal(unknown.exceptions[0].class, 'unknown-reference');
+    assert.equal(unknown.exceptions[0].class, 'Unmatched - provider only');
+    assert.match(unknown.exceptions[0].reason, /carries that reference/);
     const exceptions = await reconciliationLinesAsync({ onlyExceptions: true });
     assert.ok(exceptions.length >= 2);
-    assert.ok(exceptions.every((e) => e.class !== 'matched'));
+    assert.ok(exceptions.every((e) => e.class !== 'Matched'));
     assert.match(exceptions[0].listedIn, /PAY-014/);
   });
 

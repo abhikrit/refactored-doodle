@@ -7,7 +7,7 @@ import { api } from '../../lib/api.js';
 import { useProduct, money } from '../../lib/store.jsx';
 import { AdminPage } from '../../ui/nop/shells.jsx';
 import {
-  Alert, Badge, Breadcrumb, Button, ButtonBar, Field, Grid, Input, KeyValue, NotBuilt,
+  Alert, Badge, Breadcrumb, Button, ButtonBar, Citation, Field, Grid, Input, KeyValue, NotBuilt,
   Panel, ProductPicture, SearchPanel, Select, Spinner, StatTile, Tabs,
 } from '../../ui/nop/kit.jsx';
 
@@ -166,6 +166,8 @@ export function AdminProductEdit() {
         Read-only in Session 0: editing the catalogue is CAT-002 and CAT-023 (version history and autosave), built in
         wave 2 Catalogue.
       </Alert>
+      <NativePaymentActions order={order} onDone={load} />
+
       <div>
         <Tabs tabs={tabs} active={tab} onChange={setTab} />
         <div className="border border-t-0 border-nop-border bg-white p-4">
@@ -347,6 +349,62 @@ export function AdminOrders() {
         )}
       </Panel>
     </AdminPage>
+  );
+}
+
+/**
+ * The native payment buttons of the order page. Every one of them is intercepted by the payments
+ * module: a reason is required, the payments permission is checked, the action is audited, and a
+ * refund is routed into the refund flow with its threshold and approval instead of running the
+ * native action.
+ */
+function NativePaymentActions({ order, onDone }) {
+  const [reason, setReason] = useState('');
+  const [amount, setAmount] = useState('');
+  const [result, setResult] = useState(null);
+
+  const press = async (action) => {
+    const res = await api.post('/payments/native-action', {
+      action,
+      reason,
+      orderNumber: order.orderNumber,
+      amount: amount === '' ? null : Number(amount),
+    }).catch((err) => ({ ok: false, message: err.message }));
+    setResult({ action, ...res });
+    if (res.ok === true) { setReason(''); setAmount(''); await onDone?.(); }
+  };
+
+  return (
+    <Panel
+      title="Payment actions"
+      subtitle="The native buttons, intercepted by the payments module (BR-PAY-082)"
+    >
+      <div className="grid gap-3 md:grid-cols-3">
+        <Field label="Reason" required hint="a manual payment action is never anonymous">
+          <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="why this is being done" />
+        </Field>
+        <Field label="Amount" hint="for a partial refund; leave empty for the rest of the order">
+          <Input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
+        </Field>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {['MarkOrderAsPaid', 'CaptureOrder', 'VoidOrder', 'RefundOrder', 'RefundOrderOffline'].map((action) => (
+          <Button key={action} size="sm" disabled={!reason} onClick={() => press(action)}>{action}</Button>
+        ))}
+      </div>
+      {result && (
+        <Alert tone={result.ok === false ? 'warning' : 'info'} className="mt-3">
+          {result.ok === false
+            ? (result.message ?? 'The action was refused.')
+            : `${result.action} was intercepted and routed to ${result.routedTo}${result.refund?.awaitingApproval ? '; the refund is waiting for a second person to approve it.' : '.'}`}
+        </Alert>
+      )}
+      <Citation className="mt-2">
+        The native action itself never runs: the payments module checks the permission and the reason, audits the
+        intervention and routes a refund into its own flow, where the threshold and the approval apply. These
+        buttons stay closed to sellers.
+      </Citation>
+    </Panel>
   );
 }
 

@@ -11,7 +11,8 @@ import { getSettingAsync } from '../../../core/settings.js';
 import { auditAsync } from '../../../core/audit.js';
 import { callAsync } from './connector.js';
 import { applyCallbackAsync, attemptsForOrderAsync, TX } from './transactions.js';
-import { issueReferenceAsync, verifyReference, transactionByReferenceAsync } from './reference.js';
+import { issueReferenceAsync } from './reference.js';
+import { classifyLineAsync, RECONCILIATION_CLASS } from './reconciliation.js';
 
 const txRepo = () => repository('PaymentTransaction');
 const lineRepo = () => repository('ReconciliationLine');
@@ -70,12 +71,12 @@ async function matchLineAsync({
 }) {
   const given = String(line.reference ?? '').trim().toUpperCase();
   const amount = Number(line.amount);
-  const verified = verifyReference(given);
-  const found = verified.ok ? await transactionByReferenceAsync(given) : { ok: false };
-  const transaction = found.ok ? found.transaction : null;
+  // one classifier for every statement line, provider file and bank notification: PAY-014's
+  // (BR-PAY-060, BR-PAY-021)
+  const verdict = await classifyLineAsync({ line: { ...line, reference: given } });
+  const transaction = verdict.transaction;
 
-  const exact = transaction !== null && Number(transaction.amount).toFixed(2) === amount.toFixed(2);
-  if (!transaction || !exact) {
+  if (verdict.class !== RECONCILIATION_CLASS.matched) {
     const exception = await lineRepo().insertAsync({
       source,
       providerReference: given || null,
@@ -84,8 +85,8 @@ async function matchLineAsync({
       statementDate: line.date ?? null,
       transactionId: transaction?.id ?? null,
       orderNumber: transaction?.orderNumber ?? null,
-      // BR-PAY-060 classes come with PAY-014; what matters here is that it is an exception
-      class: !transaction ? 'unknown-reference' : 'amount-differs',
+      class: verdict.class,
+      reason: verdict.reason,
       resolutionNote: null,
       resolvedBy: null,
       feature: 'PRD-PAY-005',
@@ -97,6 +98,7 @@ async function matchLineAsync({
       orderMarkedPaid: false,
       exceptionId: exception.id,
       class: exception.class,
+      reason: verdict.reason,
       reference: given || null,
       amount,
       rule: 'BR-PAY-021',
@@ -118,7 +120,7 @@ async function matchLineAsync({
     statementDate: line.date ?? null,
     transactionId: transaction.id,
     orderNumber: transaction.orderNumber ?? null,
-    class: 'matched',
+    class: RECONCILIATION_CLASS.matched,
     feature: 'PRD-PAY-005',
     createdOnUtc: new Date().toISOString(),
   });
@@ -256,7 +258,7 @@ export async function nativeReminderStateAsync({ storeId = 1 } = {}) {
 export async function reconciliationLinesAsync({ onlyExceptions = false } = {}) {
   const rows = await lineRepo().getAllAsync();
   return rows
-    .filter((r) => (onlyExceptions ? r.class !== 'matched' : true))
+    .filter((r) => (onlyExceptions ? r.class !== RECONCILIATION_CLASS.matched : true))
     .slice()
     .reverse();
 }

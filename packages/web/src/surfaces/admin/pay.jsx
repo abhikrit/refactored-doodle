@@ -8,7 +8,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { AdminPage } from '../../ui/nop/shells.jsx';
 import {
-  Alert, Badge, Breadcrumb, Button, Citation, Field, Grid, Input, KeyValue, Panel, Select, Spinner,
+  Alert, Badge, Breadcrumb, Button, Checkbox, Citation, Field, Grid, Input, KeyValue, Panel,
+  Select, Spinner,
 } from '../../ui/nop/kit.jsx';
 
 const salesCrumb = (...items) => (
@@ -641,6 +642,786 @@ export function AdminOutletPayments() {
           rowKey={(r) => r.id}
           empty="No receipt yet."
         />
+      </Panel>
+    </AdminPage>
+  );
+}
+
+/* ======================================================= PRD-PAY-014 reconciliation ==== */
+
+export function AdminReconciliation() {
+  const [view, setView] = useState(null);
+  const [files, setFiles] = useState([]);
+  const [lines, setLines] = useState([{ reference: '', amount: '' }]);
+  const [notes, setNotes] = useState({});
+  const [filter, setFilter] = useState({ class: '', open: false });
+  const [notice, setNotice] = useState(null);
+  const [denied, setDenied] = useState(null);
+
+  const load = useCallback(() => {
+    const query = new URLSearchParams();
+    if (filter.class) query.set('class', filter.class);
+    if (filter.open) query.set('open', 'true');
+    api.get(`/payments/admin/reconciliation?${query.toString()}`)
+      .then((d) => { setView(d); setDenied(null); })
+      .catch((err) => setDenied(err.message ?? 'Access denied'));
+    api.get('/payments/admin/reconciliation/daily-files').then(setFiles).catch(() => setFiles([]));
+  }, [filter]);
+  useEffect(load, [load]);
+
+  const run = async (source) => {
+    const body = source === 'api'
+      ? { provider: 'Bank.Statements' }
+      : {
+        provider: 'Bank.Statements',
+        lines: lines
+          .filter((l) => l.reference && l.amount)
+          .map((l) => ({ reference: l.reference, amount: Number(l.amount) })),
+      };
+    const res = await api.post('/payments/admin/reconciliation/run', body);
+    if (res.ok !== true) {
+      setNotice({ tone: 'warning', text: res.message ?? 'The run did not finish.' });
+      return;
+    }
+    setNotice({
+      tone: res.exceptions > 0 ? 'warning' : 'success',
+      text: `${res.lines.length} statement line(s) read, ${res.exceptions} exception(s) to work through.`,
+    });
+    setLines([{ reference: '', amount: '' }]);
+    load();
+  };
+
+  const resolve = async (line) => {
+    const note = notes[line.id] ?? '';
+    const res = await api.post(`/payments/admin/reconciliation/lines/${line.id}/resolve`, { note });
+    setNotice(res.ok === true
+      ? { tone: 'success', text: 'The exception is resolved and the note is on the audit trail.' }
+      : { tone: 'warning', text: res.message ?? 'The exception was not resolved.' });
+    load();
+  };
+
+  const dailyFile = async () => {
+    const res = await api.post('/payments/admin/reconciliation/daily-file', {});
+    setNotice(res.ok === true
+      ? {
+        tone: 'success',
+        text: `The daily file for ${res.statementDate} holds ${res.lines} line(s) in ${res.format}${res.formatNotStatedInSource ? ' (no format is set for this client, so csv was used)' : ''}.`,
+      }
+      : { tone: 'warning', text: res.message ?? 'The file was not generated.' });
+    load();
+  };
+
+  if (denied) {
+    return (
+      <AdminPage title="Reconciliation" breadcrumb={salesCrumb({ label: 'Reconciliation' })}>
+        <Alert tone="error" title="Access denied">{denied}</Alert>
+      </AdminPage>
+    );
+  }
+
+  return (
+    <AdminPage
+      title="Reconciliation"
+      breadcrumb={salesCrumb({ label: 'Reconciliation' })}
+      intro="The shop's payments against the provider's statement: what matched, what did not, and the daily file for the finance system."
+      actions={<Button variant="primary" onClick={dailyFile}>Generate the daily file</Button>}
+    >
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+
+      <Panel title="Read a statement" subtitle="From the provider's feed, or the file finance was sent.">
+        <div className="space-y-2">
+          {lines.map((line, index) => (
+            <div key={index} className="grid gap-3 md:grid-cols-3">
+              <Field label={index === 0 ? 'Payment reference' : ''}>
+                <Input
+                  value={line.reference}
+                  onChange={(e) => setLines(lines.map((l, i) => (i === index ? { ...l, reference: e.target.value.toUpperCase() } : l)))}
+                  placeholder="BT-XXXXXXXXXX"
+                />
+              </Field>
+              <Field label={index === 0 ? 'Amount' : ''}>
+                <Input
+                  value={line.amount}
+                  onChange={(e) => setLines(lines.map((l, i) => (i === index ? { ...l, amount: e.target.value } : l)))}
+                  placeholder="0.00"
+                />
+              </Field>
+              {index === lines.length - 1 && (
+                <div className="flex items-end">
+                  <Button onClick={() => setLines([...lines, { reference: '', amount: '' }])}>Another line</Button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 flex gap-2">
+          <Button variant="primary" onClick={() => run('upload')}>Match these lines</Button>
+          <Button onClick={() => run('api')}>Fetch from the provider</Button>
+        </div>
+        <Citation className="mt-2">
+          A line is matched only when its reference and its amount both match a payment of this shop.
+          Everything else is an exception, and the order is not marked paid.
+        </Citation>
+      </Panel>
+
+      <Panel title="Runs" bodyClass="p-0">
+        {!view ? <Spinner /> : (
+          <Grid
+            dense
+            columns={[
+              { key: 'statementDate', header: 'Statement date' },
+              { key: 'provider', header: 'Provider' },
+              { key: 'source', header: 'Source' },
+              { key: 'lines', header: 'Lines', align: 'right' },
+              { key: 'createdOnUtc', header: 'Read', render: (r) => (r.createdOnUtc ? new Date(r.createdOnUtc).toLocaleString('en-GB') : '-') },
+            ]}
+            rows={view.runs}
+            rowKey={(r) => r.id}
+            empty="No statement has been read yet."
+          />
+        )}
+      </Panel>
+
+      <Panel
+        title="Lines"
+        subtitle={view ? `${view.open} exception(s) still open` : undefined}
+        bodyClass="p-0"
+      >
+        <div className="p-3 flex flex-wrap items-end gap-3 border-b border-nop-border">
+          <Field label="Class">
+            <Select value={filter.class} onChange={(e) => setFilter({ ...filter, class: e.target.value })}>
+              <option value="">All</option>
+              {(view?.classes ?? []).map((c) => <option key={c} value={c}>{c}</option>)}
+            </Select>
+          </Field>
+          <Checkbox
+            label="Only the exceptions still open"
+            checked={filter.open}
+            onChange={(e) => setFilter({ ...filter, open: e.target.checked })}
+          />
+        </div>
+        {!view ? <Spinner /> : (
+          <Grid
+            columns={[
+              { key: 'providerReference', header: 'Reference', render: (l) => <span className="font-mono text-[12px]">{l.providerReference ?? '-'}</span> },
+              { key: 'orderNumber', header: 'Order', render: (l) => l.orderNumber ?? '-' },
+              { key: 'amount', header: 'Amount', align: 'right' },
+              {
+                key: 'class',
+                header: 'Class',
+                render: (l) => <Badge tone={l.class === 'Matched' ? 'green' : l.class === 'Timing difference' ? 'blue' : 'amber'}>{l.class}</Badge>,
+              },
+              { key: 'reason', header: 'Why', render: (l) => l.reason ?? '-' },
+              {
+                key: 'resolution',
+                header: 'Resolution',
+                render: (l) => {
+                  if (l.class === 'Matched') return <span className="text-nop-muted">-</span>;
+                  if (l.resolvedBy) {
+                    return (
+                      <span className="text-[12px]">
+                        {l.resolutionNote}
+                        <span className="block text-nop-muted">{l.resolvedBy}</span>
+                      </span>
+                    );
+                  }
+                  return (
+                    <span className="flex items-center gap-2">
+                      <Input
+                        className="!w-56"
+                        value={notes[l.id] ?? ''}
+                        onChange={(e) => setNotes({ ...notes, [l.id]: e.target.value })}
+                        placeholder="what you found"
+                      />
+                      <Button onClick={() => resolve(l)}>Resolve</Button>
+                    </span>
+                  );
+                },
+              },
+            ]}
+            rows={view.lines}
+            rowKey={(l) => l.id}
+            empty="No line yet."
+          />
+        )}
+      </Panel>
+
+      <Panel title="Daily files" bodyClass="p-0">
+        <Grid
+          dense
+          columns={[
+            { key: 'statementDate', header: 'Date' },
+            { key: 'format', header: 'Format' },
+            { key: 'lines', header: 'Lines', align: 'right' },
+            { key: 'sizeBytes', header: 'Size', align: 'right', render: (f) => `${f.sizeBytes} bytes` },
+            { key: 'generatedBy', header: 'Generated by' },
+            { key: 'downloadThrough', header: 'Download rules' },
+          ]}
+          rows={files}
+          rowKey={(f) => f.id}
+          empty="No daily file has been generated yet."
+        />
+      </Panel>
+    </AdminPage>
+  );
+}
+
+/* ========================================================= PRD-PAY-015 fee schedules === */
+
+const EMPTY_FEE = {
+  scope: 'method', methodSystemName: '', basis: 'fixed', value: '', locationType: '', serviceLevel: '', effectiveFromUtc: '',
+};
+
+export function AdminFeeSchedules() {
+  const [data, setData] = useState(null);
+  const [methods, setMethods] = useState([]);
+  const [form, setForm] = useState(EMPTY_FEE);
+  const [notice, setNotice] = useState(null);
+  const [denied, setDenied] = useState(null);
+
+  const load = useCallback(() => {
+    api.get('/payments/admin/fee-schedules')
+      .then((d) => { setData(d); setDenied(null); })
+      .catch((err) => setDenied(err.message ?? 'Access denied'));
+    // the methods a fee can be written against: what this shop offers
+    api.get('/payments/methods')
+      .then((d) => setMethods([...(d.available ?? []), ...(d.excluded ?? [])]))
+      .catch(() => setMethods([]));
+  }, []);
+  useEffect(load, [load]);
+
+  const save = async () => {
+    const res = await api.post('/payments/admin/fee-schedules', {
+      ...form,
+      value: Number(form.value),
+      locationType: form.locationType || null,
+      serviceLevel: form.serviceLevel || null,
+      effectiveFromUtc: form.effectiveFromUtc || null,
+    }).catch((err) => ({ ok: false, message: err.message }));
+    if (res.ok !== true) { setNotice({ tone: 'error', text: res.message ?? 'The schedule was not saved.' }); return; }
+    setNotice({
+      tone: 'success',
+      text: `Version ${res.version} saved. An order keeps the version in force when it was placed.`,
+    });
+    setForm(EMPTY_FEE);
+    load();
+  };
+
+  if (denied) {
+    return (
+      <AdminPage title="Fee schedules" breadcrumb={crumb({ label: 'Fee schedules' })}>
+        <Alert tone="error" title="Access denied">{denied}</Alert>
+      </AdminPage>
+    );
+  }
+
+  return (
+    <AdminPage
+      title="Fee schedules"
+      breadcrumb={crumb({ label: 'Fee schedules' })}
+      intro="The fee a payment method carries, in versions with effective dates, so a past order keeps the fee that applied when it was placed."
+    >
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+
+      <Panel title="Versions" bodyClass="p-0">
+        {!data ? <Spinner /> : (
+          <Grid
+            columns={[
+              { key: 'scope', header: 'Scope' },
+              { key: 'methodSystemName', header: 'Method', render: (r) => r.methodSystemName ?? 'every method' },
+              { key: 'basis', header: 'Basis', render: (r) => (r.basis === '%' ? 'percentage' : 'fixed') },
+              { key: 'value', header: 'Value', align: 'right' },
+              { key: 'locationType', header: 'Location', render: (r) => r.locationType ?? 'any' },
+              { key: 'serviceLevel', header: 'Service level', render: (r) => r.serviceLevel ?? 'any' },
+              { key: 'version', header: 'Version', align: 'right' },
+              {
+                key: 'effectiveFromUtc',
+                header: 'Effective from',
+                render: (r) => {
+                  const when = new Date(r.effectiveFromUtc);
+                  const future = when.getTime() > Date.now();
+                  return (
+                    <span>
+                      {when.toLocaleString('en-GB')}
+                      {future && <Badge tone="blue" className="ml-2">not yet</Badge>}
+                    </span>
+                  );
+                },
+              },
+            ]}
+            rows={data.schedules}
+            rowKey={(r) => r.id}
+            empty="No fee schedule yet. Without one, a method carries the fee the configuration pack states."
+          />
+        )}
+      </Panel>
+
+      <Panel title="Add a version">
+        {!data ? <Spinner /> : (
+          <>
+            <div className="grid gap-3 md:grid-cols-4">
+              <Field label="Scope" required>
+                <Select value={form.scope} onChange={(e) => setForm({ ...form, scope: e.target.value })}>
+                  {data.scopes.map((s) => <option key={s} value={s}>{s}</option>)}
+                </Select>
+              </Field>
+              <Field label="Payment method" required>
+                <Select value={form.methodSystemName} onChange={(e) => setForm({ ...form, methodSystemName: e.target.value })}>
+                  <option value="">Choose a method</option>
+                  {methods.map((m) => <option key={m.systemName} value={m.systemName}>{m.name}</option>)}
+                </Select>
+              </Field>
+              <Field label="Basis" required>
+                <Select value={form.basis} onChange={(e) => setForm({ ...form, basis: e.target.value })}>
+                  {data.bases.map((b) => <option key={b} value={b}>{b === '%' ? 'percentage of the order' : 'fixed amount'}</option>)}
+                </Select>
+              </Field>
+              <Field label="Value" required>
+                <Input value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} placeholder="0.00" />
+              </Field>
+              <Field label="Location type" hint="rural or urban, from the coverage areas">
+                <Select value={form.locationType} onChange={(e) => setForm({ ...form, locationType: e.target.value })}>
+                  <option value="">any</option>
+                  <option value="rural">rural</option>
+                  <option value="urban">urban</option>
+                </Select>
+              </Field>
+              <Field label="Service level" hint="for example express or standard">
+                <Input value={form.serviceLevel} onChange={(e) => setForm({ ...form, serviceLevel: e.target.value })} placeholder="any" />
+              </Field>
+              <Field label="Effective from" hint="leave empty for now">
+                <Input type="datetime-local" value={form.effectiveFromUtc} onChange={(e) => setForm({ ...form, effectiveFromUtc: e.target.value })} />
+              </Field>
+              <div className="flex items-end">
+                <Button variant="primary" disabled={!form.methodSystemName || form.value === ''} onClick={save}>
+                  Save version
+                </Button>
+              </div>
+            </div>
+            <Citation className="mt-2">
+              The fee is shown at the payment step and added to the order total; whether it is taxed follows the
+              native setting {data.taxabilityKey}, which is {data.feeTaxable ? 'on' : 'off'} for this shop. The fee
+              charged is stored per order line with its version, so a partial refund can reduce it in proportion.
+            </Citation>
+          </>
+        )}
+      </Panel>
+    </AdminPage>
+  );
+}
+
+/* ==================================================== PRD-PAY-016 refund approvals ===== */
+
+export function AdminRefundApprovals() {
+  const [queue, setQueue] = useState(null);
+  const [refunds, setRefunds] = useState([]);
+  const [reasons, setReasons] = useState({});
+  const [notice, setNotice] = useState(null);
+  const [denied, setDenied] = useState(null);
+
+  const load = useCallback(() => {
+    api.get('/payments/refunds/approval-queue')
+      .then((d) => { setQueue(d); setDenied(null); })
+      .catch((err) => setDenied(err.message ?? 'Access denied'));
+    api.get('/payments/refunds').then(setRefunds).catch(() => setRefunds([]));
+  }, []);
+  useEffect(load, [load]);
+
+  const decide = async (refund, decision) => {
+    const res = await api.post(`/payments/refunds/${refund.id}/${decision}`, { reason: reasons[refund.id] ?? null });
+    if (res.ok !== true) {
+      setNotice({ tone: 'error', text: res.message ?? 'The refund was not decided.' });
+      load();
+      return;
+    }
+    setNotice({
+      tone: 'success',
+      text: decision === 'approve'
+        ? `Refund ${refund.id} is approved and goes to the provider.`
+        : `Refund ${refund.id} was refused.`,
+    });
+    load();
+  };
+
+  if (denied) {
+    return (
+      <AdminPage title="Refund approvals" breadcrumb={salesCrumb({ label: 'Refund approvals' })}>
+        <Alert tone="error" title="Access denied">{denied}</Alert>
+      </AdminPage>
+    );
+  }
+
+  return (
+    <AdminPage
+      title="Refund approvals"
+      breadcrumb={salesCrumb({ label: 'Refund approvals' })}
+      intro="Refunds above the threshold wait here for a second person. Whoever asked for a refund cannot approve it."
+    >
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+
+      <Panel title="Waiting for approval" bodyClass="p-0">
+        {!queue ? <Spinner /> : (
+          <>
+            <Grid
+              columns={[
+                { key: 'id', header: 'Refund' },
+                { key: 'orderNumber', header: 'Order', render: (r) => r.orderNumber ?? r.checkoutSessionId ?? '-' },
+                { key: 'amount', header: 'Amount', align: 'right', render: (r) => `${r.amount} ${r.currency ?? ''}` },
+                { key: 'reason', header: 'Reason', render: (r) => r.reason ?? '-' },
+                { key: 'requestedBy', header: 'Asked by' },
+                { key: 'sourceType', header: 'Source', render: (r) => `${r.sourceType}${r.sourceId ? ` · ${r.sourceId}` : ''}` },
+                {
+                  key: 'actions',
+                  header: '',
+                  render: (r) => (
+                    <span className="flex items-center gap-2">
+                      <Input
+                        className="!w-40"
+                        value={reasons[r.id] ?? ''}
+                        onChange={(e) => setReasons({ ...reasons, [r.id]: e.target.value })}
+                        placeholder="note"
+                      />
+                      <Button variant="primary" onClick={() => decide(r, 'approve')}>Approve</Button>
+                      <Button onClick={() => decide(r, 'reject')}>Refuse</Button>
+                    </span>
+                  ),
+                },
+              ]}
+              rows={queue.queue}
+              rowKey={(r) => r.id}
+              empty="No refund is waiting for approval."
+            />
+            <Citation className="m-3">
+              {queue.thresholdNotStatedInSource
+                ? 'No approval threshold is set for this client, so every refund goes straight through. The threshold is a client value the configuration pack carries.'
+                : `Refunds above ${queue.threshold} wait for a second person.`}
+            </Citation>
+          </>
+        )}
+      </Panel>
+
+      <Panel title="All refunds" bodyClass="p-0">
+        <Grid
+          dense
+          columns={[
+            { key: 'id', header: 'Refund' },
+            { key: 'orderNumber', header: 'Order', render: (r) => r.orderNumber ?? r.checkoutSessionId ?? '-' },
+            { key: 'amount', header: 'Amount', align: 'right' },
+            {
+              key: 'status',
+              header: 'Status',
+              render: (r) => (
+                <Badge tone={r.status === 'Completed' ? 'green' : r.status === 'Failed' ? 'red' : r.status === 'AwaitingApproval' ? 'amber' : 'blue'}>
+                  {r.status}
+                </Badge>
+              ),
+            },
+            { key: 'providerReference', header: 'Provider reference', render: (r) => <span className="font-mono text-[12px]">{r.providerReference ?? '-'}</span> },
+            { key: 'expectedCompletionDays', header: 'Expected', render: (r) => (r.expectedCompletionDays ? `${r.expectedCompletionDays} day(s)` : 'not stated') },
+            { key: 'approvedBy', header: 'Approved by', render: (r) => r.approvedBy ?? '-' },
+          ]}
+          rows={refunds}
+          rowKey={(r) => r.id}
+          empty="No refund yet."
+        />
+      </Panel>
+    </AdminPage>
+  );
+}
+
+/* ========================================================== PRD-PAY-017 chargebacks ==== */
+
+export function AdminChargebacks() {
+  const [view, setView] = useState(null);
+  const [notes, setNotes] = useState({});
+  const [notice, setNotice] = useState(null);
+  const [denied, setDenied] = useState(null);
+
+  const load = useCallback(() => {
+    api.get('/payments/admin/chargebacks')
+      .then((d) => { setView(d); setDenied(null); })
+      .catch((err) => setDenied(err.message ?? 'Access denied'));
+  }, []);
+  useEffect(load, [load]);
+
+  const outcome = async (row, decision) => {
+    const res = await api.post(`/payments/admin/chargebacks/${row.id}/outcome`, {
+      outcome: decision, note: notes[row.id] ?? null,
+    });
+    setNotice(res.ok === true
+      ? {
+        tone: decision === 'lost' ? 'warning' : 'success',
+        text: decision === 'lost'
+          ? `Case ${row.reference} is lost: the payment is reversed and the order refunded by ${row.amount}.`
+          : `Case ${row.reference} is won: no payment status changes.`,
+      }
+      : { tone: 'error', text: res.message ?? 'The outcome was not recorded.' });
+    load();
+  };
+
+  const remind = async () => {
+    const res = await api.post('/payments/admin/chargebacks/remind', {});
+    setNotice({
+      tone: 'info',
+      text: res.leadTimeNotStatedInSource
+        ? 'No lead time is set for this client, so no deadline notice goes out. The lead time is a client value the configuration pack carries.'
+        : `${res.notified.length} case(s) inside the ${res.leadTimeDays}-day lead time were notified.`,
+    });
+    load();
+  };
+
+  if (denied) {
+    return (
+      <AdminPage title="Chargebacks" breadcrumb={salesCrumb({ label: 'Chargebacks' })}>
+        <Alert tone="error" title="Access denied">{denied}</Alert>
+      </AdminPage>
+    );
+  }
+
+  return (
+    <AdminPage
+      title="Chargebacks"
+      breadcrumb={salesCrumb({ label: 'Chargebacks' })}
+      intro="Card payments a shopper disputed with their bank, with the deadline to answer and what happened in the end."
+      actions={<Button onClick={remind}>Check the deadlines</Button>}
+    >
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+
+      <Panel title="Cases" bodyClass="p-0">
+        {!view ? <Spinner /> : (
+          <Grid
+            columns={[
+              { key: 'reference', header: 'Case', render: (c) => <span className="font-mono text-[12px]">{c.reference}</span> },
+              { key: 'orderNumber', header: 'Order', render: (c) => c.orderNumber ?? '-' },
+              { key: 'methodSystemName', header: 'Method' },
+              { key: 'reason', header: 'Reason the bank gave' },
+              { key: 'amount', header: 'Amount', align: 'right', render: (c) => `${c.amount} ${c.currency ?? ''}` },
+              {
+                key: 'responseDeadlineUtc',
+                header: 'Answer by',
+                render: (c) => (c.responseDeadlineUtc ? new Date(c.responseDeadlineUtc).toLocaleDateString('en-GB') : '-'),
+              },
+              {
+                key: 'status',
+                header: 'Status',
+                render: (c) => <Badge tone={c.status === 'Open' ? 'amber' : c.status === 'Won' ? 'green' : 'red'}>{c.status}</Badge>,
+              },
+              {
+                key: 'actions',
+                header: '',
+                render: (c) => (c.status === 'Open' ? (
+                  <span className="flex items-center gap-2">
+                    <Input
+                      className="!w-40"
+                      value={notes[c.id] ?? ''}
+                      onChange={(e) => setNotes({ ...notes, [c.id]: e.target.value })}
+                      placeholder="what happened"
+                    />
+                    <Button onClick={() => outcome(c, 'won')}>Won</Button>
+                    <Button onClick={() => outcome(c, 'lost')}>Lost</Button>
+                  </span>
+                ) : <span className="text-[12px] text-nop-muted">{c.outcomeNote ?? ''}</span>),
+              },
+            ]}
+            rows={view.cases}
+            rowKey={(c) => c.id}
+            empty="No chargeback has been recorded."
+          />
+        )}
+      </Panel>
+
+      <Panel title="How a case ends">
+        <Citation>
+          A case that is lost reverses the payment and refunds the order by the chargeback amount, through the
+          order-processing service. A case that is won changes no payment status: it is closed, and both outcomes
+          are on the audit trail.
+        </Citation>
+      </Panel>
+    </AdminPage>
+  );
+}
+
+/* ==================================================== PRD-PAY-018 risk rules =========== */
+
+const EMPTY_RISK = {
+  name: '', type: 'velocity', action: 'Flag', threshold: '', windowMinutes: '', holdOrder: false,
+};
+
+export function AdminRiskRules() {
+  const [view, setView] = useState(null);
+  const [form, setForm] = useState(EMPTY_RISK);
+  const [notes, setNotes] = useState({});
+  const [notice, setNotice] = useState(null);
+  const [denied, setDenied] = useState(null);
+
+  const load = useCallback(() => {
+    api.get('/payments/admin/risk')
+      .then((d) => { setView(d); setDenied(null); })
+      .catch((err) => setDenied(err.message ?? 'Access denied'));
+  }, []);
+  useEffect(load, [load]);
+
+  const save = async () => {
+    const res = await api.post('/payments/admin/risk/rules', {
+      ...form,
+      threshold: form.threshold === '' ? null : Number(form.threshold),
+      windowMinutes: form.windowMinutes === '' ? null : Number(form.windowMinutes),
+    }).catch((err) => ({ ok: false, message: err.message }));
+    if (res.ok !== true) { setNotice({ tone: 'error', text: res.message ?? 'The rule was not saved.' }); return; }
+    setNotice({
+      tone: 'success',
+      text: `${res.rule.name} is version ${res.version}${res.previousVersionKept ? '; the previous version is kept so it can be restored' : ''}.`,
+    });
+    setForm(EMPTY_RISK);
+    load();
+  };
+
+  const toggle = async (rule) => {
+    await api.post(`/payments/admin/risk/rules/${rule.id}/active`, { isActive: rule.isActive !== true });
+    load();
+  };
+
+  const review = async (flag, decision) => {
+    await api.post(`/payments/admin/risk/flags/${flag.id}/review`, { decision, note: notes[flag.id] ?? null });
+    setNotice({ tone: 'success', text: `The flag on ${flag.subjectId} is ${decision === 'confirmed' ? 'confirmed' : 'cleared'}.` });
+    load();
+  };
+
+  if (denied) {
+    return (
+      <AdminPage title="Risk rules and review queue" breadcrumb={crumb({ label: 'Risk rules' })}>
+        <Alert tone="error" title="Access denied">{denied}</Alert>
+      </AdminPage>
+    );
+  }
+
+  return (
+    <AdminPage
+      title="Risk rules and review queue"
+      breadcrumb={crumb({ label: 'Risk rules' })}
+      intro="Checks that flag what looks wrong - many payments in a short time, many accounts on one device, a high fraud score - and the queue of what they flagged."
+    >
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+
+      <Panel title="Rules" bodyClass="p-0">
+        {!view ? <Spinner /> : (
+          <Grid
+            columns={[
+              { key: 'name', header: 'Rule' },
+              { key: 'type', header: 'Type' },
+              {
+                key: 'action',
+                header: 'Action',
+                render: (r) => (
+                  <span>
+                    <Badge tone={r.action === 'Block' ? 'red' : 'amber'}>{r.action}</Badge>
+                    {r.holdOrder && <Badge tone="blue" className="ml-2">and hold the order</Badge>}
+                  </span>
+                ),
+              },
+              { key: 'threshold', header: 'Threshold', align: 'right', render: (r) => (r.threshold ?? '-') },
+              { key: 'windowMinutes', header: 'Window', render: (r) => (r.windowMinutes ? `${r.windowMinutes} min` : '-') },
+              { key: 'version', header: 'Version', align: 'right' },
+              {
+                key: 'isActive',
+                header: 'Active',
+                render: (r) => <Badge tone={r.isActive ? 'green' : 'slate'}>{r.isActive ? 'Active' : 'Off'}</Badge>,
+              },
+              {
+                key: 'actions',
+                header: '',
+                render: (r) => <Button onClick={() => toggle(r)}>{r.isActive ? 'Switch off' : 'Switch on'}</Button>,
+              },
+            ]}
+            rows={view.rules}
+            rowKey={(r) => r.id}
+            empty="No risk rule yet."
+          />
+        )}
+      </Panel>
+
+      <Panel title="Add a rule">
+        {!view ? <Spinner /> : (
+          <>
+            <div className="grid gap-3 md:grid-cols-5">
+              <Field label="Name" required>
+                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="More than three attempts in ten minutes" />
+              </Field>
+              <Field label="Type" required>
+                <Select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
+                  {view.types.map((t) => <option key={t} value={t}>{t}</option>)}
+                </Select>
+              </Field>
+              <Field label="Action" required>
+                <Select value={form.action} onChange={(e) => setForm({ ...form, action: e.target.value })}>
+                  {view.actions.map((a) => <option key={a} value={a}>{a}</option>)}
+                </Select>
+              </Field>
+              <Field label="Threshold" required hint={form.type === 'model score' ? 'a score between 0 and 1' : 'how many'}>
+                <Input value={form.threshold} onChange={(e) => setForm({ ...form, threshold: e.target.value })} />
+              </Field>
+              <Field label="Window" hint="minutes, for a velocity rule">
+                <Input value={form.windowMinutes} onChange={(e) => setForm({ ...form, windowMinutes: e.target.value })} />
+              </Field>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-4">
+              <Checkbox
+                label="Also hold the order for review"
+                hint="only a rule that flags may ask for a hold"
+                checked={form.holdOrder}
+                disabled={form.action !== 'Flag'}
+                onChange={(e) => setForm({ ...form, holdOrder: e.target.checked })}
+              />
+              <Button variant="primary" disabled={!form.name || form.threshold === ''} onClick={save}>Save rule</Button>
+            </div>
+            <Citation className="mt-2">
+              A rule that blocks is evaluated before payment and stops the checkout; a rule that flags lets it
+              through and leaves a flag on the order. {view.controlledConfiguration.label}: once the controlled
+              configuration flow exists, a change will be approved before it applies - until then it applies when
+              saved, the previous version is kept, and every change is audited. The block list itself belongs to
+              {' '}{view.listOwner}. The fraud-scoring service is {view.scoringService}.
+            </Citation>
+          </>
+        )}
+      </Panel>
+
+      <Panel title="Review queue" bodyClass="p-0">
+        {!view ? <Spinner /> : (
+          <Grid
+            columns={[
+              { key: 'ruleName', header: 'Rule' },
+              { key: 'subjectType', header: 'Subject' },
+              { key: 'subjectId', header: 'Which', render: (f) => <span className="font-mono text-[12px]">{f.subjectId}</span> },
+              { key: 'score', header: 'Score', align: 'right', render: (f) => (f.score ?? '-') },
+              { key: 'modelVersion', header: 'Model', render: (f) => f.modelVersion ?? '-' },
+              { key: 'reasons', header: 'Reasons', render: (f) => ((f.reasons ?? []).length ? f.reasons.join(', ') : '-') },
+              {
+                key: 'status',
+                header: 'Status',
+                render: (f) => <Badge tone={f.status === 'Open' ? 'amber' : f.status === 'Confirmed' ? 'red' : 'green'}>{f.status}</Badge>,
+              },
+              {
+                key: 'actions',
+                header: '',
+                render: (f) => (f.status === 'Open' ? (
+                  <span className="flex items-center gap-2">
+                    <Input
+                      className="!w-40"
+                      value={notes[f.id] ?? ''}
+                      onChange={(e) => setNotes({ ...notes, [f.id]: e.target.value })}
+                      placeholder="note"
+                    />
+                    <Button onClick={() => review(f, 'cleared')}>Clear</Button>
+                    <Button onClick={() => review(f, 'confirmed')}>Confirm</Button>
+                  </span>
+                ) : <span className="text-[12px] text-nop-muted">{f.reviewNote ?? ''}</span>),
+              },
+            ]}
+            rows={view.flags}
+            rowKey={(f) => f.id}
+            empty="Nothing has been flagged."
+          />
+        )}
       </Panel>
     </AdminPage>
   );

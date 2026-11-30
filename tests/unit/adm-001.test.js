@@ -248,7 +248,9 @@ describe('US-ADM-001-04 the product extension register', () => {
       assert.ok(e.mechanism, 'mechanism');
       assert.match(e.feature, /^PRD-[A-Z]+-\d{3}$/, 'owning feature');
       assert.ok(Array.isArray(e.providers), 'provider features');
-      assert.match(e.rule, /^BR-ADM-\d{3}$/, 'the rule that specifies it');
+      // the rule an extension rests on may belong to the module that registered it: PAY's
+      // interception of the native payment buttons is BR-PAY-082, not an ADM rule
+      assert.match(e.rule, /^BR-[A-Z]+-\d{3}$/, 'the rule that specifies it');
     }
     // and it is behind its own permission
     const refused = await call('GET', '/api/admin-console/extension-register', undefined, 'adm-catalogue');
