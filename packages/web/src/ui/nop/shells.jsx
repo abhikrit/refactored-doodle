@@ -556,6 +556,7 @@ const ADMIN_NAV = [
       { label: 'Listings to review', to: '/admin/catalog/listings-to-review' },
       { label: 'Review queues', to: '/admin/catalog/review-queues' },
       { label: 'Price lists', to: '/admin/catalog/price-lists' },
+      { label: 'Units of measure', to: '/admin/catalog/units-of-measure' },
       { label: 'Bulk edit', to: '/admin/catalog/bulk-edit' },
     ],
   },

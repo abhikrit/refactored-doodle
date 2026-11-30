@@ -63,55 +63,17 @@ export async function productAsync(id) {
 }
 
 /**
- * GetFinalPriceAsync.
- * 1. the price-list price for the customer's roles (CAT-039, native PriceList/PriceListItem)
- * 2. a tier price for the quantity, which REPLACES the price-list price (native behaviour)
- * Returns the parts so the UI can show why a price is what it is.
+ * GetFinalPriceAsync. The arithmetic itself is PRD-CAT-039's (services/pricing.js), so a screen,
+ * the cart and the tests all read one implementation: the native base applies the price list and a
+ * tier price replaces it (PRICE-500, BR-CAT-034).
  */
-export async function finalPriceAsync(product, { quantity = 1, customer = null, storeId = null } = {}) {
-  const parts = { base: product.price, applied: 'base', priceList: null, tierPrice: null };
-  if (product.callForPrice) {
-    return {
-      price: null, callForPrice: true, parts, feature: 'PRD-CAT-013',
-    };
-  }
-  let price = product.price;
-
-  const roles = customer?.roles ?? [];
-  const priceLists = await repository('PriceList').getAllAsync();
-  for (const list of priceLists) {
-    const forRole = (list.customerRoles ?? []).some((r) => roles.includes(r));
-    if (!forRole) continue;
-    const item = (list.items ?? []).find((i) => i.productId === product.id);
-    if (!item) continue;
-    if (parts.priceList === null || item.manualPrice < parts.priceList.price) {
-      parts.priceList = { name: list.name, price: item.manualPrice, strategy: list.strategy };
-    }
-  }
-  if (parts.priceList) {
-    price = parts.priceList.price;
-    parts.applied = 'price-list';
-  }
-
-  // TierPrice.StoreId and TierPrice.CustomerRoleId: a tier price with a store applies only in
-  // that store, one with a role only to that role (AC-PLT-013-01-03)
-  const tier = (product.tierPrices ?? [])
-    .filter((t) => quantity >= t.quantity)
-    .filter((t) => storeId === null || t.storeId === undefined || Number(t.storeId) === 0 || Number(t.storeId) === Number(storeId))
-    .filter((t) => !t.customerRole || roles.includes(t.customerRole))
-    .sort((a, b) => b.quantity - a.quantity)[0];
-  if (tier) {
-    parts.tierPrice = tier;
-    price = tier.price;
-    parts.applied = 'tier-price';
-    parts.note = parts.priceList
-      ? 'A tier price replaces the price-list price (native 5.00 behaviour; the conflict rule is owned by the CAT chapter, decision PRICE-500).'
-      : undefined;
-  }
-
-  return {
-    price, callForPrice: false, parts, feature: parts.applied === 'base' ? 'PRD-CAT-002' : 'PRD-CAT-039',
-  };
+export async function finalPriceAsync(product, {
+  quantity = 1, customer = null, storeId = null, quotedPrice = null,
+} = {}) {
+  const { finalPriceAsync: priced } = await import('./pricing.js');
+  return priced({
+    product, customer, quantity, storeId: storeId ?? 1, quotedPrice,
+  });
 }
 
 /** A product shaped for a list card or a details page, prices already resolved. */

@@ -293,50 +293,6 @@ export function AdminCategories() {
   );
 }
 
-export function AdminPriceLists() {
-  const [lists, setLists] = useState(null);
-  const { content } = useProduct();
-  useEffect(() => {
-    api.get('/registry/features').then(() => {}).catch(() => {});
-    fetch('/api/platform/diagnostics').then(() => {}).catch(() => {});
-    api.get('/catalogue/products').then(async () => {
-      // price lists are seeded per client; read them through the diagnostics-free route
-      const res = await fetch('/api/catalogue/vendors');
-      await res.json();
-    }).catch(() => {});
-  }, [content?.clientName]);
-  useEffect(() => {
-    api.get('/catalogue/products').then((products) => {
-      const withList = products.filter((p) => p.priceParts?.priceList);
-      setLists(withList);
-    }).catch(() => {});
-  }, [content?.clientName]);
-
-  return (
-    <AdminPage title="Price lists" breadcrumb={crumb({ label: 'Catalog' }, { label: 'Price lists' })} intro="Price lists give a customer or a customer role its own prices, per currency.">
-      <Alert tone="info" title="Native 5.00 capability">
-        Price lists are a native capability of this release; per-currency fixed prices remain a build. The seeded list
-        applies to a customer role, so the price a buyer sees depends on who signs in.
-      </Alert>
-      <Panel title="Products whose applied price came from a price list" bodyClass="p-0">
-        {!lists ? <Spinner /> : (
-          <Grid
-            columns={[
-              { key: 'name', header: 'Product' },
-              { key: 'list', header: 'Price list', render: (p) => p.priceParts.priceList.name },
-              { key: 'manual', header: 'Manual price', align: 'right', render: (p) => money(p.priceParts.priceList.price, p.currency) },
-              { key: 'strategy', header: 'Strategy', render: (p) => p.priceParts.priceList.strategy },
-            ]}
-            rows={lists}
-            rowKey={(p) => p.id}
-            empty="Sign in as a buyer whose role a price list targets (for example the trade account) to see the list applied."
-          />
-        )}
-      </Panel>
-    </AdminPage>
-  );
-}
-
 /* -------------------------------------------------------------------- sales -- */
 
 export function AdminOrders() {

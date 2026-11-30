@@ -179,7 +179,7 @@ describe('PRD-CAT-002 the product record, in the browser', { skip }, () => {
     const priceTab = page.getByText('Prices', { exact: true });
     if (await priceTab.count() > 0) await priceTab.first().click();
     await page.waitForTimeout(400);
-    const price = page.getByLabel('Price');
+    const price = page.getByLabel('Price', { exact: false }).first();
     if (await price.count() > 0) await price.fill('2500');
     const inventory = page.getByText('Inventory', { exact: true });
     if (await inventory.count() > 0) await inventory.first().click();

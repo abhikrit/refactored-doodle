@@ -19,6 +19,7 @@ import {
   AttributesTab, AuditTab, LanguagesTab, MediaTab, QualityTab, SpecificationsTab,
 } from './cat-content.jsx';
 import { LifecycleTab, VersionsTab } from './cat-lifecycle.jsx';
+import { PricesTab } from './cat-pricing.jsx';
 
 const catalogCrumb = (...items) => (
   <Breadcrumb items={[{ label: 'Dashboard', to: '/admin' }, { label: 'Catalog' }, ...items]} />
@@ -536,10 +537,8 @@ function AdminProductEdit({ productId }) {
               />
             </>
           )}
-          {tab === 'prices' && form && (
-            <Field label="Price" required>
-              <Input type="number" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
-            </Field>
+          {tab === 'prices' && (
+            <PricesTab productId={id} product={state.product} onChanged={load} />
           )}
           {tab === 'inventory' && form && (
             <>

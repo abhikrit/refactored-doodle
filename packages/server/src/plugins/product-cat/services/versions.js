@@ -49,11 +49,19 @@ async function snapshotAsync(product) {
       customValue: s.customValue ?? null,
       allowFiltering: s.allowFiltering === true,
     }));
-  const tierPrices = (await repository('TierPrice')
-    .getAllAsync((t) => Number(t.productId) === productId))
-    .map((t) => ({
-      quantity: t.quantity, price: t.price, customerRoleId: t.customerRoleId ?? null, storeId: t.storeId ?? null,
-    }));
+  // tier prices live on the product record in this prototype, as the seed writes them, and in a
+  // TierPrice row where one exists; both go into the snapshot
+  const tierRows = await repository('TierPrice')
+    .getAllAsync((t) => Number(t.productId) === productId);
+  const tierPrices = [...(product.tierPrices ?? []), ...tierRows].map((t) => ({
+    quantity: t.quantity,
+    price: t.price,
+    customerRole: t.customerRole ?? null,
+    customerRoleId: t.customerRoleId ?? null,
+    storeId: t.storeId ?? null,
+    startDateTimeUtc: t.startDateTimeUtc ?? null,
+    endDateTimeUtc: t.endDateTimeUtc ?? null,
+  }));
   const pictures = (await repository('ProductPicture')
     .getAllAsync((p) => Number(p.productId) === productId))
     .map((p) => ({ pictureId: p.pictureId, displayOrder: p.displayOrder ?? 0 }));

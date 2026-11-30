@@ -37,7 +37,8 @@ export const IGNORED_FIELDS = [
 /** The entities whose every change is audited through the repository decorator. */
 export const AUDITED_ENTITIES = [
   'Customer', 'CustomerRole', 'PermissionRecordCustomerRoleMapping', 'Address', 'Setting',
-  'Order', 'OrderItem', 'Shipment', 'PaymentTransaction', 'Product', 'PriceList', 'Vendor',
+  'Order', 'OrderItem', 'Shipment', 'PaymentTransaction', 'Product', 'Vendor',
+  'PriceList', 'PriceListItem', 'PriceListCustomer', 'PriceListCustomerRole',
   'Company', 'CompanyMember', 'CostCentre', 'TradeApplication', 'PolicyAcceptance',
   'PrivacyRequest', 'VerificationCase', 'FraudRule', 'ApprovalItem', 'Delegation',
   'PermissionScope', 'StoreMapping', 'AclRecord', 'GdprConsent', 'CustomerConsent',

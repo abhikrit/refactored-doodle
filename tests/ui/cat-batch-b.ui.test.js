@@ -447,9 +447,10 @@ describe('PRD-CAT-032 who looked and who changed what, in the browser', { skip }
     const price = page.getByText('Prices', { exact: true });
     await price.first().click();
     await page.waitForTimeout(500);
-    await page.getByLabel('Price').fill('175');
-    await page.getByRole('button', { name: 'Save', exact: true }).first().click();
-    await page.waitForTimeout(1200);
+    await page.getByLabel('Price', { exact: false }).first().fill('175');
+    // the Save of the price panel itself, not the page's Save at the top
+    await page.getByRole('button', { name: 'Save', exact: true }).nth(1).click();
+    await page.waitForTimeout(1300);
 
     await page.getByText('History', { exact: true }).first().click();
     await page.waitForTimeout(900);

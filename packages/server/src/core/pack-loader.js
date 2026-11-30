@@ -288,6 +288,54 @@ export function validatePack(pack, { root = null, stores = null } = {}) {
   return problems;
 }
 
+/**
+ * A module may add a validation rule that needs to look at the data, not only at the pack: a key
+ * whose value is safe or unsafe depending on what the store holds (AC-CAT-039-01-10, PLT-003).
+ * The rules run where validatePack runs, and a "refused" problem stops a pack being applied.
+ */
+const packValidators = [];
+export function registerPackValidator({
+  feature, rule, name, fn,
+}) {
+  packValidators.push({
+    feature, rule, name, fn,
+  });
+  return { registered: packValidators.length, feature, rule };
+}
+export const packValidatorRegister = () => packValidators
+  .map(({ fn, ...rest }) => rest);
+
+export async function runPackValidatorsAsync(pack, context = {}) {
+  const problems = [];
+  for (const validator of packValidators) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      const found = await validator.fn({ pack, ...context });
+      for (const problem of found ?? []) {
+        problems.push({
+          severity: problem.severity ?? 'refused',
+          key: problem.key,
+          rule: problem.rule ?? validator.rule,
+          feature: validator.feature,
+          messageKey: problem.messageKey ?? 'Plt.PackKeyUnknown',
+          message: problem.message,
+        });
+      }
+    } catch (err) {
+      // a validator that cannot answer refuses the pack rather than letting it through
+      problems.push({
+        severity: 'refused',
+        key: validator.name ?? validator.feature,
+        rule: validator.rule,
+        feature: validator.feature,
+        messageKey: 'Plt.PackKeyUnknown',
+        message: `${validator.feature} could not check this pack: ${err.message}`,
+      });
+    }
+  }
+  return problems;
+}
+
 /** AC-PLT-003-01-10: a pack set names exactly one country pack. */
 export function validateChain(chain) {
   const countries = chain.filter((p) => p.layer === 'country');
@@ -336,6 +384,11 @@ export async function applyPackChainAsync(chain, {
     ...chain.flatMap((p) => validatePack(p, { root, stores }).map((x) => ({ ...x, pack: `${p.layer}/${p.id}` }))),
     ...validateChain(chain).map((x) => ({ ...x, pack: 'pack set' })),
   ];
+  for (const p of chain) {
+    // eslint-disable-next-line no-await-in-loop
+    const found = await runPackValidatorsAsync(p, { storeId, stores, root });
+    problems.push(...found.map((x) => ({ ...x, pack: `${p.layer}/${p.id}` })));
+  }
   const refused = problems.filter((p) => p.severity === 'refused');
   if (refused.length) {
     const err = new Error(`pack chain refused: ${refused.map((r) => `${r.pack} ${r.key} (${r.rule})`).join('; ')}`);

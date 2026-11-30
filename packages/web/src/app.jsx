@@ -38,7 +38,7 @@ import { ApprovalRequests, QuickOrder, SavedLists } from './surfaces/storefront/
 
 import {
   AdminCategories, AdminCheckoutExceptions, AdminOrderDetails, AdminOrders, AdminPayments,
-  AdminPriceLists, AdminProductEdit, AdminProducts, AdminRoles, AdminShipments, AdminVendors,
+  AdminProductEdit, AdminProducts, AdminRoles, AdminShipments, AdminVendors,
   Dashboard,
 } from './surfaces/admin/index.jsx';
 import {
@@ -89,6 +89,7 @@ import {
 import {
   AdminModerationQueue, AdminModerationQueues,
 } from './surfaces/admin/cat-lifecycle.jsx';
+import { AdminPriceLists, AdminMeasureUnits } from './surfaces/admin/cat-pricing.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
   AdminChangeSets, AdminCountries, AdminHelpContent, AdminRetention,
@@ -263,6 +264,7 @@ export default function App() {
               <Route path="/admin/catalog/category-requirements" element={<AdminCategorySchemas />} />
               <Route path="/admin/catalog/listings-to-review" element={<AdminModerationQueue />} />
               <Route path="/admin/catalog/review-queues" element={<AdminModerationQueues />} />
+              <Route path="/admin/catalog/units-of-measure" element={<AdminMeasureUnits />} />
               <Route path="/admin/configuration/sku-patterns" element={<AdminSkuPatterns />} />
               <Route path="/admin/catalog/price-lists" element={<AdminPriceLists />} />
               <Route path="/admin/customers/roles" element={<AdminRoles />} />

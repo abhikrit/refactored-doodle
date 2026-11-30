@@ -48,6 +48,14 @@ import {
   resolveDraftBufferAsync,
 } from './services/versions.js';
 import {
+  savePriceListAsync, deletePriceListAsync, priceListsAsync, priceListPriceAsync,
+  preferredTierPriceAsync, finalPriceAsync as pricedAsync, pricingConflictsAsync,
+  assignToCompanyAsync, importPriceListsAsync, exportPriceListsAsync, priceListScopeAsync,
+  registerPriceListPackRule, taxCategoryForFormAsync, taxForLineAsync, saveMeasureUnitAsync,
+  measureUnitsAsync, packChoiceAsync, quantityAcceptedAsync, CALCULATION_TYPE,
+  PRICE_LIST_STRATEGY, UOM_HELD_BY,
+} from './services/pricing.js';
+import {
   saveSchemaAsync, decideSchemaVersionAsync, schemasViewAsync, schemaInForceAsync, schemaGapsAsync,
   registerSchemaProvider, qualityCheckAsync, schemaGapsViewAsync, recordListingViewAsync,
   listingAuditAsync, schemasAsync, versionsAsync,
@@ -103,6 +111,9 @@ export default definePlugin({
     // IC-CAT-04 (kind mandatory-fields): the required set of the category schemas, which the host asks for when it
     // checks the mandatory fields of a listing (BR-CAT-002)
     registerSchemaProvider();
+    // AC-CAT-039-01-10: a pack that switches the native price cache on while customer-level price
+    // lists exist is refused, because the cache is keyed by roles and store, not by customer
+    registerPriceListPackRule();
 
     const r = Router();
 
@@ -686,6 +697,150 @@ export default definePlugin({
       } catch (err) { next(err); }
     });
 
+    /* -- PRD-CAT-039, 012, 014, 041 the prices, the tax category and the units ---------- */
+    r.get('/price-lists', async (req, res, next) => {
+      try {
+        res.json({
+          ok: true,
+          priceLists: await priceListsAsync({ storeId: req.storeId }),
+          calculationTypes: Object.values(CALCULATION_TYPE),
+          strategies: Object.values(PRICE_LIST_STRATEGY),
+          strategyInForce: await getSettingAsync('catalogsettings.priceliststrategy', req.storeId) ?? null,
+          cacheProductPrices: await getSettingAsync('catalogsettings.cacheproductprices', req.storeId) ?? null,
+          scope: await priceListScopeAsync({ storeId: req.storeId }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/price-lists', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const saved = await savePriceListAsync({
+          id: req.body?.id ?? null,
+          name: req.body?.name,
+          isActive: req.body?.isActive !== false,
+          startDateUtc: req.body?.startDateUtc ?? null,
+          endDateUtc: req.body?.endDateUtc ?? null,
+          calculationType: req.body?.calculationType ?? CALCULATION_TYPE.FixedPrice,
+          calculationValue: req.body?.calculationValue ?? 0,
+          priority: req.body?.priority ?? 1,
+          items: req.body?.items ?? [],
+          customerIds: req.body?.customerIds ?? [],
+          customerRoleNames: req.body?.customerRoleNames ?? [],
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(saved.denied === true ? 403 : 200).json(saved);
+      } catch (err) { next(err); }
+    });
+    r.delete('/price-lists/:id', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const removed = await deletePriceListAsync({
+          id: req.params.id, customer, storeId: req.storeId,
+        });
+        res.status(removed.denied === true ? 403 : 200).json(removed);
+      } catch (err) { next(err); }
+    });
+    r.get('/price-lists/conflicts', async (req, res, next) => {
+      try { res.json(await pricingConflictsAsync({ storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.post('/price-lists/:id/company/:companyId', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const assigned = await assignToCompanyAsync({
+          priceListId: req.params.id, companyId: req.params.companyId, customer, storeId: req.storeId,
+        });
+        res.status(assigned.denied === true ? 403 : 200).json(assigned);
+      } catch (err) { next(err); }
+    });
+    r.post('/price-lists/import', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const imported = await importPriceListsAsync({
+          rows: req.body?.rows ?? [], customer, storeId: req.storeId,
+        });
+        res.status(imported.denied === true ? 403 : 200).json(imported);
+      } catch (err) { next(err); }
+    });
+    r.get('/price-lists/export', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const exported = await exportPriceListsAsync({ customer, storeId: req.storeId });
+        res.status(exported.denied === true ? 403 : 200).json(exported);
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/price', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const product = await repository('Product').getByIdAsync(Number(req.params.id));
+        if (!product) return res.status(404).json({ ok: false, message: 'no such product' });
+        return res.json(await pricedAsync({
+          product,
+          customer,
+          quantity: Number(req.query.quantity ?? 1),
+          storeId: req.storeId,
+          quotedPrice: req.query.quotedPrice === undefined ? null : Number(req.query.quotedPrice),
+        }));
+      } catch (err) { return next(err); }
+    });
+    r.get('/products/:id/price-parts', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const product = await repository('Product').getByIdAsync(Number(req.params.id));
+        if (!product) return res.status(404).json({ ok: false, message: 'no such product' });
+        return res.json({
+          ok: true,
+          priceList: await priceListPriceAsync({ product, customer, storeId: req.storeId }),
+          tierPrice: await preferredTierPriceAsync({
+            product, customer, quantity: Number(req.query.quantity ?? 1), storeId: req.storeId,
+          }),
+        });
+      } catch (err) { return next(err); }
+    });
+    r.get('/tax-categories', async (req, res, next) => {
+      try { res.json(await taxCategoryForFormAsync({ storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.get('/products/:id/tax', async (req, res, next) => {
+      try {
+        res.json(await taxForLineAsync({
+          productId: req.params.id,
+          amount: Number(req.query.amount ?? 0),
+          customerTaxExempt: req.query.customerTaxExempt === 'true',
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/measure-units', async (req, res, next) => {
+      try {
+        res.json({ ok: true, units: await measureUnitsAsync(), held: UOM_HELD_BY });
+      } catch (err) { next(err); }
+    });
+    r.post('/measure-units', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const saved = await saveMeasureUnitAsync({
+          id: req.body?.id ?? null,
+          code: req.body?.code,
+          name: req.body?.name,
+          baseUnitCode: req.body?.baseUnitCode ?? null,
+          conversionFactor: req.body?.conversionFactor,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(saved.denied === true ? 403 : 200).json(saved);
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/packs', async (req, res, next) => {
+      try {
+        res.json(await packChoiceAsync({
+          productId: req.params.id, packCode: req.query.pack ?? null, storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/quantity-check', async (req, res, next) => {
+      try { res.json(await quantityAcceptedAsync({ quantity: req.query.quantity })); } catch (err) { next(err); }
+    });
+
     /* -- PRD-CAT-003 the identifier patterns -------------------------------------------- */
     r.get('/sku-patterns', async (req, res, next) => {
       try { res.json(await identifierViewAsync({ storeId: req.storeId })); } catch (err) { next(err); }
@@ -814,9 +969,10 @@ export default definePlugin({
       built: true,
       owns: [
         'PRD-CAT-001', 'PRD-CAT-002', 'PRD-CAT-003', 'PRD-CAT-004', 'PRD-CAT-005', 'PRD-CAT-012',
-        'PRD-CAT-013', 'PRD-CAT-016', 'PRD-CAT-017', 'PRD-CAT-032', 'PRD-CAT-039',
+        'PRD-CAT-013', 'PRD-CAT-014', 'PRD-CAT-016', 'PRD-CAT-017', 'PRD-CAT-022', 'PRD-CAT-023',
+        'PRD-CAT-032', 'PRD-CAT-039', 'PRD-CAT-041', 'PRD-CAT-043',
       ],
-      note: 'Batches A and B of PRD-CAT: the category taxonomy with its ACL, store mapping and slugs (BR-CAT-001), the product master record as the one IProductService host with its IC-CAT-04 providers (publish gate, guards, sellable stock, search contributors; OVR-REG, BR-CAT-031) and the identifier patterns with their locked sequence (BR-CAT-004). Batch B adds the product and specification attributes with their adjustments and filter values, the category schemas with their maker-checker versions and the listing quality check (BR-CAT-009, BR-CAT-010), the product media (several pictures with the native resize, videos, a 360-degree set, brochures and one 3D model), the localized product content with pre-translation, and the catalogue audit log. The price lists and tier prices were built in Session 0; the rest of the chapter is later batches.',
+      note: 'Batches A to D of PRD-CAT: the category taxonomy with its ACL, store mapping and slugs (BR-CAT-001); the product master record as the one IProductService host with its IC-CAT-04 providers - publish gate, save guards, sellable stock, search contributors and the category-schema required set (OVR-REG, BR-CAT-031); the identifier patterns with their locked sequence (BR-CAT-004); the product and specification attributes with their adjustments and filter values; the category schemas with their maker-checker versions and the listing quality check (BR-CAT-009, BR-CAT-010); the product media (several pictures with the native resize, videos, a 360-degree set, brochures and one 3D model); the localized product content with pre-translation; the catalogue audit log; the listing lifecycle, approval queues, assignment rules and seller moderation, with the ADM-006 route where the shop asks for it (BR-CAT-005 to BR-CAT-008, BR-CAT-030, held by WF-ENG and built as the Proposed option); the version snapshots, compare, restore and autosave buffer (BR-CAT-014, BR-CAT-019); the native customer and company price lists with their strategy, conflicts list, company binding, import and export (PRICE-500, BR-CAT-034); the tier prices; the tax category the PAY-020 provider reads; and the units of measure and pack selling in whole base units (held by UOM-01, built as the option the register names). The rest of the chapter is later batches.',
     });
   },
 });

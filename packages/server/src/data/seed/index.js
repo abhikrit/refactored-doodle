@@ -100,6 +100,29 @@ async function seedSecurityAsync() {
   });
   await grantAsync('Configuration.ManageCountries', 'Administrators');
 
+  // The native 5.00.1 price-list permissions (StandardPermission.cs:76-78). The CAT chapter names
+  // them in its section 4 prose rather than in its permission table, so they are added and
+  // flagged here; without them the price-list pages of CAT-039 would be ungated.
+  for (const [systemName, allows] of [
+    ['Catalog.PriceListsView', 'Open Catalog > Price lists and read the lists'],
+    ['Catalog.PriceListsCreateEditDelete', 'Create, change and delete price lists, their products and the customers or roles they are for'],
+    ['Catalog.PriceListsImportExport', 'Export price lists to Excel and import a price-list workbook'],
+  ]) {
+    // eslint-disable-next-line no-await-in-loop
+    await addPermissionAsync({
+      systemName,
+      name: systemName,
+      category: 'Catalog',
+      area: 'CAT',
+      native: true,
+      allows,
+      defaultRoles: ['Administrators'],
+      notInChapterTable: 'native 5.00.1 permission named in the PRD-CAT section 4 prose and in the basis of AC-CAT-039-01-07 and AC-CAT-039-01-12; the CAT chapter permission table does not list it',
+    });
+    // eslint-disable-next-line no-await-in-loop
+    await grantAsync(systemName, 'Administrators');
+  }
+
   await addPermissionAsync({
     systemName: 'Customers.ActivityLogDelete',
     name: 'Customers.ActivityLogDelete',

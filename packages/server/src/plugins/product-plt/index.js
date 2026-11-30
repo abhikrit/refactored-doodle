@@ -20,6 +20,7 @@ import {
 } from './services/overrides.js';
 import {
   buildChain, applyPackChainAsync, validatePack, validateChain, discoverPacks, settingsCatalogue,
+  runPackValidatorsAsync, packValidatorRegister,
   declaredSettingKeys, appliedPackSetsAsync, checksumOf, ARTEFACT_SERVICES, WRITE_LOCK_KEY,
 } from '../../core/pack-loader.js';
 import {
@@ -191,8 +192,12 @@ export default definePlugin({
       const stores = (await ctx.repository('Store').getAllAsync()).map((x) => x.code ?? String(x.id));
       const pack = req.body?.pack ?? {};
       return {
-        problems: validatePack(pack, { root: repoRoot(), stores }),
+        problems: [
+          ...validatePack(pack, { root: repoRoot(), stores }),
+          ...await runPackValidatorsAsync(pack, { storeId: req.storeId, stores, root: repoRoot() }),
+        ],
         checksum: checksumOf(pack),
+        moduleRules: packValidatorRegister(),
       };
     }));
     r.post('/packs/validate-set', send((req) => ({ problems: validateChain(req.body?.chain ?? []) })));

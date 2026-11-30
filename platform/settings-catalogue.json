@@ -39,7 +39,8 @@
       "productsalsopurchasedenabled": "boolean",
       "recentlyviewedproductsenabled": "boolean",
       "priceliststrategy": "string",
-      "searchpageproductsperpage": "number"
+      "searchpageproductsperpage": "number",
+      "cacheproductprices": "boolean"
     },
     "currencysettings": {
       "primarystorecurrencyid": "number"
