@@ -1,6 +1,6 @@
 # Trace report
 
-Generated 2026-11-30T08:02:45.648Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
+Generated 2026-11-30T08:12:06.056Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
 
 ## 1. Reconciliation
 

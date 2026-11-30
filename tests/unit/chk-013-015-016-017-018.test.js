@@ -312,6 +312,13 @@ describe('PRD-CHK-015 the fields a client asks for at checkout', () => {
     assert.equal(fee.fee, 1500);
     assert.deepEqual(fee.taxCategories, [2], 'with the tax category the client set');
 
+    // PAY-020 taxes the fee at the rate the client stated for that category. No rate is stated in
+    // source and there is no default rate, so the test states one, as a client would.
+    const rate = await api.post('/api/payments/admin/tax/rates', {
+      taxCategoryId: 2, percentage: 16.5,
+    }, SESSIONS.finance);
+    assert.equal(rate.ok, true, rate.message ?? 'the rate is saved');
+
     const { sessionId } = await shopperAsync('gift-wrap');
     const [product] = await productsAsync();
     await addAsync(sessionId, product.id);

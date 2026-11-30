@@ -1726,7 +1726,9 @@ export function AdminTaxReports() {
               ['Tax based on', data.settings.taxBasedOn],
               ['Delivery fee taxable', data.settings.shippingIsTaxable ? 'yes' : 'no'],
               ['Payment fee taxable', data.settings.paymentMethodAdditionalFeeIsTaxable ? 'yes' : 'no'],
-              ['Default rate', `${(data.settings.defaultRate * 100).toFixed(2)}%`],
+              ['Default rate', data.settings.defaultRate === null || data.settings.defaultRate === undefined
+                ? 'not set for this store - with no rate row, no tax is added'
+                : `${(data.settings.defaultRate * 100).toFixed(2)}%`],
               ['Provider', data.provider],
             ]}
             />

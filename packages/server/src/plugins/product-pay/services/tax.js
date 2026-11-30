@@ -29,7 +29,9 @@ export async function taxSettingsAsync(storeId = 1) {
     shippingTaxClassId: await getSettingAsync('taxsettings.shippingtaxclassid', storeId, null),
     paymentMethodAdditionalFeeIsTaxable: await getSettingAsync('taxsettings.paymentmethodadditionalfeeistaxable', storeId, false),
     paymentMethodAdditionalFeeTaxClassId: await getSettingAsync('taxsettings.paymentmethodadditionalfeetaxclassid', storeId, null),
-    defaultRate: await getSettingAsync('taxsettings.defaultrate', storeId, 0.16),
+    // no hidden default: the PAY chapter states no rate, so an unset key means no tax, not a
+    // rate of the prototype's choosing
+    defaultRate: await getSettingAsync('taxsettings.defaultrate', storeId, null),
     defaultTaxCategoryId: await getSettingAsync('taxsettings.defaulttaxcategoryid', storeId, null),
   };
 }
@@ -116,12 +118,16 @@ export async function rateForAsync({
   const settings = await taxSettingsAsync(storeId);
   const rows = await ratesAsync({ storeId });
   if (!rows.length) {
+    const stated = settings.defaultRate !== null && settings.defaultRate !== undefined;
     return {
-      percentage: Number(settings.defaultRate) * 100,
-      rate: Number(settings.defaultRate),
-      source: 'the native default rate (no rate row is configured)',
+      percentage: stated ? Number(settings.defaultRate) * 100 : 0,
+      rate: stated ? Number(settings.defaultRate) : 0,
+      source: stated
+        ? 'the native default rate (no rate row is configured)'
+        : 'no rate row and no default rate is set for this store, so no tax is added',
       taxCategoryId: null,
       key: 'taxsettings.defaultrate',
+      notStatedInSource: !stated,
     };
   }
   const category = taxCategoryId ?? settings.defaultTaxCategoryId ?? null;
@@ -130,7 +136,9 @@ export async function rateForAsync({
   const postcode = address?.postalCode ?? null;
 
   const score = (row) => {
-    if (row.taxCategoryId !== null && category !== null && Number(row.taxCategoryId) !== Number(category)) return -1;
+    // a rate row written for a tax category is only for that category: an uncategorised line
+    // does not borrow it (native GetTaxRate looks the rate up by tax category id)
+    if (row.taxCategoryId !== null && (category === null || Number(row.taxCategoryId) !== Number(category))) return -1;
     if (row.countryCode && row.countryCode !== country) return -1;
     if (row.stateProvince && row.stateProvince !== region) return -1;
     if (row.postcode && row.postcode !== postcode) return -1;
@@ -162,8 +170,8 @@ export async function rateForAsync({
  * native flags say they are, and the prices read as including or excluding tax per the store.
  */
 export async function calculateOrderTaxAsync({
-  lines = [], deliveryFee = 0, paymentFee = 0, checkoutAttributeFee = 0, shippingAddress = null,
-  billingAddress = null, storeId = 1,
+  lines = [], deliveryFee = 0, paymentFee = 0, checkoutAttributeFee = 0, checkoutAttributes = [],
+  shippingAddress = null, billingAddress = null, storeId = 1,
 }) {
   const settings = await taxSettingsAsync(storeId);
   const address = addressForTax({ settings, shippingAddress, billingAddress });
@@ -207,10 +215,28 @@ export async function calculateOrderTaxAsync({
   const paymentFeeTax = settings.paymentMethodAdditionalFeeIsTaxable === true
     ? money(Number(paymentFee) * feeRate.rate)
     : 0;
-  const attributeTax = money(Number(checkoutAttributeFee) * shippingRate.rate);
+  // CHK-015: a checkout attribute value carries its own tax category, and native nopCommerce taxes
+  // the fee in that category. Callers that pass a bare fee and no categories get the rate for an
+  // uncategorised charge.
+  const attributeRows = checkoutAttributes.length
+    ? checkoutAttributes.map((row) => ({
+      amount: Number(row.priceAdjustment ?? row.fee ?? 0),
+      taxCategoryId: row.taxCategoryId ?? null,
+    }))
+    : (Number(checkoutAttributeFee) ? [{ amount: Number(checkoutAttributeFee), taxCategoryId: null }] : []);
+  let attributeTax = 0;
+  const perAttribute = [];
+  for (const row of attributeRows) {
+    const found = await rateForAsync({ taxCategoryId: row.taxCategoryId, address, storeId });
+    const tax = money(row.amount * found.rate);
+    attributeTax = money(attributeTax + tax);
+    perAttribute.push({
+      amount: row.amount, taxCategoryId: found.taxCategoryId, percentage: found.percentage, tax,
+    });
+    if (tax) rates[found.percentage] = money((rates[found.percentage] ?? 0) + tax);
+  }
   if (shippingTax) rates[shippingRate.percentage] = money((rates[shippingRate.percentage] ?? 0) + shippingTax);
   if (paymentFeeTax) rates[feeRate.percentage] = money((rates[feeRate.percentage] ?? 0) + paymentFeeTax);
-  if (attributeTax) rates[shippingRate.percentage] = money((rates[shippingRate.percentage] ?? 0) + attributeTax);
 
   const total = money(perLine.reduce((sum, l) => sum + l.tax, 0) + shippingTax + paymentFeeTax + attributeTax);
   return {
@@ -220,6 +246,7 @@ export async function calculateOrderTaxAsync({
     shippingTax,
     paymentFeeTax,
     checkoutAttributeTax: attributeTax,
+    perCheckoutAttribute: perAttribute,
     settings,
     basedOn: settings.taxBasedOn,
     displayType: settings.taxDisplayType,

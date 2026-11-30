@@ -345,6 +345,7 @@ export async function totalsAsync({
     deliveryFee,
     paymentFee,
     checkoutAttributeFee,
+    checkoutAttributes: attributes.chosen,
     shippingAddress: session?.shippingAddress ?? null,
     billingAddress: session?.billingAddress ?? null,
     storeId,
