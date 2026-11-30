@@ -1,6 +1,6 @@
 # Trace report
 
-Generated 2026-11-30T16:45:22.540Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
+Generated 2026-11-30T17:37:22.459Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
 
 ## 1. Reconciliation
 
@@ -11,15 +11,15 @@ its criteria tested and the rest not is partial, and is never counted as built.
 
 | State | Features | Meaning |
 |---|---|---|
-| Built and passing | 158 | Every AC of the feature has a passing test named by the AC ID |
+| Built and passing | 163 | Every AC of the feature has a passing test named by the AC ID |
 | Partly covered | 3 | Some ACs have passing tests, the rest have none yet |
 | Held, prototype default | 68 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
 | Mocked externally | 23 | External-system feature standing behind a mock adapter (P-3) |
-| Not built | 182 | Scaffolded in Session 0, built in its own session |
+| Not built | 177 | Scaffolded in Session 0, built in its own session |
 | **Total** | **434** | reconciles: yes |
 
 Acceptance criteria in the product: 2850. Criteria with a test in this repository:
-1087 (1087 passing, 0 failing).
+1114 (1114 passing, 0 failing).
 
 ## 2. Coverage by area and wave
 
@@ -29,7 +29,7 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 | 1 Foundation | IAM | Identity, access and accounts | 27 | 27 | 0 | 0 | 0 | 0 |
 | 1 Foundation | PLT | Platform foundation and multi-client configuration | 27 | 9 | 0 | 2 | 4 | 12 |
 | 1 Foundation | SEC | Security, audit and compliance | 15 | 15 | 0 | 0 | 0 | 0 |
-| 2 Catalogue | CAT | Catalogue and listings | 43 | 3 | 0 | 9 | 0 | 31 |
+| 2 Catalogue | CAT | Catalogue and listings | 43 | 8 | 0 | 9 | 0 | 26 |
 | 2 Catalogue | INV | Inventory and warehouses | 13 | 0 | 0 | 1 | 0 | 12 |
 | 2 Catalogue | SEL | Sellers and marketplace onboarding | 25 | 25 | 0 | 0 | 0 | 0 |
 | 2 Catalogue | SRC | Search, discovery and merchandising | 27 | 0 | 0 | 4 | 1 | 22 |
@@ -54,8 +54,8 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 
 | Client | Requirements | Mapped to a feature | Demonstrated in the prototype | Project service |
 |---|---|---|---|---|
-| KTDA | 95 | 80 | 40 | 17 |
-| Malawi Post | 411 | 374 | 155 | 38 |
+| KTDA | 95 | 80 | 42 | 17 |
+| Malawi Post | 411 | 374 | 157 | 38 |
 
 "Demonstrated in the prototype" means at least one feature that delivers the requirement has a
 passing AC-named test here. It is not a compliance statement: the compliance status of each
@@ -195,6 +195,33 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-CAT-003-01-03 | PRD-CAT-003 | node (API and rules) | pass |
 | AC-CAT-003-01-04 | PRD-CAT-003 | node (API and rules) | pass |
 | AC-CAT-003-01-05 | PRD-CAT-003 | node (API and rules) | pass |
+| AC-CAT-004-01-01 | PRD-CAT-004 | node (API and rules) | pass |
+| AC-CAT-004-01-02 | PRD-CAT-004 | node (API and rules) | pass |
+| AC-CAT-004-01-03 | PRD-CAT-004 | node (API and rules) | pass |
+| AC-CAT-004-02-01 | PRD-CAT-004 | node (API and rules) | pass |
+| AC-CAT-005-01-01 | PRD-CAT-005 | node (API and rules) | pass |
+| AC-CAT-005-01-02 | PRD-CAT-005 | node (API and rules) | pass |
+| AC-CAT-005-01-03 | PRD-CAT-005 | node (API and rules) | pass |
+| AC-CAT-005-02-01 | PRD-CAT-005 | node (API and rules) | pass |
+| AC-CAT-005-02-02 | PRD-CAT-005 | node (API and rules) | pass |
+| AC-CAT-005-03-01 | PRD-CAT-005 | node (API and rules) | pass |
+| AC-CAT-005-03-02 | PRD-CAT-005 | node (API and rules) | pass |
+| AC-CAT-005-03-03 | PRD-CAT-005 | node (API and rules) | pass |
+| AC-CAT-016-01-01 | PRD-CAT-016 | node (API and rules) | pass |
+| AC-CAT-016-01-02 | PRD-CAT-016 | node (API and rules) | pass |
+| AC-CAT-016-01-03 | PRD-CAT-016 | node (API and rules) | pass |
+| AC-CAT-016-01-04 | PRD-CAT-016 | node (API and rules) | pass |
+| AC-CAT-016-01-05 | PRD-CAT-016 | node (API and rules) | pass |
+| AC-CAT-016-02-01 | PRD-CAT-016 | node (API and rules) | pass |
+| AC-CAT-016-02-02 | PRD-CAT-016 | node (API and rules) | pass |
+| AC-CAT-016-02-03 | PRD-CAT-016 | node (API and rules) | pass |
+| AC-CAT-017-01-01 | PRD-CAT-017 | node (API and rules) | pass |
+| AC-CAT-017-01-02 | PRD-CAT-017 | node (API and rules) | pass |
+| AC-CAT-017-02-01 | PRD-CAT-017 | node (API and rules) | pass |
+| AC-CAT-017-02-02 | PRD-CAT-017 | node (API and rules) | pass |
+| AC-CAT-032-01-01 | PRD-CAT-032 | node (API and rules) | pass |
+| AC-CAT-032-01-02 | PRD-CAT-032 | node (API and rules) | pass |
+| AC-CAT-032-01-03 | PRD-CAT-032 | node (API and rules) | pass |
 | AC-CHK-001-01-01 | PRD-CHK-001 | node (API and rules) | pass |
 | AC-CHK-001-01-02 | PRD-CHK-001 | node (API and rules) | pass |
 | AC-CHK-001-02-01 | PRD-CHK-001 | node (API and rules) | pass |
@@ -1271,8 +1298,8 @@ in the user interface and here.
 | PRD-CAT-001 | Category taxonomy | CAT | P1 | 2 | built | 8 | 8 | - |
 | PRD-CAT-002 | Product master record | CAT | P1 | 2 | built | 14 | 14 | - |
 | PRD-CAT-003 | Identifier patterns | CAT | P1 | 2 | built | 5 | 5 | - |
-| PRD-CAT-004 | Product and specification attributes | CAT | P1 | 2 | not-built | 4 | 0 | - |
-| PRD-CAT-005 | Category attribute schema and listing quality rules | CAT | P1 | 2 | not-built | 8 | 0 | - |
+| PRD-CAT-004 | Product and specification attributes | CAT | P1 | 2 | built | 4 | 4 | - |
+| PRD-CAT-005 | Category attribute schema and listing quality rules | CAT | P1 | 2 | built | 8 | 8 | - |
 | PRD-CAT-006 | Variants and attribute combinations | CAT | P1 | 2 | not-built | 4 | 0 | - |
 | PRD-CAT-007 | Bundles and kits | CAT | P1 | 2 | not-built | 5 | 0 | - |
 | PRD-CAT-008 | Product cloning and listing templates | CAT | P2 | 2 | not-built | 4 | 0 | - |
@@ -1283,8 +1310,8 @@ in the user interface and here.
 | PRD-CAT-013 | Call-for-price / negotiable flag | CAT | P1 | 2 | not-built | 6 | 0 | - |
 | PRD-CAT-014 | Product tax category | CAT | P1 | 2 | not-built | 3 | 0 | - |
 | PRD-CAT-015 | Cross-border trade fields | CAT | P1 | 2 | not-built | 5 | 0 | - |
-| PRD-CAT-016 | Product media | CAT | P1 | 2 | not-built | 8 | 0 | - |
-| PRD-CAT-017 | Localised product content | CAT | P1 | 2 | not-built | 4 | 0 | - |
+| PRD-CAT-016 | Product media | CAT | P1 | 2 | built | 8 | 8 | - |
+| PRD-CAT-017 | Localised product content | CAT | P1 | 2 | built | 4 | 4 | - |
 | PRD-CAT-018 | Product questions and answers | CAT | P2 | 2 | not-built | 5 | 0 | - |
 | PRD-CAT-019 | Regulatory metadata and certificates | CAT | P2 | 2 | not-built | 5 | 0 | - |
 | PRD-CAT-020 | Origin and provenance content | CAT | P1 | 2 | not-built | 4 | 0 | - |
@@ -1299,7 +1326,7 @@ in the user interface and here.
 | PRD-CAT-029 | Product reviews and ratings | CAT | P1 | 2 | not-built | 7 | 0 | - |
 | PRD-CAT-030 | Product returnability flag | CAT | P1 | 2 | not-built | 3 | 0 | - |
 | PRD-CAT-031 | Product page delivery promise | CAT | P1 | 2 | not-built | 7 | 0 | - |
-| PRD-CAT-032 | Catalogue audit log | CAT | P2 | 2 | not-built | 3 | 0 | - |
+| PRD-CAT-032 | Catalogue audit log | CAT | P2 | 2 | built | 3 | 3 | - |
 | PRD-CAT-033 | Promoted listings with fees | CAT | P1 | 2 | not-built | 5 | 0 | - |
 | PRD-CAT-034 | Catalogue analytics | CAT | P1 | 2 | held-default | 7 | 0 | PAID-STUB |
 | PRD-CAT-035 | Listing syndication and product feeds | CAT | P2 | 2 | not-built | 3 | 0 | - |

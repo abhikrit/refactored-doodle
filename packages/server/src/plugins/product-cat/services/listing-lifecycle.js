@@ -87,7 +87,7 @@ export async function pauseListingsAsync({
       productIds: [...new Set([...(record.productIds ?? []), ...paused])],
     });
     await auditAsync({
-      event: 'AUD-CAT-022',
+      event: 'AUD-CAT-016',
       area: 'CAT',
       feature: 'PRD-CAT-022 (listing lifecycle: the pause set and Product.Published)',
       entity: 'VendorListingPause',
@@ -129,7 +129,7 @@ export async function resumeListingsAsync({
     const remaining = await pauseReasonsAsync(vendorId);
     if (remaining.length > 0) {
       await auditAsync({
-        event: 'AUD-CAT-022',
+        event: 'AUD-CAT-016',
         area: 'CAT',
         feature: 'PRD-CAT-022 (listing lifecycle: the pause set and Product.Published)',
         entity: 'VendorListingPause',
@@ -174,7 +174,7 @@ export async function resumeListingsAsync({
       await pauseRepo().updateAsync({ ...row, resumedOnUtc: now() });
     }
     await auditAsync({
-      event: 'AUD-CAT-022',
+      event: 'AUD-CAT-016',
       area: 'CAT',
       feature: 'PRD-CAT-022 (listing lifecycle: the pause set and Product.Published)',
       entity: 'VendorListingPause',

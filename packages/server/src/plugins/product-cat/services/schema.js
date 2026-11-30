@@ -300,7 +300,8 @@ export async function schemaGapsAsync({ product, storeId = 1 }) {
 
 /** The CAT-002 host asks this when it checks the mandatory fields of a listing. */
 export function registerSchemaProvider() {
-  return registerProvider('IC-CAT-07', {
+  return registerProvider('IC-CAT-04', {
+    kind: 'mandatory-fields',
     area: 'CAT',
     feature: 'PRD-CAT-005',
     name: 'the required set of the category schemas',

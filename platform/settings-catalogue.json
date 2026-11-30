@@ -371,7 +371,11 @@
     "sel.payout.verificationmethod": "object",
     "cat.quality.minimumimagepixels": "number",
     "cat.handling.fragileattributename": "string",
-    "cat.handling.notesattributename": "string"
+    "cat.handling.notesattributename": "string",
+    "cat.moderation.useadm006approvals": "boolean",
+    "cat.lifecycle.autopublishonapproval": "boolean",
+    "cat.lifecycle.reapprovalfields": "array",
+    "cat.autosave.intervalseconds": "number"
   },
   "removedIn500": {
     "customersettings.phonenumbervalidationuseregex": "removed in 5.00: 5.00 validates phone numbers with libphonenumber when CustomerSettings.PhoneNumberValidationEnabled is on",

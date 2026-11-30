@@ -16,6 +16,7 @@ import { repository } from '../../../core/repository.js';
 import { auditAsync } from '../../../core/audit.js';
 import { resource } from '../../../core/messages.js';
 import { getSettingAsync } from '../../../core/settings.js';
+import { authorizeAsync } from '../../../core/permissions.js';
 import {
   providers, registerProvider, extensionRegister, refusedAttempts,
 } from '../../../core/providers.js';
@@ -36,6 +37,7 @@ export const LISTING_STATE = {
   Published: 'Published',
   Paused: 'Paused',
   Withdrawn: 'Withdrawn',
+  Archived: 'Archived',
 };
 
 export const PROVIDER_KIND = {
@@ -43,6 +45,7 @@ export const PROVIDER_KIND = {
   guard: 'guard',
   stockAdjuster: 'stock-adjuster',
   searchContributor: 'search-contributor',
+  mandatoryFields: 'mandatory-fields',
 };
 
 const kindOf = (provider) => provider.kind ?? PROVIDER_KIND.guard;
@@ -112,7 +115,7 @@ export async function mandatoryFieldsAsync({ product, storeId = 1 }) {
 
   // what the category schemas (CAT-005) and the other features add for this product
   const fromSchemas = [];
-  for (const provider of providers('IC-CAT-07')) {
+  for (const provider of providersOfKind(PROVIDER_KIND.mandatoryFields)) {
     try {
       // eslint-disable-next-line no-await-in-loop
       const answer = await provider.fn({ product, storeId });
@@ -142,6 +145,7 @@ export async function mandatoryFieldsAsync({ product, storeId = 1 }) {
  */
 export async function insertProductAsync({
   product, customer = null, path = 'Admin ProductController.Create', storeId = 1, actor = null,
+  source = null,
 }) {
   const vendorId = customer?.vendorId ?? null;
   const asVendor = vendorId !== null && vendorId !== undefined;
@@ -232,6 +236,14 @@ export async function insertProductAsync({
     },
     note: 'a new listing starts in draft and is published only by the lifecycle (BR-CAT-005)',
   });
+  // BR-CAT-014: every save writes a version, whichever path saved it
+  const { writeVersionAsync, VERSION_SOURCE } = await import('./versions.js');
+  const version = await writeVersionAsync({
+    product: saved,
+    source: source ?? VERSION_SOURCE.form,
+    actor: actor ?? customer?.email ?? 'catalogue staff',
+    storeId,
+  });
   return {
     ok: true,
     product: saved,
@@ -240,6 +252,7 @@ export async function insertProductAsync({
     publishedRequested: requested,
     published: false,
     vendorForced: asVendor,
+    version: version.number ?? null,
     through: 'IProductService.InsertProductAsync (CAT-002 host)',
     rule: 'BR-CAT-005',
   };
@@ -252,6 +265,7 @@ export async function insertProductAsync({
  */
 export async function updateProductAsync({
   product, changes = {}, customer = null, path = 'Admin ProductController.Edit', storeId = 1, actor = null,
+  source = null, openedOnUtc = null,
 }) {
   const existing = typeof product === 'object' && product !== null && product.id
     ? await productRepo().getByIdAsync(Number(product.id))
@@ -264,6 +278,23 @@ export async function updateProductAsync({
       message: 'a seller sees and edits only its own products',
       native: true,
       nothingChanged: true,
+    };
+  }
+  // BR-CAT-019: someone else saved this listing after this form was opened
+  const { editConflictAsync, writeVersionAsync, VERSION_SOURCE } = await import('./versions.js');
+  const conflict = await editConflictAsync({
+    productId: existing.id, openedOnUtc, actor: actor ?? customer?.email ?? null,
+  });
+  if (conflict.conflict === true) {
+    return {
+      ok: false,
+      refused: true,
+      messageKey: conflict.messageKey,
+      message: conflict.message,
+      savedBy: conflict.savedBy,
+      savedOnUtc: conflict.savedOnUtc,
+      nothingChanged: true,
+      rule: 'BR-CAT-019',
     };
   }
   const wanted = { ...existing, ...changes };
@@ -308,19 +339,94 @@ export async function updateProductAsync({
       published: saved.published, name: saved.name, price: saved.price, path,
     },
   });
+  const version = await writeVersionAsync({
+    product: saved,
+    source: source ?? VERSION_SOURCE.form,
+    actor: actor ?? customer?.email ?? 'catalogue staff',
+    storeId,
+  });
+  // BR-CAT-008: what an edit does to a listing under review, or already on sale. The lifecycle
+  // owns this, so the host asks it and reports what it did.
+  const lifecycle = await editEffectAsync({
+    product: saved, changes, customer, actor: actor ?? customer?.email ?? null, storeId,
+  });
   return {
     ok: true,
-    product: saved,
+    product: lifecycle.product ?? saved,
     publishedRequested: requested,
-    published,
+    published: (lifecycle.product ?? saved).published === true,
     publishGateInstalled: gates.length > 0,
     decidedBy,
     guard,
-    keptCallerValue: gates.length === 0 && (guard === null || guard.pass === true),
+    version: version.number ?? null,
+    lifecycle,
+    state: lifecycle.state ?? null,
+    keptCallerValue: decidedBy === null && (guard === null || guard.pass === true),
     through: 'IProductService.UpdateProductAsync (CAT-002 host)',
-    note: gates.length === 0
-      ? 'no publish-gate provider is registered, so the host kept the value the caller set (AC-CAT-002-05-05)'
+    note: decidedBy === null
+      ? 'no publish gate decided this save, so the host kept the value the caller set (AC-CAT-002-05-05)'
       : null,
+  };
+}
+
+/**
+ * BR-CAT-008: a seller's edit of a listing in review withdraws the submission; a seller's edit of
+ * a field in the re-approval set of a Published listing sends it back for review and takes it off
+ * sale. The field set is a setting with no default (cat.lifecycle.reapprovalfields), so nothing is
+ * sent back for review until a client states which fields matter.
+ */
+async function editEffectAsync({
+  product, changes = {}, customer = null, actor = null, storeId = 1,
+}) {
+  const state = await listingStateAsync(product.id);
+  const from = state?.state ?? LISTING_STATE.Draft;
+  const { withdrawSubmissionOnEditAsync } = await import('./moderation.js');
+  if (from === LISTING_STATE.InReview) {
+    const withdrawn = await withdrawSubmissionOnEditAsync({
+      productId: product.id, customer, actor, storeId,
+    });
+    return {
+      ...withdrawn, product: await productRepo().getByIdAsync(Number(product.id)), rule: 'BR-CAT-008',
+    };
+  }
+  if (from !== LISTING_STATE.Published) return { state: from, changed: false };
+  const fields = await getSettingAsync('cat.lifecycle.reapprovalfields', storeId);
+  if (!Array.isArray(fields) || fields.length === 0) {
+    return {
+      state: from,
+      changed: false,
+      reapprovalFieldsStated: false,
+      setting: 'cat.lifecycle.reapprovalfields',
+      note: 'which changes need re-approval is a client value with no default, so this edit left the listing on sale',
+      rule: 'BR-CAT-008',
+    };
+  }
+  const touched = Object.keys(changes).filter((field) => fields.includes(field)
+    && String(changes[field] ?? '') !== String(state?.lastApprovedValues?.[field] ?? product[field] ?? ''));
+  const decides = await authorizeAsync('Misc.Catalogue.Listings.Approve', customer);
+  if (touched.length === 0 || decides === true) {
+    return {
+      state: from, changed: false, reapprovalFieldsStated: true, touched, byApprover: decides === true,
+    };
+  }
+  const { submitListingAsync } = await import('./moderation.js');
+  await productRepo().updateAsync({
+    ...await productRepo().getByIdAsync(Number(product.id)), published: false,
+  });
+  await setListingStateAsync({
+    productId: product.id, to: LISTING_STATE.Draft, actor: actor ?? 'seller', storeId,
+  });
+  const resubmitted = await submitListingAsync({
+    productId: product.id, customer, actor, storeId, path: 'edit of a re-approval field',
+  });
+  return {
+    state: resubmitted.ok === true ? resubmitted.state : LISTING_STATE.Draft,
+    changed: true,
+    touched,
+    reapprovalFieldsStated: true,
+    product: await productRepo().getByIdAsync(Number(product.id)),
+    resubmitted,
+    rule: 'BR-CAT-008',
   };
 }
 

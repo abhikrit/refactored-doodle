@@ -553,6 +553,8 @@ const ADMIN_NAV = [
       { label: 'Products', to: '/admin/catalog/products' },
       { label: 'Categories', to: '/admin/catalog/categories' },
       { label: 'Category requirements', to: '/admin/catalog/category-requirements' },
+      { label: 'Listings to review', to: '/admin/catalog/listings-to-review' },
+      { label: 'Review queues', to: '/admin/catalog/review-queues' },
       { label: 'Price lists', to: '/admin/catalog/price-lists' },
       { label: 'Bulk edit', to: '/admin/catalog/bulk-edit' },
     ],

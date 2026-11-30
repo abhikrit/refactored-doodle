@@ -714,34 +714,37 @@ describe('PRD-CAT-002 the product master record', () => {
       },
       customer: staff,
     });
-    const gatesBefore = providers('IC-CAT-04').filter((p) => p.kind === PROVIDER_KIND.publishGate);
-    assert.equal(gatesBefore.length, 0, 'no publish gate is registered in this wave');
-    const published = await updateProductAsync({
+    // the lifecycle is delivered in this wave, so its gate is registered with the host
+    const gates = providers('IC-CAT-04').filter((p) => p.kind === PROVIDER_KIND.publishGate);
+    assert.equal(gates.length, 1, 'one publish gate, and it is the lifecycle\'s');
+    assert.equal(gates[0].feature, 'PRD-CAT-022');
+
+    // where the pack switches the lifecycle off for a store, no gate decides and the host keeps
+    // the value the caller set - the state this criterion calls "not delivered"
+    const before = await getSettingAsync('productfeature.prd-cat-022', 1);
+    await saveSettingAsync('productfeature.prd-cat-022', false, 1);
+    const kept = await updateProductAsync({
       product: saved.product.id, changes: { published: true }, customer: staff,
     });
-    assert.equal(published.ok, true, published.message);
-    assert.equal(published.published, true, 'the host kept what the caller asked for');
-    assert.equal(published.publishGateInstalled, false);
-    assert.equal(published.keptCallerValue, true);
-    assert.match(published.note, /no publish-gate provider is registered/);
+    assert.equal(kept.ok, true, kept.message);
+    assert.equal(kept.published, true, 'the host kept what the caller asked for');
+    assert.equal(kept.keptCallerValue, true);
+    assert.equal(kept.decidedBy, null);
+    assert.match(kept.note, /kept the value the caller set/);
+    if (before === undefined) await deleteSettingAsync('productfeature.prd-cat-022', 1);
+    else await saveSettingAsync('productfeature.prd-cat-022', before, 1);
 
-    // and with CAT-022's gate registered, BR-CAT-005 decides instead
-    registerProductProvider({
-      area: 'CAT',
-      feature: 'PRD-CAT-022 (the publish gate of the listing lifecycle)',
-      name: 'publish gate',
-      kind: PROVIDER_KIND.publishGate,
-      fn: async ({ product }) => {
-        const state = await listingStateAsync(product.id);
-        return { published: state?.state === LISTING_STATE.Published };
-      },
+    // and with the lifecycle on, BR-CAT-005 decides instead: a listing not in state Published
+    // does not go on sale, whichever path saved it
+    await repository('Product').updateAsync({
+      ...await repository('Product').getByIdAsync(Number(saved.product.id)), published: false,
     });
     const gated = await updateProductAsync({
       product: saved.product.id, changes: { published: true }, customer: staff,
     });
     assert.equal(gated.published, false, 'the listing is not in the published state, so it stays off sale');
     assert.equal(gated.publishGateInstalled, true);
-    assert.match(gated.decidedBy, /PRD-CAT-022/);
+    assert.equal(gated.decidedBy, 'PRD-CAT-022');
     const stored = await repository('Product').getByIdAsync(Number(saved.product.id));
     assert.equal(stored.published, false);
     // the register of providers for the trace

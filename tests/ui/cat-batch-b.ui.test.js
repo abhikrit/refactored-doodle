@@ -71,6 +71,31 @@ function callerAsync(page) {
 
 const stamp = () => String(Date.now()).slice(-7) + Math.floor(Math.random() * 90 + 10);
 
+/**
+ * Put a listing on sale the way the product does it: a queue, a submission by its owner and a
+ * decision by someone else (nobody approves their own listing), then publish. The lifecycle is the
+ * only thing that sets a listing on sale, so a test that needs a storefront page goes through it.
+ */
+async function putOnSaleAsync(authorCall, productId, { approverEmail = 'config.approver@example.com' } = {}) {
+  const approver = await contextAsync();
+  await signInAsync(approver.page, approverEmail);
+  const approverCall = await callerAsync(approver.page);
+  const queues = await approverCall('GET', '/api/catalogue/moderation/queues');
+  if (!(queues.queues ?? []).some((q) => q.isDefault === true && (q.steps ?? []).length > 0)) {
+    await approverCall('POST', '/api/catalogue/moderation/queues', {
+      name: `On sale queue ${stamp()}`, isDefault: true, steps: [{ order: 1, role: 'Administrators' }],
+    });
+  }
+  const submitted = await authorCall('POST', `/api/catalogue/products/${productId}/lifecycle/submit`, {});
+  assert.equal(submitted.ok, true, submitted.message);
+  const decided = await approverCall('POST', `/api/catalogue/products/${productId}/lifecycle/decide`, { decision: 'approve' });
+  assert.equal(decided.ok, true, decided.message);
+  const published = await approverCall('POST', `/api/catalogue/products/${productId}/lifecycle/publish`, {});
+  assert.equal(published.ok, true, published.message);
+  await approver.context.close();
+  return published;
+}
+
 /* ====================================================== CAT-004 in the browser ======= */
 
 describe('PRD-CAT-004 what describes a product, in the browser', { skip }, () => {
@@ -131,6 +156,9 @@ describe('PRD-CAT-004 what describes a product, in the browser', { skip }, () =>
     const created = await call('POST', '/api/catalogue/products', {
       name: `Fragile listing ${mark}`, price: 60, fullDescription: 'Glass jar.', stockQuantity: 4,
     });
+    await call('POST', `/api/catalogue/products/${created.product.id}/media/pictures`, {
+      fileName: 'fragile.jpg', contentType: 'image/jpeg', fileContent: 'ÿØÿà a picture',
+    });
     await page.goto(`${BASE}/admin/catalog/products/${created.product.id}`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(900);
     await page.getByText('Specifications', { exact: true }).first().click();
@@ -153,8 +181,7 @@ describe('PRD-CAT-004 what describes a product, in the browser', { skip }, () =>
 
     const handling = await call('GET', `/api/catalogue/products/${created.product.id}/handling?x=1`);
     assert.equal(handling.namesStated, false, 'which attributes carry handling is a client value');
-    const onSale = await call('PATCH', `/api/catalogue/products/${created.product.id}`, { published: true });
-    assert.equal(onSale.ok, true, onSale.message);
+    await putOnSaleAsync(call, created.product.id);
 
     const shopper = await contextAsync({ width: 1200 });
     await shopper.page.goto(`${BASE}/product/${created.product.id}`, { waitUntil: 'networkidle' });
@@ -316,8 +343,7 @@ describe('PRD-CAT-016 the media, in the browser', { skip }, () => {
     assert.match(body, /rotate in the viewer below the main picture/);
     await page.screenshot({ path: `${SHOTS}/cat-016-360.png`, fullPage: true });
 
-    const onSale = await call('PATCH', `/api/catalogue/products/${created.product.id}`, { published: true });
-    assert.equal(onSale.ok, true, onSale.message);
+    await putOnSaleAsync(call, created.product.id);
 
     const shopper = await contextAsync({ width: 1200 });
     await shopper.page.goto(`${BASE}/product/${created.product.id}`, { waitUntil: 'networkidle' });

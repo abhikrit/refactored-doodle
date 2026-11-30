@@ -297,7 +297,9 @@ describe('PRD-CAT-005 what each category asks for', () => {
       product: await repository('Product').getByIdAsync(Number(product.id)),
     });
     assert.ok(mandatory.fromSchemas.includes('gtin'));
-    assert.ok(providers('IC-CAT-07').some((p) => p.feature === 'PRD-CAT-005'));
+    assert.ok(providers('IC-CAT-04')
+      .some((p) => p.feature === 'PRD-CAT-005' && p.kind === 'mandatory-fields'),
+    'the category schemas answer the product host as one of its providers');
   });
 
   test('AC-CAT-005-01-02', async () => {

@@ -18,6 +18,7 @@ import {
 import {
   AttributesTab, AuditTab, LanguagesTab, MediaTab, QualityTab, SpecificationsTab,
 } from './cat-content.jsx';
+import { LifecycleTab, VersionsTab } from './cat-lifecycle.jsx';
 
 const catalogCrumb = (...items) => (
   <Breadcrumb items={[{ label: 'Dashboard', to: '/admin' }, { label: 'Catalog' }, ...items]} />
@@ -370,9 +371,18 @@ function AdminProductEdit({ productId }) {
       })
       .catch((err) => setState({ ok: false, message: err.message }));
   }, [id]);
+  const [openedOnUtc] = useState(() => new Date().toISOString());
   useEffect(load, [load]);
   // CAT-032: opening the edit page is itself recorded, with the user, the time and the address
   useEffect(() => { api.post(`/catalogue/products/${id}/audit/view`, {}).catch(() => {}); }, [id]);
+  // CAT-023: what is typed and not saved goes to this user's draft buffer, never to the product
+  useEffect(() => {
+    if (!form) return undefined;
+    const timer = setTimeout(() => {
+      api.post(`/catalogue/products/${id}/autosave`, { values: form }).catch(() => {});
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [id, form]);
 
   const save = async () => {
     const res = await api.patch(`/catalogue/products/${id}`, {
@@ -387,9 +397,20 @@ function AdminProductEdit({ productId }) {
       width: form.width === '' ? null : Number(form.width),
       height: form.height === '' ? null : Number(form.height),
       published: form.published,
+      openedOnUtc,
     }).catch((err) => ({ ok: false, message: err.message }));
     if (res.ok !== true) {
-      setNotice({ tone: 'warning', text: res.message ?? 'Nothing was saved.' });
+      setNotice({
+        tone: 'warning',
+        text: res.messageKey === 'Cat.EditConflict'
+          ? `${res.message} It was saved by ${res.savedBy}.`
+          : res.message ?? 'Nothing was saved.',
+      });
+      return;
+    }
+    if (res.lifecycle?.withdrawn === true) {
+      setNotice({ tone: 'warning', text: res.lifecycle.message });
+      load();
       return;
     }
     setNotice({
@@ -447,6 +468,8 @@ function AdminProductEdit({ productId }) {
     { id: 'languages', label: 'Languages' },
     { id: 'shipping', label: 'Shipping' },
     { id: 'quality', label: 'Quality check' },
+    { id: 'lifecycle', label: 'Review and sale' },
+    { id: 'versions', label: 'Versions' },
     { id: 'audit', label: 'History' },
   ];
 
@@ -551,6 +574,8 @@ function AdminProductEdit({ productId }) {
           )}
           {tab === 'languages' && <LanguagesTab productId={id} />}
           {tab === 'quality' && <QualityTab productId={id} />}
+          {tab === 'lifecycle' && <LifecycleTab productId={id} onChanged={load} />}
+          {tab === 'versions' && <VersionsTab productId={id} onChanged={load} />}
           {tab === 'audit' && <AuditTab productId={id} />}
           {tab === 'shipping' && form && (
             <>

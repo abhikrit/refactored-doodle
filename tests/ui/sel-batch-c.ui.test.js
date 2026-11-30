@@ -190,6 +190,16 @@ describe('PRD-SEL-007 the marketplace rules, in the browser', { skip }, () => {
     const summary = await call('GET', '/api/sellers/rules');
     assert.ok(summary.publishedVersion >= 1);
     assert.equal(summary.visibleTo, 'Vendors (topic)');
+
+    // a marketplace rule is shop-wide: this test switches its own rule off again and publishes,
+    // so the shop is as it was for everything that runs after it
+    const rules = await call('GET', '/api/sellers/admin/rules');
+    for (const rule of rules.rules ?? rules ?? []) {
+      if (rule.isActive !== true) continue;
+      // eslint-disable-next-line no-await-in-loop
+      await call('POST', '/api/sellers/admin/rules', { ...rule, isActive: false });
+    }
+    await call('POST', '/api/sellers/admin/rules/publish', {});
     await context.close();
   });
 });

@@ -5,6 +5,7 @@
 
 import { Router } from 'express';
 import { definePlugin } from '../../core/plugin-host.js';
+import { repository } from '../../core/repository.js';
 import {
   categoriesAsync, categoryTreeAsync, productsAsync, searchProductsAsync, productAsync,
   viewProductAsync, vendorsAsync,
@@ -34,6 +35,18 @@ import {
   localizedTabsAsync, saveLocalizedProductAsync, localizedProductAsync, preTranslateAsync,
   generateDescriptionAsync,
 } from './services/attributes.js';
+import {
+  saveQueueAsync, saveAssignmentRuleAsync, queuesAsync, rulesAsync, queueForAsync,
+  submitListingAsync, decideStepAsync, publishListingAsync, pauseListingAsync, resumeListingAsync,
+  archiveListingAsync, withdrawSubmissionOnEditAsync, lowStockRepublishAsync, queueWorklistAsync,
+  listingDecisionAsync, moderationEngineAsync, ensureTemplatesAsync,
+  registerPublishGate, registerLifecycleService, registerApprovalCallbacks, SM_CAT_01, SM_CAT_02,
+  LISTING_PAUSE_REASON,
+} from './services/moderation.js';
+import {
+  versionListAsync, compareVersionsAsync, restoreVersionAsync, autosaveAsync, draftBufferAsync,
+  resolveDraftBufferAsync,
+} from './services/versions.js';
 import {
   saveSchemaAsync, decideSchemaVersionAsync, schemasViewAsync, schemaInForceAsync, schemaGapsAsync,
   registerSchemaProvider, qualityCheckAsync, schemaGapsViewAsync, recordListingViewAsync,
@@ -78,7 +91,16 @@ export default definePlugin({
     // listings is built in this wave, because the seller features of this wave ask for it;
     // PRD-CAT-022 as a whole is not built and is not claimed below.
     registerListingLifecycle();
-    // IC-CAT-07: the required set of the category schemas, which the CAT-002 host asks for when it
+    // PRD-CAT-022 and PRD-CAT-043, held by WF-ENG and built as the PRD's Proposed option: the
+    // lifecycle service on IC-CAT-03, the publish gate on IC-CAT-04 (BR-CAT-005) and the ADM-006
+    // callbacks for the shops that moderate through the approval queues (AC-CAT-022-03-03).
+    registerPublishGate();
+    registerLifecycleService();
+    registerApprovalCallbacks();
+    // the templates are ensured when a decision is sent, because applying a client pack resets
+    // the store after installation (the same reason PRD-TRK-005 ensures its own)
+    await ensureTemplatesAsync({ storeId: 0 });
+    // IC-CAT-04 (kind mandatory-fields): the required set of the category schemas, which the host asks for when it
     // checks the mandatory fields of a listing (BR-CAT-002)
     registerSchemaProvider();
 
@@ -158,14 +180,19 @@ export default definePlugin({
             permission: 'Catalog.ProductsCreateEditDelete',
           });
         }
+        const { openedOnUtc, path, ...changes } = req.body ?? {};
         const saved = await updateProductAsync({
           product: req.params.id,
-          changes: req.body ?? {},
+          changes,
           customer,
-          path: req.body?.path ?? 'Admin ProductController.Edit',
+          openedOnUtc: openedOnUtc ?? null,
+          path: path ?? 'Admin ProductController.Edit',
           storeId: req.storeId,
         });
-        return res.status(saved.ok === true ? 200 : 403).json(saved);
+        const status = saved.ok === true
+          ? 200
+          : (saved.denied === true ? 403 : (saved.messageKey === 'Cat.EditConflict' ? 409 : 400));
+        return res.status(status).json(saved);
       } catch (err) { return next(err); }
     });
     r.get('/products/:id/state', async (req, res, next) => {
@@ -505,6 +532,156 @@ export default definePlugin({
           customer,
           ipAddress: req.body?.ipAddress ?? req.ip ?? null,
           storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-CAT-022 and PRD-CAT-043 the lifecycle and the moderation ------------------- */
+    r.get('/moderation/queues', async (req, res, next) => {
+      try {
+        res.json({
+          ok: true,
+          queues: await queuesAsync({ storeId: req.storeId }),
+          rules: await rulesAsync({ storeId: req.storeId }),
+          engine: await moderationEngineAsync({ storeId: req.storeId }),
+          states: SM_CAT_01,
+          stepStates: SM_CAT_02,
+          pauseReasons: Object.values(LISTING_PAUSE_REASON),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/moderation/queues', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const saved = await saveQueueAsync({
+          id: req.body?.id ?? null,
+          name: req.body?.name,
+          isDefault: req.body?.isDefault === true,
+          forSellers: req.body?.forSellers === true,
+          steps: req.body?.steps ?? [],
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(saved.denied === true ? 403 : 200).json(saved);
+      } catch (err) { next(err); }
+    });
+    r.post('/moderation/rules', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const saved = await saveAssignmentRuleAsync({
+          id: req.body?.id ?? null,
+          priority: req.body?.priority,
+          queueId: req.body?.queueId,
+          categoryId: req.body?.categoryId ?? null,
+          vendorId: req.body?.vendorId ?? null,
+          sellerTier: req.body?.sellerTier ?? null,
+          limitedToStoreId: req.body?.limitedToStoreId ?? null,
+          isActive: req.body?.isActive !== false,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(saved.denied === true ? 403 : 200).json(saved);
+      } catch (err) { next(err); }
+    });
+    r.get('/moderation/worklist', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const list = await queueWorklistAsync({
+          queueId: req.query.queueId ?? null, customer, storeId: req.storeId,
+        });
+        res.status(list.denied === true ? 403 : 200).json(list);
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/queue', async (req, res, next) => {
+      try {
+        const product = await repository('Product').getByIdAsync(Number(req.params.id));
+        if (!product) return res.status(404).json({ ok: false, message: 'no such product' });
+        return res.json(await queueForAsync({ product, storeId: req.storeId }));
+      } catch (err) { return next(err); }
+    });
+    r.get('/products/:id/decision', async (req, res, next) => {
+      try { res.json(await listingDecisionAsync({ productId: req.params.id })); } catch (err) { next(err); }
+    });
+    r.post('/products/:id/lifecycle/:operation', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        // an empty box on the form is no reason at all, not a reason called ""
+        const given = req.body?.reason === undefined || String(req.body.reason).trim() === ''
+          ? undefined
+          : String(req.body.reason).trim();
+        const args = {
+          productId: req.params.id,
+          customer,
+          storeId: req.storeId,
+          reason: given,
+          decision: req.body?.decision,
+        };
+        let answer;
+        switch (req.params.operation) {
+          case 'submit': answer = await submitListingAsync(args); break;
+          case 'decide': answer = await decideStepAsync(args); break;
+          case 'publish': answer = await publishListingAsync(args); break;
+          case 'pause':
+            answer = await pauseListingAsync({
+              ...args, reason: given ?? LISTING_PAUSE_REASON.Manual,
+            });
+            break;
+          case 'resume':
+            answer = await resumeListingAsync({
+              ...args, reason: given ?? LISTING_PAUSE_REASON.Manual,
+            });
+            break;
+          case 'archive': answer = await archiveListingAsync(args); break;
+          case 'withdraw-submission': answer = await withdrawSubmissionOnEditAsync(args); break;
+          case 'low-stock-republish':
+            answer = await lowStockRepublishAsync({ productId: req.params.id, storeId: req.storeId });
+            break;
+          default:
+            return res.status(400).json({ ok: false, message: `no lifecycle operation ${req.params.operation}` });
+        }
+        return res.status(answer.denied === true ? 403 : 200).json(answer);
+      } catch (err) { return next(err); }
+    });
+
+    /* -- PRD-CAT-023 the versions and the draft buffer ---------------------------------- */
+    r.get('/products/:id/versions', async (req, res, next) => {
+      try { res.json(await versionListAsync({ productId: req.params.id })); } catch (err) { next(err); }
+    });
+    r.get('/products/:id/versions/compare', async (req, res, next) => {
+      try {
+        res.json(await compareVersionsAsync({
+          productId: req.params.id, from: req.query.from, to: req.query.to,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/versions/:version/restore', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const restored = await restoreVersionAsync({
+          productId: req.params.id, version: req.params.version, customer, storeId: req.storeId,
+        });
+        res.status(restored.denied === true ? 403 : 200).json(restored);
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/autosave', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await autosaveAsync({
+          productId: req.params.id, values: req.body?.values ?? {}, customer, storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/draft', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await draftBufferAsync({ productId: req.params.id, customer }));
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/draft/:choice', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await resolveDraftBufferAsync({
+          productId: req.params.id, choice: req.params.choice, customer, storeId: req.storeId,
         }));
       } catch (err) { next(err); }
     });

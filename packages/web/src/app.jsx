@@ -86,6 +86,9 @@ import {
 import {
   AdminCategorySchemas,
 } from './surfaces/admin/cat-content.jsx';
+import {
+  AdminModerationQueue, AdminModerationQueues,
+} from './surfaces/admin/cat-lifecycle.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
   AdminChangeSets, AdminCountries, AdminHelpContent, AdminRetention,
@@ -258,6 +261,8 @@ export default function App() {
               <Route path="/admin/sales/shipment-list" element={<AdminShipments />} />
               <Route path="/admin/catalog/categories" element={<AdminCategoryTree />} />
               <Route path="/admin/catalog/category-requirements" element={<AdminCategorySchemas />} />
+              <Route path="/admin/catalog/listings-to-review" element={<AdminModerationQueue />} />
+              <Route path="/admin/catalog/review-queues" element={<AdminModerationQueues />} />
               <Route path="/admin/configuration/sku-patterns" element={<AdminSkuPatterns />} />
               <Route path="/admin/catalog/price-lists" element={<AdminPriceLists />} />
               <Route path="/admin/customers/roles" element={<AdminRoles />} />
