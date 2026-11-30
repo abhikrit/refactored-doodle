@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-30T14:54:54.503Z",
+  "generated": "2026-11-30T15:36:10.160Z",
   "generator": "scripts/build-trace.mjs",
   "registry": {
     "areas": 24,
@@ -31,14 +31,14 @@
   },
   "totals": {
     "features": 434,
-    "built": 144,
+    "built": 147,
     "partial": 3,
-    "heldWithDefault": 70,
+    "heldWithDefault": 68,
     "mocked": 23,
-    "notBuilt": 194,
+    "notBuilt": 193,
     "criteria": 2850,
-    "criteriaWithTests": 1002,
-    "testsPassing": 1002,
+    "criteriaWithTests": 1029,
+    "testsPassing": 1029,
     "testsFailing": 0,
     "stories": 1160,
     "reconciles": true
@@ -122,11 +122,11 @@
       "wave": 2,
       "waveName": "Catalogue",
       "features": 25,
-      "built": 14,
+      "built": 17,
       "partial": 0,
-      "held": 2,
+      "held": 0,
       "mocked": 0,
-      "notBuilt": 9
+      "notBuilt": 8
     },
     {
       "area": "SRC",
@@ -344,7 +344,7 @@
     {
       "client": "MPC",
       "requirements": 411,
-      "demonstratedInPrototype": 142,
+      "demonstratedInPrototype": 145,
       "mappedToFeatures": 374,
       "projectService": 38
     }
@@ -6713,6 +6713,153 @@
       "status": "pass"
     },
     {
+      "criterion": "AC-SEL-016-01-01",
+      "feature": "PRD-SEL-016",
+      "test": "AC-SEL-016-01-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-016-01-02",
+      "feature": "PRD-SEL-016",
+      "test": "AC-SEL-016-01-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-016-01-03",
+      "feature": "PRD-SEL-016",
+      "test": "AC-SEL-016-01-03",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-016-01-04",
+      "feature": "PRD-SEL-016",
+      "test": "AC-SEL-016-01-04",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-016-02-01",
+      "feature": "PRD-SEL-016",
+      "test": "AC-SEL-016-02-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-016-02-02",
+      "feature": "PRD-SEL-016",
+      "test": "AC-SEL-016-02-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-017-01-01",
+      "feature": "PRD-SEL-017",
+      "test": "AC-SEL-017-01-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-017-01-02",
+      "feature": "PRD-SEL-017",
+      "test": "AC-SEL-017-01-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-017-01-03",
+      "feature": "PRD-SEL-017",
+      "test": "AC-SEL-017-01-03",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-017-01-04",
+      "feature": "PRD-SEL-017",
+      "test": "AC-SEL-017-01-04",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-017-01-05",
+      "feature": "PRD-SEL-017",
+      "test": "AC-SEL-017-01-05",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-017-01-06",
+      "feature": "PRD-SEL-017",
+      "test": "AC-SEL-017-01-06",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-017-01-07",
+      "feature": "PRD-SEL-017",
+      "test": "AC-SEL-017-01-07",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-017-01-08",
+      "feature": "PRD-SEL-017",
+      "test": "AC-SEL-017-01-08",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-017-02-01",
+      "feature": "PRD-SEL-017",
+      "test": "AC-SEL-017-02-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-017-02-02",
+      "feature": "PRD-SEL-017",
+      "test": "AC-SEL-017-02-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-017-02-03",
+      "feature": "PRD-SEL-017",
+      "test": "AC-SEL-017-02-03",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-017-02-04",
+      "feature": "PRD-SEL-017",
+      "test": "AC-SEL-017-02-04",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-017-02-05",
+      "feature": "PRD-SEL-017",
+      "test": "AC-SEL-017-02-05",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-017-03-01",
+      "feature": "PRD-SEL-017",
+      "test": "AC-SEL-017-03-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-017-03-02",
+      "feature": "PRD-SEL-017",
+      "test": "AC-SEL-017-03-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
       "criterion": "AC-SEL-018-01-01",
       "feature": "PRD-SEL-018",
       "test": "AC-SEL-018-01-01",
@@ -6807,6 +6954,48 @@
       "criterion": "AC-SEL-024-02-01",
       "feature": "PRD-SEL-024",
       "test": "AC-SEL-024-02-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-025-01-01",
+      "feature": "PRD-SEL-025",
+      "test": "AC-SEL-025-01-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-025-01-02",
+      "feature": "PRD-SEL-025",
+      "test": "AC-SEL-025-01-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-025-01-03",
+      "feature": "PRD-SEL-025",
+      "test": "AC-SEL-025-01-03",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-025-01-04",
+      "feature": "PRD-SEL-025",
+      "test": "AC-SEL-025-01-04",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-025-02-01",
+      "feature": "PRD-SEL-025",
+      "test": "AC-SEL-025-02-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SEL-025-02-02",
+      "feature": "PRD-SEL-025",
+      "test": "AC-SEL-025-02-02",
       "suite": "node (API and rules)",
       "status": "pass"
     },
@@ -10707,17 +10896,48 @@
       "wave": 2,
       "pack": "Marketplace pack",
       "implementation": "Code-level",
-      "state": "not-built",
+      "state": "built",
       "criteria": 6,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 6,
+      "criteriaPassing": 6,
       "heldBy": [],
       "prototypeDefaultLabel": null,
       "requirements": [
         "REQ-MPC-FR-043",
         "REQ-MPC-FR-303"
       ],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-SEL-016-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-016-01-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-016-01-03",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-016-02-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-016-02-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-016-01-04",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-SEL-017",
@@ -10727,10 +10947,10 @@
       "wave": 2,
       "pack": "Marketplace pack",
       "implementation": "Code-level",
-      "state": "held-default",
+      "state": "built",
       "criteria": 15,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 15,
+      "criteriaPassing": 15,
       "heldBy": [
         "WF-ENG",
         "PAY-DIRECT / LIC-01"
@@ -10740,7 +10960,83 @@
         "REQ-MPC-FR-042",
         "REQ-MPC-FR-145"
       ],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-SEL-017-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-017-01-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-017-01-03",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-017-01-04",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-017-01-05",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-017-01-06",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-017-01-07",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-017-01-08",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-017-02-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-017-02-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-017-02-03",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-017-02-04",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-017-02-05",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-017-03-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-017-03-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-SEL-018",
@@ -10956,10 +11252,10 @@
       "wave": 2,
       "pack": "Marketplace pack",
       "implementation": "Code-level",
-      "state": "held-default",
+      "state": "built",
       "criteria": 6,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 6,
+      "criteriaPassing": 6,
       "heldBy": [
         "PH-INF",
         "PO-REC-v8",
@@ -10970,7 +11266,38 @@
       ],
       "prototypeDefaultLabel": "Prototype default — decision PH-INF / PO-REC-v8 / PAY-DIRECT / LIC-01 / E-INV / PAID-STUB / DOC-LIB pending",
       "requirements": [],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-SEL-025-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-025-01-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-025-01-03",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-025-02-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-025-02-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SEL-025-01-04",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-CAT-001",

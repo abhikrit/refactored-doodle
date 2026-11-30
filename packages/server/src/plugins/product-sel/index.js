@@ -77,6 +77,21 @@ import {
   blacklistAsync, applicationBlockCheckAsync, flagSellerActionAsync, openSellerAppealAsync,
   decideSellerAppealAsync, blacklistStateAsync, linkedIdentifiersAsync,
 } from './services/blacklist.js';
+import {
+  saveCommissionRuleAsync, commissionRulesAsync, resolveRuleAsync, rulesForLineAsync,
+  registerCommissionRuleProvider, saveFeeRuleAsync, feeRulesAsync, enqueueFeeChargeAsync,
+  runFeeChargeTaskAsync, feeChargesAsync, commissionViewAsync, FEE_EVENT,
+} from './services/commissions.js';
+import {
+  saveCycleAsync, cyclesAsync, cycleForAsync, addSellerChargeAsync, chargesAsync,
+  calculateBatchAsync, runSettlementTaskAsync, releaseBatchAsync, recordPayoutResultAsync,
+  statementAsync, batchesAsync, settlementViewAsync, SETTLEMENT_HOLD, CHARGE_SOURCE, FREQUENCY,
+} from './services/settlements.js';
+import {
+  enqueueAccrualAsync, accrueForOrderAsync, runAccrualTaskAsync, reduceAccrualAsync,
+  runInvoicingTaskAsync, recordFiscalAcceptanceAsync, runOverdueTaskAsync, recordAllocationAsync,
+  commissionInvoiceViewAsync, invoicingSettingsAsync, INVOICE_HOLD,
+} from './services/commission-invoices.js';
 
 export default definePlugin({
   area: 'SEL',
@@ -218,6 +233,45 @@ export default definePlugin({
     // AC-SEL-007-02-03: the marketplace rules are a second provider of the same host, so each
     // failed rule is named without SEL ever touching Product.Published.
     registerRulesProvider();
+    // IC-SEL-02: PAY-010 asks SEL-016 for the commission and fee rules in force when the order
+    // was placed; SEL records nothing on the split itself.
+    registerCommissionRuleProvider();
+
+    // section 12.3: the paid and refunded order events only enqueue work (SEL-025, SEL-017)
+    ctx.events.subscribe('ListingPublishedEvent', {
+      area: 'SEL',
+      feature: 'PRD-SEL-016',
+      name: 'enqueue the listing fee of a published listing',
+      fn: async ({ product, vendorId }) => {
+        try {
+          if (!vendorId) return;
+          await enqueueFeeChargeAsync({
+            event: FEE_EVENT.ListingPublished,
+            vendorId,
+            reference: `product ${product?.id ?? ''}`.trim(),
+            storeId: product?.storeId ?? 1,
+          });
+        } catch { /* a consumer never breaks the action */ }
+      },
+    });
+    ctx.events.subscribe('OrderPaidEvent', {
+      area: 'SEL',
+      feature: 'PRD-SEL-025',
+      name: 'enqueue the commission accrual of a direct-paid order',
+      fn: async ({ order }) => {
+        try { await enqueueAccrualAsync({ orderId: order?.id, storeId: order?.storeId ?? 1 }); } catch { /* a consumer never breaks the action */ }
+      },
+    });
+    ctx.events.subscribe('OrderRefundedEvent', {
+      area: 'SEL',
+      feature: 'PRD-SEL-025',
+      name: 'reduce the commission accrual of a refunded direct-paid line',
+      fn: async ({ order, amount }) => {
+        try {
+          await reduceAccrualAsync({ orderId: order?.id, refundedAmount: amount ?? 0 });
+        } catch { /* a consumer never breaks the action */ }
+      },
+    });
 
     /* ---- settings (BR-SEL-025: every key in the catalogue, none of them a credential) -- */
     declareSettingKeys({
@@ -352,6 +406,19 @@ export default definePlugin({
         vendorAttributeValues: (await repository('Vendor').getByIdAsync(Number(req.params.vendorId)))?.attributes ?? {},
         hold: SELLER_DECISION,
       };
+    }));
+    // BR-SEL-002: a vendor that existed before this module was installed has no application
+    // record and is listed as Submitted. This records it, so that compliance staff can take it
+    // through the same process as any other application; nothing else about the vendor changes.
+    r.post('/admin/applications/:vendorId/record', gate('Marketplace.Core.Applications.Decide'), send(async (req) => {
+      const vendor = await repository('Vendor').getByIdAsync(Number(req.params.vendorId));
+      if (!vendor) return { ok: false, message: 'no such seller' };
+      const existing = await applicationForVendorAsync(vendor.id);
+      if (existing) return { ok: true, application: existing, alreadyRecorded: true };
+      const recorded = await recordApplicationForVendorAsync({
+        vendor, actor: req.actorEmail ?? 'compliance', storeId: req.storeId,
+      });
+      return { ok: true, ...recorded, rule: 'BR-SEL-002' };
     }));
     r.post('/admin/vendor-attributes', gate('Marketplace.Core.Rules.CreateEditDelete'), send((req) => saveVendorAttributeAsync({
       id: req.body?.id ?? null,
@@ -988,6 +1055,159 @@ export default definePlugin({
       storeId: req.storeId,
     })));
 
+    /* -- PRD-SEL-016 the commission and fee rules ---------------------------------------- */
+    r.get('/admin/commission', gate('Marketplace.Core.Commission.View'), send((req) => commissionViewAsync({
+      storeId: req.storeId,
+    })));
+    r.post('/admin/commission/rules', gate('Marketplace.Core.Commission.CreateEditDelete'), send((req) => saveCommissionRuleAsync({
+      id: req.body?.id ?? null,
+      name: req.body?.name,
+      scope: req.body?.scope ?? {},
+      commissionRate: req.body?.commissionRate ?? null,
+      logisticsFee: req.body?.logisticsFee ?? null,
+      effectiveFromUtc: req.body?.effectiveFromUtc ?? null,
+      isDefault: req.body?.isDefault === true,
+      actor: req.actorEmail ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/commission/fee-rules', gate('Marketplace.Core.Commission.CreateEditDelete'), send((req) => saveFeeRuleAsync({
+      id: req.body?.id ?? null,
+      name: req.body?.name,
+      event: req.body?.event ?? FEE_EVENT.ListingPublished,
+      amount: req.body?.amount ?? null,
+      scope: req.body?.scope ?? {},
+      actor: req.actorEmail ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/commission/resolve', gate('Marketplace.Core.Commission.View'), send((req) => resolveRuleAsync({
+      vendorId: req.query.vendorId ?? null,
+      sellerTypeId: req.query.sellerTypeId ?? null,
+      tierId: req.query.tierId ?? null,
+      categoryIds: req.query.categoryId ? [Number(req.query.categoryId)] : [],
+      logisticsServiceCode: req.query.logisticsServiceCode ?? null,
+      at: req.query.at ?? null,
+      storeId: req.storeId,
+    })));
+    r.get('/admin/commission/for-line', gate('Marketplace.Core.Commission.View'), send((req) => rulesForLineAsync({
+      orderId: req.query.orderId ?? null,
+      orderItemId: req.query.orderItemId ?? null,
+      productId: req.query.productId ?? null,
+      vendorId: req.query.vendorId ?? null,
+      storeId: req.storeId,
+    })));
+    r.post('/admin/commission/run-fee-task', gate('Marketplace.Core.Commission.CreateEditDelete'), send(() => runFeeChargeTaskAsync({})));
+    r.get('/admin/commission/charges', gate('Marketplace.Core.Commission.View'), send((req) => feeChargesAsync({
+      vendorId: req.query.vendorId ?? null,
+    })));
+
+    /* -- PRD-SEL-017 the settlements and payouts ----------------------------------------- */
+    r.get('/admin/settlements', gate('Marketplace.Core.Settlements.View'), send((req) => settlementViewAsync({
+      vendorId: req.query.vendorId ?? null, storeId: req.storeId,
+    })));
+    r.post('/admin/settlements/cycles', gate('Marketplace.Core.Settlements.View'), send((req) => saveCycleAsync({
+      id: req.body?.id ?? null,
+      vendorId: req.body?.vendorId ?? null,
+      tierId: req.body?.tierId ?? null,
+      frequency: req.body?.frequency ?? FREQUENCY.Weekly,
+      eligibilityEvent: req.body?.eligibilityEvent ?? null,
+      holdDays: req.body?.holdDays ?? null,
+      actor: req.actorEmail ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/settlements/calculate', gate('Marketplace.Core.Settlements.View'), send((req) => calculateBatchAsync({
+      vendorId: req.body?.vendorId,
+      at: req.body?.at ?? null,
+      actor: req.actorEmail ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/settlements/run-task', gate('Marketplace.Core.Settlements.View'), send((req) => runSettlementTaskAsync({
+      at: req.body?.at ?? null, storeId: req.storeId,
+    })));
+    r.post('/admin/settlements/:id/release', gate('Marketplace.Core.Settlements.Release'), send(async (req) => releaseBatchAsync({
+      batchId: req.params.id,
+      actor: req.actorEmail ?? 'finance',
+      systemName: req.body?.systemName ?? null,
+      failure: req.body?.failure ?? null,
+      storeId: req.storeId,
+      gateways: await messageGatewaysAsync(),
+    })));
+    r.post('/admin/settlements/payouts/:id/result', gate('Marketplace.Core.Settlements.Release'), send(async (req) => recordPayoutResultAsync({
+      payoutId: req.params.id,
+      ok: req.body?.ok === true,
+      providerReference: req.body?.providerReference ?? null,
+      reason: req.body?.reason ?? null,
+      storeId: req.storeId,
+      gateways: await messageGatewaysAsync(),
+    })));
+    r.post('/admin/settlements/charges', gate('Marketplace.Core.Settlements.View'), send((req) => addSellerChargeAsync({
+      vendorId: req.body?.vendorId,
+      sourceModule: req.body?.sourceModule ?? 'admin',
+      sourceType: req.body?.sourceType,
+      sourceReference: req.body?.sourceReference,
+      amount: req.body?.amount ?? null,
+      basis: req.body?.basis ?? null,
+      share: req.body?.share ?? null,
+      instructedAmount: req.body?.instructedAmount ?? null,
+      outstandingBalance: req.body?.outstandingBalance ?? null,
+      lenderReference: req.body?.lenderReference ?? null,
+      orderReference: req.body?.orderReference ?? null,
+      ruleReference: req.body?.ruleReference ?? null,
+      returnReference: req.body?.returnReference ?? null,
+      storeId: req.storeId,
+    })));
+    r.get('/admin/statements/:vendorId/:month', gate('Marketplace.Core.Settlements.View'), send((req) => statementAsync({
+      vendorId: req.params.vendorId, month: req.params.month, storeId: req.storeId,
+    })));
+    r.get('/my-settlements', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      return settlementViewAsync({ vendorId: customer.vendorId, storeId: req.storeId });
+    }));
+    r.get('/my-statement/:month', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      return statementAsync({
+        vendorId: req.query.vendorId ?? customer.vendorId,
+        month: req.params.month,
+        requestedBy: customer,
+        storeId: req.storeId,
+      });
+    }));
+
+    /* -- PRD-SEL-025 the commission invoices --------------------------------------------- */
+    r.get('/admin/commission-invoices', gate('Marketplace.Core.CommissionInvoices.CreateEditDelete'), send((req) => commissionInvoiceViewAsync({
+      vendorId: req.query.vendorId ?? null, storeId: req.storeId,
+    })));
+    r.post('/admin/commission-invoices/run-accruals', gate('Marketplace.Core.CommissionInvoices.CreateEditDelete'), send((req) => runAccrualTaskAsync({
+      storeId: req.storeId,
+    })));
+    r.post('/admin/commission-invoices/run-invoicing', gate('Marketplace.Core.CommissionInvoices.CreateEditDelete'), send(async (req) => runInvoicingTaskAsync({
+      at: req.body?.at ?? null,
+      actor: req.actorEmail ?? 'finance',
+      storeId: req.storeId,
+      gateways: await messageGatewaysAsync(),
+    })));
+    r.post('/admin/commission-invoices/run-overdue', gate('Marketplace.Core.CommissionInvoices.CreateEditDelete'), send(async (req) => runOverdueTaskAsync({
+      at: req.body?.at ?? null, storeId: req.storeId, gateways: await messageGatewaysAsync(),
+    })));
+    r.post('/admin/commission-invoices/:id/fiscal-accepted', gate('Marketplace.Core.CommissionInvoices.CreateEditDelete'), send((req) => recordFiscalAcceptanceAsync({
+      invoiceId: req.params.id,
+      fiscalNumber: req.body?.fiscalNumber ?? null,
+      actor: req.actorEmail ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/commission-invoices/:id/allocate', gate('Marketplace.Core.CommissionInvoices.CreateEditDelete'), send((req) => recordAllocationAsync({
+      invoiceId: req.params.id,
+      amount: req.body?.amount,
+      actor: req.actorEmail ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.get('/my-commission-invoices', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'this page is for sellers' };
+      return commissionInvoiceViewAsync({ vendorId: customer.vendorId, storeId: req.storeId });
+    }));
+
     /* -- the seller list and dashboard read model ---------------------------------------- */
     r.get('/', send(() => sellersAsync()));
     r.get('/event-codes', send(() => selEventCodesRegistered()));
@@ -1002,13 +1222,14 @@ export default definePlugin({
       partial: true,
       owns: [
         'PRD-SEL-001', 'PRD-SEL-002', 'PRD-SEL-003', 'PRD-SEL-004', 'PRD-SEL-005', 'PRD-SEL-006',
-        'PRD-SEL-007', 'PRD-SEL-008', 'PRD-SEL-009', 'PRD-SEL-010', 'PRD-SEL-013', 'PRD-SEL-018',
-        'PRD-SEL-019', 'PRD-SEL-024',
+        'PRD-SEL-007', 'PRD-SEL-008', 'PRD-SEL-009', 'PRD-SEL-010', 'PRD-SEL-013', 'PRD-SEL-016',
+        'PRD-SEL-017', 'PRD-SEL-018', 'PRD-SEL-019', 'PRD-SEL-024', 'PRD-SEL-025',
       ],
       heldWithPrototypeDefault: [
         'PRD-SEL-001', 'PRD-SEL-002', 'PRD-SEL-003', 'PRD-SEL-005', 'PRD-SEL-006', 'PRD-SEL-007',
+        'PRD-SEL-017', 'PRD-SEL-025',
       ],
-      note: `Batches A to C: the block, watch and allow lists (Platform core, ${eventCodes.registered} SEL event codes registered with TRK-005), the seller application and profile, the seller terms through IAM-016 (decision ONE-RECORD), the KYC documents with their review and expiry task, the verification workflow with its tiers, upgrades and appeals through ADM-006 (${WORKFLOW_HOLD.decision}), the identity and registry checks through IAM-020 (IC-IAM-02) and the payout accounts with their maker-checker change approval (${PAYOUT_HOLD.decision}). The marketplace rules with their versions (checked by the CAT-002 publish host as an IC-CAT-04 provider), the onboarding checklist and dashboard widget, the seller's own staff under a profile (BR-SEL-010), the seller type and what it drives, the locations and the fulfilment opt-in (BR-SEL-024), vacation mode (BR-SEL-018) and blacklisting with its linked identifiers and appeals (BR-SEL-017). The settlements, commissions, ratings, panels, imports and reports are later batches. ${SELLER_DECISION.note}`,
+      note: `Batches A to D: the block, watch and allow lists (Platform core, ${eventCodes.registered} SEL event codes registered with TRK-005), the seller application and profile, the seller terms through IAM-016 (decision ONE-RECORD), the KYC documents with their review and expiry task, the verification workflow with its tiers, upgrades and appeals through ADM-006 (${WORKFLOW_HOLD.decision}), the identity and registry checks through IAM-020 (IC-IAM-02) and the payout accounts with their maker-checker change approval (${PAYOUT_HOLD.decision}). The marketplace rules with their versions (checked by the CAT-002 publish host as an IC-CAT-04 provider), the onboarding checklist and dashboard widget, the seller's own staff under a profile (BR-SEL-010), the seller type and what it drives, the locations and the fulfilment opt-in (BR-SEL-024), vacation mode (BR-SEL-018) and blacklisting with its linked identifiers and appeals (BR-SEL-017). The commission and fee rules answered to PAY-010 through IC-SEL-02 (BR-SEL-011), the settlements with their charges, payouts and statements (${SETTLEMENT_HOLD.decision}) and the commission invoices of the direct-payment model (${INVOICE_HOLD.decision}). The ratings, panels, imports, performance and reports are later batches. ${SELLER_DECISION.note}`,
     });
     return { eventCodes: eventCodes.registered, uploadContext: UPLOAD_CONTEXT, termsPolicy: TERMS_POLICY };
   },

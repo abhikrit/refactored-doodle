@@ -338,6 +338,10 @@
     "sel.documents.alertleaddays": "number",
     "sel.documents.pauseonexpiry": "boolean",
     "sel.marketplace.enabled": "boolean",
+    "sel.commissioninvoice.period": "string",
+    "sel.commissioninvoice.duedays": "number",
+    "sel.commissioninvoice.gracedays": "number",
+    "sel.commissioninvoice.pauseonoverdue": "boolean",
     "sel.payout.verificationmethod": "object"
   },
   "removedIn500": {

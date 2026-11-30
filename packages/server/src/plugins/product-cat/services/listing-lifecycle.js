@@ -18,6 +18,7 @@ import { withLockAsync } from '../../../core/locker.js';
 import { auditAsync } from '../../../core/audit.js';
 import { providers, registerProvider } from '../../../core/providers.js';
 import { getSettingAsync } from '../../../core/settings.js';
+import { publishAsync } from '../../../core/events.js';
 
 const now = () => new Date().toISOString();
 const pauseRepo = () => repository('VendorListingPause');
@@ -281,6 +282,9 @@ export async function setPublishedAsync({
   }
   return withLockAsync(listingLockKey(productId), async () => {
     const saved = await productRepo().updateAsync({ ...product, published: true });
+    // the listing went on sale: the modules that charge for that (SEL-016) are told, and their
+    // consumers only enqueue the work
+    await publishAsync('ListingPublishedEvent', { product: saved, vendorId: saved.vendorId ?? null });
     return {
       ok: true, product: saved, published: true, path, guard,
     };

@@ -16,6 +16,9 @@ import {
   AccountSellerStaff, AccountSellerLocations, AccountSellerVacation, AccountSellerAppeal, VendorPage,
 } from './surfaces/storefront/seller-portal.jsx';
 import {
+  AccountSellerStatements, AccountSellerCommissionInvoices,
+} from './surfaces/storefront/seller-money.jsx';
+import {
   AccountAddresses, AccountInfo, AccountOrderDetails, AccountOrders, AccountWishlist,
   AccountWallet, AccountStatement, Login,
   Register,
@@ -67,6 +70,9 @@ import {
 import {
   AdminMarketplaceRules, AdminSellerStaffProfiles, AdminSellerBlacklist,
 } from './surfaces/admin/sel-rules.jsx';
+import {
+  AdminCommissionRules, AdminSettlements, AdminCommissionInvoices,
+} from './surfaces/admin/sel-money.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
   AdminChangeSets, AdminCountries, AdminHelpContent, AdminRetention,
@@ -146,6 +152,8 @@ export default function App() {
               <Route path="/account/seller/locations" element={store(<AccountSellerLocations />)} />
               <Route path="/account/seller/vacation" element={store(<AccountSellerVacation />)} />
               <Route path="/account/seller/appeal" element={store(<AccountSellerAppeal />)} />
+              <Route path="/account/seller/statements" element={store(<AccountSellerStatements />)} />
+              <Route path="/account/seller/commission-invoices" element={store(<AccountSellerCommissionInvoices />)} />
               <Route path="/vendor/:id" element={store(<VendorPage />)} />
               <Route path="/apply-to-sell" element={store(<ApplyToSell />)} />
               <Route path="/account/dashboard" element={store(<AccountDashboard />)} />
@@ -200,6 +208,9 @@ export default function App() {
               <Route path="/admin/configuration/marketplace-rules" element={<AdminMarketplaceRules />} />
               <Route path="/admin/configuration/seller-staff" element={<AdminSellerStaffProfiles />} />
               <Route path="/admin/customers/seller-blacklist" element={<AdminSellerBlacklist />} />
+              <Route path="/admin/configuration/commission" element={<AdminCommissionRules />} />
+              <Route path="/admin/sales/settlements" element={<AdminSettlements />} />
+              <Route path="/admin/sales/commission-invoices" element={<AdminCommissionInvoices />} />
               <Route path="/admin/configuration/seller-requirements" element={<AdminSellerRequirements />} />
               <Route path="/admin/configuration/fee-schedules" element={<AdminFeeSchedules />} />
               <Route path="/admin/configuration/risk-rules" element={<AdminRiskRules />} />

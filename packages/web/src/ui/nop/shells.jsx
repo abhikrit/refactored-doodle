@@ -575,6 +575,8 @@ const ADMIN_NAV = [
       { label: 'E-invoicing submissions', to: '/admin/sales/e-invoicing' },
       { label: 'Accounts receivable', to: '/admin/sales/receivables' },
       { label: 'My payments (seller)', to: '/admin/sales/my-payments' },
+      { label: 'Seller settlements', to: '/admin/sales/settlements' },
+      { label: 'Commission invoices', to: '/admin/sales/commission-invoices' },
     ],
   },
   {
@@ -606,6 +608,7 @@ const ADMIN_NAV = [
       { label: 'Seller requirements', to: '/admin/configuration/seller-requirements' },
       { label: 'Seller tiers and types', to: '/admin/configuration/seller-tiers' },
       { label: 'Marketplace rules', to: '/admin/configuration/marketplace-rules' },
+      { label: 'Commission and fees', to: '/admin/configuration/commission' },
       { label: 'Seller staff and fulfilment', to: '/admin/configuration/seller-staff' },
       { label: 'Stores', to: '/admin/configuration/stores' },
       { label: 'Languages', to: '/admin/configuration/languages' },
