@@ -56,7 +56,16 @@ export class Repository {
     if (entity.id == null) throw new Error(`${this.entityName}: update needs an id`);
     const current = tableOf(this.entityName).get(Number(entity.id));
     if (!current) throw new Error(`${this.entityName} ${entity.id} not found`);
-    const merged = { ...current, ...entity, updatedOnUtc: new Date().toISOString() };
+    // UpdatedOnUtc is stamped on a save, as the native services do - unless the caller sets it
+    // itself, which the native ImportManager and the data-fix paths also do
+    const stated = entity.updatedOnUtc !== undefined
+      && entity.updatedOnUtc !== null
+      && entity.updatedOnUtc !== current.updatedOnUtc;
+    const merged = {
+      ...current,
+      ...entity,
+      updatedOnUtc: stated ? entity.updatedOnUtc : new Date().toISOString(),
+    };
     tableOf(this.entityName).set(Number(entity.id), merged);
     return merged;
   }

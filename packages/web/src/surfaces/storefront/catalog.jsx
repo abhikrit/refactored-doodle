@@ -329,6 +329,11 @@ export function ProductDetails() {
   const [frame, setFrame] = useState(0);
   const [specs, setSpecs] = useState(null);
   const [quoteView, setQuoteView] = useState(null);
+  const [policy, setPolicy] = useState(null);
+  const [slots, setSlots] = useState(null);
+  const [chosenSlot, setChosenSlot] = useState('');
+  const [promise, setPromise] = useState(null);
+  const [report, setReport] = useState({ open: false, reasonCode: 'Counterfeit', text: '' });
   const currency = useCurrency();
 
   useEffect(() => {
@@ -346,6 +351,12 @@ export function ProductDetails() {
     api.get(`/catalogue/product-attributes/${id}`).then(setOptions).catch(() => {});
     api.get(`/catalogue/products/${id}/specifications`).then(setSpecs).catch(() => {});
     api.get(`/catalogue/products/${id}/call-for-price`).then(setQuoteView).catch(() => {});
+    Promise.all([
+      api.get(`/catalogue/products/${id}/returnability`).catch(() => null),
+      api.get(`/catalogue/products/${id}/availability`).catch(() => null),
+    ]).then(([returnability, availability]) => setPolicy({ returnability, availability }));
+    api.get(`/catalogue/products/${id}/slots`).then(setSlots).catch(() => setSlots(null));
+    api.get(`/catalogue/products/${id}/delivery-promise`).then(setPromise).catch(() => setPromise(null));
   }, [id]);
 
   // the turnable view: the pictures rotate in sequence
@@ -366,6 +377,15 @@ export function ProductDetails() {
   }, [product?.vendor?.id]);
 
   if (!product) return <Spinner />;
+
+  // CAT-021: a shopper may report a listing, and is told it has been received
+  const sendReport = async () => {
+    const res = await api.post(`/catalogue/products/${id}/report`, {
+      reasonCode: report.reasonCode, text: report.text,
+    }).catch((err) => ({ ok: false, message: err.message }));
+    setNotice(res.ok === true ? res.message : res.message ?? 'The report was not sent.');
+    setReport({ open: false, reasonCode: 'Counterfeit', text: '' });
+  };
 
   // CAT-013: what a call-for-price page offers, and the request itself
   const askForQuote = async () => {
@@ -542,6 +562,42 @@ export function ProductDetails() {
               </div>
             )}
             {product.packSize && <div className="flex gap-2"><span className="text-nop-muted w-28">Pack size</span><span>{product.packSize}</span></div>}
+            {promise?.deliveryPromise && (
+              <div className="flex gap-2">
+                <span className="text-nop-muted w-28">Delivery</span>
+                <span>{promise.deliveryPromise.text}</span>
+              </div>
+            )}
+            {!promise?.deliveryPromise && promise?.nativeDeliveryDate && (
+              <div className="flex gap-2">
+                <span className="text-nop-muted w-28">Delivery</span>
+                <span>{promise.nativeDeliveryDate}</span>
+              </div>
+            )}
+            {promise?.pickup && (
+              <div className="flex gap-2">
+                <span className="text-nop-muted w-28">Collection</span>
+                <Badge tone="green">{promise.pickup.text}</Badge>
+              </div>
+            )}
+            {policy?.returnability?.notReturnable && (
+              <div className="flex gap-2">
+                <span className="text-nop-muted w-28">Returns</span>
+                <Badge tone="amber">{policy.returnability.label?.text ?? 'This item cannot be returned.'}</Badge>
+              </div>
+            )}
+            {policy?.availability?.preOrder && (
+              <div className="flex gap-2">
+                <span className="text-nop-muted w-28">On sale from</span>
+                <span>{new Date(policy.availability.availableFrom).toLocaleDateString()}</span>
+              </div>
+            )}
+            {policy?.availability && policy.availability.added === false && (
+              <div className="flex gap-2">
+                <span className="text-nop-muted w-28">Availability</span>
+                <Badge tone="red">Not available at the moment</Badge>
+              </div>
+            )}
             {product.pickupOnly && (
               <div className="flex gap-2"><span className="text-nop-muted w-28">Fulfilment</span><Badge tone="amber">Collection at an outlet only</Badge></div>
             )}
@@ -629,6 +685,28 @@ export function ProductDetails() {
                     )}
                   </div>
                 )}
+                {(slots?.free ?? []).length > 0 && (
+                  <div className="mt-4">
+                    <label className="block text-[12.5px]">
+                      <span className="block text-nop-muted mb-1">Choose a time</span>
+                      <select
+                        value={chosenSlot}
+                        onChange={(e) => setChosenSlot(e.target.value)}
+                        className="border border-nop-border rounded-sm px-2 py-2 text-[14px] min-w-72"
+                      >
+                        <option value="">when would suit you?</option>
+                        {slots.free.map((slot) => (
+                          <option key={slot.slotId} value={slot.slotId}>
+                            {`${new Date(slot.start).toLocaleString()}${slot.outlet ? ` at ${slot.outlet}` : ''} - ${slot.placesLeft} left`}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <p className="text-[11.5px] text-nop-muted mt-1">
+                      Your time is held while you check out, and goes back if you do not finish.
+                    </p>
+                  </div>
+                )}
                 <div className="mt-4 flex items-end gap-3">
                   <label className="text-[12.5px]">
                     <span className="block text-nop-muted mb-1">Quantity</span>
@@ -651,6 +729,48 @@ export function ProductDetails() {
             )}
           </div>
         </div>
+      </div>
+
+      <div className="text-[12.5px]">
+        {report.open ? (
+          <div className="border border-nop-border bg-white p-3 space-y-2 max-w-xl">
+            <p className="font-medium">Tell us what is wrong with this listing</p>
+            <label className="block">
+              <span className="block text-nop-muted mb-1">What is wrong</span>
+              <select
+                value={report.reasonCode}
+                onChange={(e) => setReport({ ...report, reasonCode: e.target.value })}
+                className="border border-nop-border rounded-sm px-2 py-1.5"
+              >
+                <option value="Counterfeit">It is not genuine</option>
+                <option value="Misleading">The description is wrong</option>
+                <option value="Prohibited">It should not be sold here</option>
+                <option value="Other">Something else</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="block text-nop-muted mb-1">Anything else we should know</span>
+              <textarea
+                rows={3}
+                value={report.text}
+                onChange={(e) => setReport({ ...report, text: e.target.value })}
+                className="w-full border border-nop-border rounded-sm px-2 py-1.5"
+              />
+            </label>
+            <div className="flex gap-2">
+              <Button size="sm" variant="brand" onClick={sendReport}>Send it</Button>
+              <Button size="sm" onClick={() => setReport({ ...report, open: false })}>Cancel</Button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="text-nop-muted underline hover:brand-text"
+            onClick={() => setReport({ ...report, open: true })}
+          >
+            Report this listing
+          </button>
+        )}
       </div>
 
       <div>
@@ -682,7 +802,31 @@ export function ProductDetails() {
                   ? 'Delivery and collection options, fees and the expected delivery date are shown at checkout.'
                   : 'This is a service or a digital item: it is not shipped.'}
               </p>
-</div>
+              {(promise?.estimate ?? []).length > 0 && (
+                <ul className="list-disc pl-5">
+                  {promise.estimate.map((option) => (
+                    <li key={option.name}>
+                      {`${option.name}${option.fee === null ? '' : ` - ${money(option.fee, product.currency ?? currency)}`}`}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {promise?.returnsSummary && (
+                <p>
+                  <a className="underline hover:brand-text" href={promise.returnsSummary.url}>
+                    {promise.returnsSummary.title}
+                  </a>
+                </p>
+              )}
+              {promise?.disputeSummary && (
+                <p>
+                  <a className="underline hover:brand-text" href={promise.disputeSummary.url}>
+                    {promise.disputeSummary.title}
+                  </a>
+                </p>
+              )}
+              {promise?.notReturnable && <p>{promise.notReturnable.text}</p>}
+            </div>
           )}
           {tab === 'reviews' && (
             <div className="space-y-2">

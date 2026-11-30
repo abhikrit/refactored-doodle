@@ -40,7 +40,10 @@
       "recentlyviewedproductsenabled": "boolean",
       "priceliststrategy": "string",
       "searchpageproductsperpage": "number",
-      "cacheproductprices": "boolean"
+      "cacheproductprices": "boolean",
+      "exportimportsplitproductsfile": "boolean",
+      "exportimportproductscountinonefile": "number",
+      "ignoreacl": "boolean"
     },
     "currencysettings": {
       "primarystorecurrencyid": "number"
@@ -65,7 +68,8 @@
       "displayshipmenteventstocustomers": "boolean",
       "deliverydaterangedays": "number",
       "estimateshippingcartpageenabled": "boolean",
-      "freeshippingoverxvalue": "string"
+      "freeshippingoverxvalue": "string",
+      "estimateshippingproductpageenabled": "boolean"
     },
     "shoppingcartsettings": {
       "allowmultiplewishlist": "boolean",
@@ -81,7 +85,8 @@
       "termsofserviceenabled": "boolean",
       "allowcustomerstoapplyforvendoraccount": "boolean",
       "maximumproductnumber": "number",
-      "allowvendorstoupload3dobjects": "boolean"
+      "allowvendorstoupload3dobjects": "boolean",
+      "allowvendorstoimportproducts": "boolean"
     },
     "otpsettings": {
       "loginbyphoneenabled": "boolean",
@@ -376,7 +381,13 @@
     "cat.moderation.useadm006approvals": "boolean",
     "cat.lifecycle.autopublishonapproval": "boolean",
     "cat.lifecycle.reapprovalfields": "array",
-    "cat.autosave.intervalseconds": "number"
+    "cat.autosave.intervalseconds": "number",
+    "cat.import.largefilerows": "number",
+    "cat.returns.notreturnablecategories": "array",
+    "cat.booking.holdminutes": "number",
+    "cat.maps.provider": "string",
+    "ret.returnspolicytopicsystemname": "string",
+    "ret.disputeprocesstopicsystemname": "string"
   },
   "removedIn500": {
     "customersettings.phonenumbervalidationuseregex": "removed in 5.00: 5.00 validates phone numbers with libphonenumber when CustomerSettings.PhoneNumberValidationEnabled is on",

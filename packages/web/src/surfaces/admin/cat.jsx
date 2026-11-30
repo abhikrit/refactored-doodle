@@ -21,6 +21,9 @@ import {
 import { LifecycleTab, VersionsTab } from './cat-lifecycle.jsx';
 import { PricesTab } from './cat-pricing.jsx';
 import { CurrencyPricesTab } from './cat-assortments.jsx';
+import { VariantsTab } from './cat-build.jsx';
+import { AvailabilityTab } from './cat-policy.jsx';
+import { ServiceTab } from './cat-services.jsx';
 
 const catalogCrumb = (...items) => (
   <Breadcrumb items={[{ label: 'Dashboard', to: '/admin' }, { label: 'Catalog' }, ...items]} />
@@ -467,9 +470,12 @@ function AdminProductEdit({ productId }) {
     { id: 'inventory', label: 'Inventory' },
     { id: 'specifications', label: 'Specifications' },
     { id: 'attributes', label: 'Attributes' },
+    { id: 'variants', label: 'Variants' },
     { id: 'media', label: 'Pictures and media' },
     { id: 'languages', label: 'Languages' },
     { id: 'shipping', label: 'Shipping' },
+    { id: 'availability', label: 'Availability and rules' },
+    { id: 'service', label: 'Service and booking' },
     { id: 'quality', label: 'Quality check' },
     { id: 'lifecycle', label: 'Review and sale' },
     { id: 'versions', label: 'Versions' },
@@ -559,6 +565,7 @@ function AdminProductEdit({ productId }) {
           )}
           {tab === 'specifications' && <SpecificationsTab productId={id} />}
           {tab === 'attributes' && <AttributesTab productId={id} />}
+          {tab === 'variants' && <VariantsTab productId={id} onChanged={load} />}
           {tab === 'media' && (
             <div className="space-y-4">
               <MediaTab productId={id} />
@@ -575,6 +582,10 @@ function AdminProductEdit({ productId }) {
             </div>
           )}
           {tab === 'languages' && <LanguagesTab productId={id} />}
+          {tab === 'availability' && (
+            <AvailabilityTab productId={id} product={state.product} onChanged={load} />
+          )}
+          {tab === 'service' && <ServiceTab productId={id} onChanged={load} />}
           {tab === 'quality' && <QualityTab productId={id} />}
           {tab === 'lifecycle' && <LifecycleTab productId={id} onChanged={load} />}
           {tab === 'versions' && <VersionsTab productId={id} onChanged={load} />}

@@ -397,7 +397,7 @@ describe('PRD-CAT-043 the seller listings, in the browser', { skip }, () => {
     assert.match(body, new RegExp(`Browser seller listing ${mark}`));
     assert.match(body, new RegExp(`Browser seller category ${mark}`), 'with its category');
     assert.match(body, /nothing missing/, 'and what the quality check says');
-    assert.match(body, /not checked in this wave/, 'and that the shop rules are not installed yet');
+    assert.match(body, /clean|blocked|not checked in this wave/, 'and what the shop rules say');
     await admin.page.screenshot({ path: `${SHOTS}/cat-043-worklist.png`, fullPage: true });
     await seller.context.close();
     await admin.context.close();

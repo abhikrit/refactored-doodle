@@ -55,6 +55,34 @@ import {
   registerAdjustmentParticipantAsync, registerAdjustmentTokenAsync, ADJUSTMENT_KIND,
 } from './services/order-totals.js';
 import {
+  serviceListingsEnabledAsync, createServiceListingAsync, serviceRecordAsync,
+  listingTemplatesOfferedAsync, serviceAreaCheckAsync, serviceAfterSaleAsync, serviceViewAsync,
+  writeSlotsAsync, freeSlotsAsync, holdSlotAsync, confirmBookingAsync, holdStateAsync,
+  releaseBookingAsync, enqueueReleaseAsync, runReleaseTaskAsync, recountCapacityAsync,
+  bookDirectlyAsync, moveBookingAsync, recordOutcomeAsync, bookingsAsync, registerBookingService,
+  saveLocationAsync, locationViewAsync, deliveryPromiseAsync, BOOKING_STATE, SM_CAT_05, OUTCOME,
+} from './services/services.js';
+import {
+  saveProhibitedRuleAsync, prohibitedRulesAsync, checkProhibitedAsync, registerPolicyProvider,
+  reportListingAsync, listingReportsAsync, recordTakedownAsync, takedownsAsync, decideReportAsync,
+  availabilityCheckAsync, withdrawListingAsync, cartLineCheckAsync, runStaleTaskAsync,
+  staleFlagsAsync, confirmListingFreshAsync, returnabilityAsync, returnabilityForNewProductAsync,
+  channelCatalogueAsync, quantityRuleCheckAsync, registerQuantityRules, requestOverMaximumAsync,
+  registerOverMaxCallbacks, useOverMaximumAsync, overMaxRequestsAsync, RULE_TYPE, RULE_ACTION,
+  REPORT_STATE, SM_CAT_04,
+} from './services/policy.js';
+import {
+  generateCombinationsAsync, combinationsAsync, saveCombinationAsync, combinationViewAsync,
+  combinationCartCheckAsync, saveBundleAsync, bundleViewAsync, bundleComponentsAsync,
+  adjustBundleInventoryAsync, bundleCartCheckAsync, copyProductAsync, saveTemplateAsync,
+  templatesAsync, createFromTemplateAsync, TEMPLATE_FIELDS,
+} from './services/variants.js';
+import {
+  uploadImportAsync, validateImportAsync, commitImportAsync, importErrorsAsync, importJobsAsync,
+  exportProductsAsync, wizardStepsAsync, saveWizardStepAsync, resumeWizardAsync, submitWizardAsync,
+  IMPORT_FORMATS, IMPORT_COLUMNS, SM_CAT_08, WIZARD_STEPS,
+} from './services/imports.js';
+import {
   saveAssortmentAsync, assortmentsAsync, assortmentCatalogueAsync, visibleToAsync as assortmentVisibleToAsync,
   registerMembershipProvider, callForPriceViewAsync, requestQuoteAsync, quoteCartLineAsync,
   assortmentRoleName,
@@ -133,6 +161,13 @@ export default definePlugin({
     await registerAdjustmentTokenAsync();
     // PRD-CAT-040: CAT keeps the company assortment role, so IAM tells it about membership
     registerMembershipProvider();
+    // PRD-CAT-021 answers the host, so the shop's prohibited rules run on every submission path,
+    // and PRD-CAT-037 registers its quantity rules with the cart host (BR-CAT-032)
+    registerPolicyProvider();
+    registerQuantityRules();
+    registerOverMaxCallbacks();
+    // IC-CAT-07: the booking service CAT-027 owns, the only way a booking or a slot changes
+    registerBookingService();
 
     const r = Router();
 
@@ -972,6 +1007,514 @@ export default definePlugin({
           quantity: req.body?.quantity ?? 1,
           attributesXml: req.body?.attributesXml ?? null,
           notes: req.body?.notes ?? null,
+          customer,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-CAT-006, 007, 008 the variants, the bundles and the copies ---------------- */
+    r.get('/products/:id/combinations', async (req, res, next) => {
+      try {
+        res.json({ ok: true, combinations: await combinationsAsync({ productId: req.params.id }) });
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/combinations/generate', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const made = await generateCombinationsAsync({
+          productId: req.params.id, customer, storeId: req.storeId,
+        });
+        res.status(made.denied === true ? 403 : 200).json(made);
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/combinations', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const saved = await saveCombinationAsync({
+          id: req.body?.id ?? null,
+          productId: req.params.id,
+          valueIds: req.body?.valueIds ?? [],
+          sku: req.body?.sku ?? null,
+          gtin: req.body?.gtin ?? null,
+          overriddenPrice: req.body?.overriddenPrice ?? null,
+          stockQuantity: req.body?.stockQuantity ?? 0,
+          allowOutOfStockOrders: req.body?.allowOutOfStockOrders === true,
+          pictureId: req.body?.pictureId ?? null,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(saved.denied === true ? 403 : 200).json(saved);
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/combination', async (req, res, next) => {
+      try {
+        res.json(await combinationViewAsync({
+          productId: req.params.id,
+          valueIds: String(req.query.values ?? '').split(',').filter(Boolean).map(Number),
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/bundles', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const saved = await saveBundleAsync({
+          name: req.body?.name,
+          price: req.body?.price,
+          components: req.body?.components ?? [],
+          fullDescription: req.body?.fullDescription ?? 'A bundle.',
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(saved.denied === true ? 403 : 200).json(saved);
+      } catch (err) { next(err); }
+    });
+    r.get('/bundles/:id', async (req, res, next) => {
+      try { res.json(await bundleViewAsync({ bundleId: req.params.id })); } catch (err) { next(err); }
+    });
+    r.post('/products/:id/copy', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const copied = await copyProductAsync({
+          productId: req.params.id,
+          name: req.body?.name ?? null,
+          copyImages: req.body?.copyImages !== false,
+          publishedRequested: req.body?.published === true,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(copied.denied === true ? 403 : 200).json(copied);
+      } catch (err) { next(err); }
+    });
+    r.get('/listing-templates', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json({
+          ok: true,
+          templates: await templatesAsync({ customer, storeId: req.storeId }),
+          fields: TEMPLATE_FIELDS,
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/listing-templates', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const saved = await saveTemplateAsync({
+          name: req.body?.name, productId: req.body?.productId, customer, storeId: req.storeId,
+        });
+        res.status(saved.denied === true ? 403 : 200).json(saved);
+      } catch (err) { next(err); }
+    });
+    r.post('/listing-templates/:id/create', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await createFromTemplateAsync({
+          templateId: req.params.id, name: req.body?.name, customer, storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-CAT-009, 010 the import and the report, and PRD-CAT-038 the wizard -------- */
+    r.get('/imports', async (req, res, next) => {
+      try {
+        res.json({
+          ok: true,
+          jobs: await importJobsAsync({ storeId: req.storeId }),
+          formats: IMPORT_FORMATS,
+          columns: IMPORT_COLUMNS,
+          states: SM_CAT_08,
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/imports', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const uploaded = await uploadImportAsync({
+          format: req.body?.format,
+          rows: req.body?.rows ?? [],
+          fileName: req.body?.fileName ?? null,
+          confirmedLargeFile: req.body?.confirmedLargeFile === true,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(uploaded.denied === true ? 403 : 200).json(uploaded);
+      } catch (err) { next(err); }
+    });
+    r.post('/imports/:id/validate', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await validateImportAsync({
+          jobId: req.params.id, customer, storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/imports/:id/commit', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await commitImportAsync({
+          jobId: req.params.id, customer, storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/imports/:id/report', async (req, res, next) => {
+      try {
+        const rows = await importErrorsAsync({ jobId: req.params.id });
+        res.json({
+          ok: true,
+          errors: rows,
+          csv: ['row,column,message', ...rows.map((e) => `${e.rowNo},${e.column},"${String(e.message).replace(/"/g, '""')}"`)].join('\n'),
+        });
+      } catch (err) { next(err); }
+    });
+    r.get('/exports', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const exported = await exportProductsAsync({
+          format: req.query.format ?? 'xlsx',
+          customer,
+          storeId: req.storeId,
+          filter: { keywords: req.query.q ?? null },
+        });
+        res.status(exported.denied === true ? 403 : 200).json(exported);
+      } catch (err) { next(err); }
+    });
+    r.get('/wizard/steps', async (req, res, next) => {
+      try {
+        res.json(await wizardStepsAsync({
+          categoryId: req.query.categoryId ?? null, storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/wizard/step', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await saveWizardStepAsync({
+          sessionKey: req.body?.sessionKey ?? null,
+          step: req.body?.step,
+          values: req.body?.values ?? {},
+          customer,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/wizard/:sessionKey', async (req, res, next) => {
+      try { res.json(await resumeWizardAsync({ sessionKey: req.params.sessionKey })); } catch (err) { next(err); }
+    });
+    r.post('/wizard/:sessionKey/submit', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await submitWizardAsync({
+          sessionKey: req.params.sessionKey, customer, storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-CAT-021, 024, 025, 030, 036, 037 the policy and the rules ----------------- */
+    r.get('/policy/rules', async (req, res, next) => {
+      try {
+        res.json({
+          ok: true,
+          rules: await prohibitedRulesAsync({ storeId: req.storeId }),
+          types: Object.values(RULE_TYPE),
+          actions: Object.values(RULE_ACTION),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/policy/rules', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const saved = await saveProhibitedRuleAsync({
+          id: req.body?.id ?? null,
+          type: req.body?.type,
+          value: req.body?.value,
+          languageId: req.body?.languageId ?? null,
+          action: req.body?.action ?? RULE_ACTION.Block,
+          isActive: req.body?.isActive !== false,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(saved.denied === true ? 403 : 200).json(saved);
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/policy-check', async (req, res, next) => {
+      try {
+        const product = await repository('Product').getByIdAsync(Number(req.params.id));
+        if (!product) return res.status(404).json({ ok: false, message: 'no such product' });
+        return res.json(await checkProhibitedAsync({ product, storeId: req.storeId }));
+      } catch (err) { return next(err); }
+    });
+    r.get('/policy/reports', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const allowed = await authorizeAsync('Misc.Catalogue.Policy.CreateEditDelete', customer);
+        if (allowed !== true) return res.status(403).json({ ok: false, message: 'Access denied.' });
+        return res.json({
+          ok: true,
+          reports: await listingReportsAsync({ storeId: req.storeId }),
+          takedowns: await takedownsAsync({ storeId: req.storeId }),
+          states: SM_CAT_04,
+          stateNames: Object.values(REPORT_STATE),
+        });
+      } catch (err) { return next(err); }
+    });
+    r.post('/products/:id/report', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await reportListingAsync({
+          productId: req.params.id,
+          reasonCode: req.body?.reasonCode,
+          text: req.body?.text ?? null,
+          customer,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/policy/takedowns', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const recorded = await recordTakedownAsync({
+          productId: req.body?.productId,
+          requester: req.body?.requester,
+          basis: req.body?.basis,
+          evidence: (req.body?.evidence ?? []).map((f) => ({
+            fileName: f.fileName,
+            contentType: f.contentType ?? 'application/pdf',
+            bytes: f.fileContent ? Buffer.from(f.fileContent, 'binary') : null,
+          })),
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(recorded.denied === true ? 403 : 200).json(recorded);
+      } catch (err) { next(err); }
+    });
+    r.post('/policy/:kind/:id/decide', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const decided = await decideReportAsync({
+          kind: req.params.kind === 'takedowns' ? 'takedown' : 'report',
+          id: req.params.id,
+          decision: req.body?.decision,
+          reason: req.body?.reason ?? null,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(decided.denied === true ? 403 : 200).json(decided);
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/availability', async (req, res, next) => {
+      try { res.json(await availabilityCheckAsync({ productId: req.params.id })); } catch (err) { next(err); }
+    });
+    r.post('/products/:id/withdraw', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const withdrawn = await withdrawListingAsync({
+          productId: req.params.id, reason: req.body?.reason ?? null, customer, storeId: req.storeId,
+        });
+        res.status(withdrawn.denied === true ? 403 : 200).json(withdrawn);
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/cart-line-check', async (req, res, next) => {
+      try { res.json(await cartLineCheckAsync({ productId: req.params.id })); } catch (err) { next(err); }
+    });
+    r.get('/stale-listings', async (req, res, next) => {
+      try {
+        res.json({ ok: true, flags: await staleFlagsAsync({ storeId: req.storeId }) });
+      } catch (err) { next(err); }
+    });
+    r.post('/stale-listings/run', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const allowed = await authorizeAsync('Misc.Catalogue.Listings.Manage', customer);
+        if (allowed !== true) return res.status(403).json({ ok: false, message: 'Access denied.' });
+        return res.json(await runStaleTaskAsync({ storeId: req.storeId }));
+      } catch (err) { return next(err); }
+    });
+    r.post('/products/:id/confirm-fresh', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await confirmListingFreshAsync({
+          productId: req.params.id, customer, storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/returnability', async (req, res, next) => {
+      try { res.json(await returnabilityAsync({ productId: req.params.id, storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.get('/returnability/for-new', async (req, res, next) => {
+      try {
+        res.json(await returnabilityForNewProductAsync({
+          categoryIds: String(req.query.categoryIds ?? '').split(',').filter(Boolean).map(Number),
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/channel-catalogue', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await channelCatalogueAsync({ customer, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/quantity-rules', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await quantityRuleCheckAsync({
+          productId: req.params.id,
+          quantity: Number(req.query.quantity ?? 1),
+          customer,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/over-maximum', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await requestOverMaximumAsync({
+          productId: req.params.id,
+          quantity: Number(req.body?.quantity ?? 1),
+          customer,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/over-maximum', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const allowed = await authorizeAsync('Misc.Catalogue.Listings.Manage', customer);
+        if (allowed !== true) return res.status(403).json({ ok: false, message: 'Access denied.' });
+        return res.json({ ok: true, requests: await overMaxRequestsAsync({ storeId: req.storeId }) });
+      } catch (err) { return next(err); }
+    });
+
+    /* -- PRD-CAT-026, 027, 028, 031 the services, the bookings and the promise --------- */
+    r.get('/services/templates', async (req, res, next) => {
+      try { res.json(await listingTemplatesOfferedAsync({ storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.post('/services', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const created = await createServiceListingAsync({
+          name: req.body?.name,
+          price: req.body?.price,
+          fullDescription: req.body?.fullDescription ?? 'A service.',
+          serviceType: req.body?.serviceType,
+          deliveryMethod: req.body?.deliveryMethod,
+          coverageAreas: req.body?.coverageAreas ?? [],
+          qualifications: req.body?.qualifications ?? [],
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(created.denied === true ? 403 : 200).json(created);
+      } catch (err) { next(err); }
+    });
+    r.get('/services/:id', async (req, res, next) => {
+      try { res.json(await serviceViewAsync({ productId: req.params.id, storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.get('/services/:id/area-check', async (req, res, next) => {
+      try {
+        res.json(await serviceAreaCheckAsync({ productId: req.params.id, area: req.query.area }));
+      } catch (err) { next(err); }
+    });
+    r.get('/services/:id/after-sale', async (req, res, next) => {
+      try { res.json(await serviceAfterSaleAsync({ productId: req.params.id })); } catch (err) { next(err); }
+    });
+    r.get('/products/:id/slots', async (req, res, next) => {
+      try {
+        res.json(await freeSlotsAsync({
+          productId: req.params.id,
+          storePickupPointId: req.query.outlet ?? null,
+          days: Number(req.query.days ?? 14),
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/slots', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const written = await writeSlotsAsync({
+          productId: req.params.id, slots: req.body?.slots ?? [], customer, storeId: req.storeId,
+        });
+        res.status(written.denied === true ? 403 : 200).json(written);
+      } catch (err) { next(err); }
+    });
+    r.post('/slots/:id/hold', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await holdSlotAsync({
+          slotId: req.params.id,
+          cartItemId: req.body?.cartItemId ?? null,
+          customer,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/slots/:id/book', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await bookDirectlyAsync({
+          slotId: req.params.id,
+          customerId: req.body?.customerId ?? customer?.id ?? null,
+          reference: req.body?.reference ?? null,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/bookings', async (req, res, next) => {
+      try {
+        res.json({
+          ok: true,
+          bookings: await bookingsAsync({
+            slotId: req.query.slotId ?? null, productId: req.query.productId ?? null,
+          }),
+          states: SM_CAT_05,
+          stateNames: Object.values(BOOKING_STATE),
+          outcomes: Object.values(OUTCOME),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/bookings/:id/outcome', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await recordOutcomeAsync({
+          bookingId: req.params.id,
+          outcome: req.body?.outcome,
+          recordedBy: customer?.email ?? null,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/bookings/:id/release', async (req, res, next) => {
+      try {
+        res.json(await releaseBookingAsync({
+          bookingId: req.params.id, reason: req.body?.reason ?? null,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/bookings/recount', async (req, res, next) => {
+      try { res.json(await recountCapacityAsync({ storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.get('/products/:id/location', async (req, res, next) => {
+      try { res.json(await locationViewAsync({ productId: req.params.id, storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.post('/products/:id/location', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const saved = await saveLocationAsync({
+          productId: req.params.id,
+          latitude: req.body?.latitude ?? null,
+          longitude: req.body?.longitude ?? null,
+          polygon: req.body?.polygon ?? null,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(saved.denied === true ? 403 : 200).json(saved);
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/delivery-promise', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await deliveryPromiseAsync({
+          productId: req.params.id,
+          address: req.query.district ? { district: req.query.district } : null,
           customer,
           storeId: req.storeId,
         }));

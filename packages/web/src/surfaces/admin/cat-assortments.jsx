@@ -24,14 +24,24 @@ export function AdminAssortments() {
   const [companies, setCompanies] = useState([]);
   const [products, setProducts] = useState([]);
   const [notice, setNotice] = useState(null);
+  const [search, setSearch] = useState('');
   const [form, setForm] = useState({ companyId: '', productIds: [] });
 
   const load = useCallback(() => {
     api.get('/catalogue/assortments').then(setView).catch((err) => setView({ ok: false, message: err.message }));
     api.get('/identity/companies').then((d) => setCompanies(Array.isArray(d) ? d : (d.companies ?? []))).catch(() => setCompanies([]));
-    api.get('/catalogue/products/all').then((d) => setProducts(d.products ?? [])).catch(() => setProducts([]));
   }, []);
   useEffect(load, [load]);
+
+  // a shop may hold thousands of products, so the picker searches rather than listing them all
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      api.get(`/catalogue/products/all${search ? `?q=${encodeURIComponent(search)}` : ''}`)
+        .then((d) => setProducts(d.products ?? []))
+        .catch(() => setProducts([]));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const save = async () => {
     const res = await api.post('/catalogue/assortments', {
@@ -106,6 +116,9 @@ export function AdminAssortments() {
             <option value="">choose one</option>
             {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
+        </Field>
+        <Field label="Find a product" hint="Type part of the name, then pick from the list below.">
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} />
         </Field>
         <Field label="Which products" hint="Only these are shown to that company's buyers.">
           <Select

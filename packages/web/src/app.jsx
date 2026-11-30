@@ -91,6 +91,9 @@ import {
 } from './surfaces/admin/cat-lifecycle.jsx';
 import { AdminPriceLists, AdminMeasureUnits } from './surfaces/admin/cat-pricing.jsx';
 import { AdminAssortments } from './surfaces/admin/cat-assortments.jsx';
+import { AdminImport, AdminBundles } from './surfaces/admin/cat-build.jsx';
+import { AdminListingPolicy } from './surfaces/admin/cat-policy.jsx';
+import { SellerListingWizard } from './surfaces/admin/cat-wizard.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
   AdminChangeSets, AdminCountries, AdminHelpContent, AdminRetention,
@@ -267,6 +270,10 @@ export default function App() {
               <Route path="/admin/catalog/review-queues" element={<AdminModerationQueues />} />
               <Route path="/admin/catalog/units-of-measure" element={<AdminMeasureUnits />} />
               <Route path="/admin/catalog/company-assortments" element={<AdminAssortments />} />
+              <Route path="/admin/catalog/import-export" element={<AdminImport />} />
+              <Route path="/admin/catalog/bundles" element={<AdminBundles />} />
+              <Route path="/admin/catalog/listing-policy" element={<AdminListingPolicy />} />
+              <Route path="/admin/catalog/new-listing" element={<SellerListingWizard />} />
               <Route path="/admin/configuration/sku-patterns" element={<AdminSkuPatterns />} />
               <Route path="/admin/catalog/price-lists" element={<AdminPriceLists />} />
               <Route path="/admin/customers/roles" element={<AdminRoles />} />

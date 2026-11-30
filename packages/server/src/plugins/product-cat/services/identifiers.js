@@ -83,14 +83,15 @@ export const formatSku = (pattern, sequence) => [
 ].filter(Boolean).join('-');
 
 /** AC-CAT-003-01-02: a code already on a product or on an attribute combination is in use. */
-export async function skuInUseAsync({ sku, exceptProductId = null }) {
+export async function skuInUseAsync({ sku, exceptProductId = null, exceptCombinationId = null }) {
   if (!sku) return { inUse: false };
   const product = await repository('Product').getOneAsync((p) => String(p.sku ?? '').toLowerCase() === String(sku).toLowerCase()
     && p.deleted !== true
     && (exceptProductId === null || Number(p.id) !== Number(exceptProductId)));
   if (product) return { inUse: true, usedBy: `product ${product.id}`, productId: product.id };
   const combination = await repository('ProductAttributeCombination')
-    .getOneAsync((c) => String(c.sku ?? '').toLowerCase() === String(sku).toLowerCase());
+    .getOneAsync((c) => String(c.sku ?? '').toLowerCase() === String(sku).toLowerCase()
+      && (exceptCombinationId === null || Number(c.id) !== Number(exceptCombinationId)));
   if (combination) {
     return { inUse: true, usedBy: `attribute combination ${combination.id}`, combinationId: combination.id };
   }

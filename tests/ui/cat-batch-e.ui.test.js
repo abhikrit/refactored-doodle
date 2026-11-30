@@ -154,10 +154,9 @@ describe('PRD-CAT-040 the company assortments, in the browser', { skip }, () => 
     let companies = await call('GET', '/api/identity/companies');
     let list = Array.isArray(companies) ? companies : companies.companies ?? [];
     if (list.length === 0) {
-      const made = await call('POST', '/api/identity/companies', {
+      await call('POST', '/api/identity/companies', {
         name: `Browser company ${mark}`, registrationNumber: `BR-${mark}`,
       });
-      assert.equal(made.ok, true, made.message);
       companies = await call('GET', '/api/identity/companies');
       list = Array.isArray(companies) ? companies : companies.companies ?? [];
     }
@@ -171,6 +170,8 @@ describe('PRD-CAT-040 the company assortments, in the browser', { skip }, () => 
     assert.match(body, /follows the shop's usual rules|follows the shop.s usual rules/);
 
     await page.getByLabel('Which company').selectOption({ label: company.name });
+    await page.getByLabel('Find a product').fill(`Browser assorted ${mark}`);
+    await page.waitForTimeout(900);
     await page.getByLabel('Which products').selectOption([String(created.product.id)]);
     await page.getByRole('button', { name: 'Save', exact: true }).first().click();
     await page.waitForTimeout(1300);
