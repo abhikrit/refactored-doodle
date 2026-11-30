@@ -12,6 +12,7 @@ import { mockRegistry } from '@product/mocks';
 import { definePlugin } from '../../core/plugin-host.js';
 import { declareSettingKeys } from '../../core/pack-loader.js';
 import { authorizeAsync } from '../../core/permissions.js';
+import { resource } from '../../core/messages.js';
 import { registerActionFilter, runActionFilters } from '../../core/providers.js';
 import { registerPlacementParticipant } from '../product-chk/services/validation.js';
 import { registerEventCodeAsync } from '../product-trk/services/notifications.js';
@@ -99,6 +100,29 @@ import {
   registerProofContextAsync, markPaidBySellerAsync, buyerConfirmsAsync, buyerContestsAsync,
   offlinePaymentStateAsync, HOLDS as OFFLINE_HOLDS,
 } from './services/offline-direct.js';
+import {
+  openLetterOfCreditAsync, recordLcDecisionAsync, expireLettersOfCreditAsync,
+  registerLcShipmentGuard, tradeFinanceViewAsync, tradeFinanceAvailabilityAsync,
+  openEscrowAsync, escrowStateAsync, releaseEscrowStageAsync, runReleaseTaskAsync,
+  enqueueReleaseAsync, enqueueWithdrawnListingAsync, runWithdrawnListingTaskAsync,
+  openEscrowDisputeAsync, escrowStagesSettingAsync, LC_SYSTEM_NAME, ESCROW_SYSTEM_NAME,
+  ESCROW_HOLD, STAGE_TRIGGER,
+} from './services/trade-finance.js';
+import {
+  walletViewAsync, walletSettingsAsync, spendPlanAsync, payOrderFromWalletAsync,
+  walletDeductionAsync, registerWalletDeductionProvider, topUpAsync, walletForAsync,
+  startTopUpAsync, settleTopUpsAsync, availableAsync,
+  WALLET_SYSTEM_NAME, WALLET_HOLD, SPEND_MODEL,
+} from './services/wallet.js';
+import {
+  createSplitsForOrderAsync, splitsForOrderAsync, eligibleSplitsAsync, setSettlementBatchAsync,
+  enqueueSplitAsync, runSplitTaskAsync,
+} from './services/splits.js';
+import {
+  connectSellerAccountAsync, sellerAccountsAsync, directAvailabilityAsync, directPaymentViewAsync,
+  recordSellerRefundAsync, contestSellerRefundAsync, postPaymentPlanAsync,
+  directPaymentSettingAsync, resolveAccountForOrderAsync, DIRECT_SYSTEM_NAME, DIRECT_HOLD,
+} from './services/direct-payment.js';
 
 /**
  * AC-PAY-024-01-01: each adapter declares its PaymentMethodType, its RecurringPaymentType and a
@@ -292,6 +316,179 @@ export default definePlugin({
     // with ADM-008 at installation (IC-ADM-08 RegisterUploadContext, own endpoint)
     await registerProofContextAsync();
 
+    // PAY-006 / BR-PAY-030: the LC check is one guard provider of the ORD-010 shipment host
+    // (IC-ORD-11). PAY registers no shipment override and no AddShipment filter of its own.
+    registerLcShipmentGuard();
+
+    // AC-PAY-006-03-01: letter of credit and escrow are listed only for a bulk buyer
+    registerMethodAvailability({
+      feature: 'PRD-PAY-006',
+      systemNames: [LC_SYSTEM_NAME, ESCROW_SYSTEM_NAME],
+      name: 'trade finance is for bulk buyers only',
+      fn: tradeFinanceAvailabilityAsync,
+    });
+
+    // AC-PAY-006-01-01: the LC record is opened as the order is saved, through the CHK-003
+    // placement participant (IC-CHK-06 Confirm), not from an event consumer.
+    registerPlacementParticipant({
+      area: 'PAY',
+      feature: 'PRD-PAY-006',
+      name: 'letter of credit record',
+      lockKey: () => null,
+      fn: async ({ phase, order }) => {
+        if (phase !== 'Confirm' || order?.paymentMethodSystemName !== LC_SYSTEM_NAME) return { ok: true };
+        const attempts = await ctx.repository('PaymentTransaction')
+          .getAllAsync((t) => Number(t.orderId) === Number(order.id));
+        const instrument = attempts.map((t) => t.instrument).find(Boolean) ?? {};
+        await openLetterOfCreditAsync({
+          orderId: order.id,
+          issuingBank: instrument.issuingBank ?? null,
+          lcNumber: instrument.lcNumber ?? null,
+          expiryDate: instrument.expiryDate ?? null,
+          amount: instrument.amount ?? null,
+          actor: 'storefront placement',
+          storeId: order.storeId ?? 1,
+        });
+        return { ok: true };
+      },
+    });
+
+    // PAY-009 / AC-PAY-009-01-04: the wallet deduction of spend model (b) is a provider to the
+    // CAT-042 order-total host (IC-CAT-06). PAY overrides no total calculation of its own, and it
+    // registers no IC-CHK-06 participant for the wallet, so the balance is reserved once.
+    registerWalletDeductionProvider();
+
+    // AC-PAY-009-01-03: under spend model (a) the wallet is a payment method and is offered only
+    // when the balance covers the whole order; under (b) it is not a payment method at all.
+    registerMethodAvailability({
+      feature: 'PRD-PAY-009',
+      systemNames: [WALLET_SYSTEM_NAME],
+      name: 'the wallet balance covers the order (WAL-01)',
+      fn: async ({ customer, total, storeId }) => {
+        const settings = await walletSettingsAsync(storeId);
+        if (!settings.enabled) {
+          return {
+            available: false,
+            reason: 'wallet-off',
+            explanation: 'This shop does not offer a wallet.',
+            citation: 'AC-PAY-009-01-01 (pay.wallet.enabled is not set)',
+          };
+        }
+        if (settings.spendModel === null) {
+          return {
+            available: false,
+            reason: 'wallet-spend-model-undecided',
+            explanation: 'Paying from the wallet is not switched on yet.',
+            citation: 'AC-PAY-009-01-03 (decision WAL-01 is open; the spend model is not stated in source)',
+          };
+        }
+        if (settings.spendModel === SPEND_MODEL.b) {
+          return {
+            available: false,
+            reason: 'wallet-is-a-deduction',
+            explanation: 'Your wallet balance is taken off the order total instead of being a way to pay.',
+            citation: 'AC-PAY-009-01-03 option (b) (the deduction goes through the CAT-042 host, IC-CAT-06)',
+          };
+        }
+        if (!customer) {
+          return {
+            available: false,
+            reason: 'wallet-needs-sign-in',
+            explanation: 'Sign in to pay from your wallet.',
+            citation: 'AC-PAY-009-02-01',
+          };
+        }
+        const funds = await availableAsync({ customerId: customer.id, storeId });
+        if (total !== null && total !== undefined && funds.available < Number(total)) {
+          return {
+            available: false,
+            reason: 'wallet-insufficient',
+            explanation: resource('Pay.WalletInsufficient'),
+            citation: 'AC-PAY-009-01-03 option (a) (whole-order payment only)',
+          };
+        }
+        return { available: true };
+      },
+    });
+
+    // PAY-035 / AC-PAY-035-01-03: direct payment needs the model switched on, a single seller in
+    // the cart and a connected account for that seller.
+    registerMethodAvailability({
+      feature: 'PRD-PAY-035',
+      systemNames: [DIRECT_SYSTEM_NAME],
+      name: 'direct payment to the seller',
+      fn: directAvailabilityAsync,
+    });
+
+    // AC-PAY-010-01-01: the splits of a paid order. The consumer only enqueues; the task writes
+    // the split records, asking SEL-016 for the rule versions in force (IC-SEL-02).
+    ctx.events.subscribe('OrderPaidEvent', {
+      area: 'PAY',
+      feature: 'PRD-PAY-010',
+      name: 'enqueue the payment split',
+      fn: async ({ order }) => {
+        try {
+          if (!order?.id) return;
+          await enqueueSplitAsync({ orderId: order.id, orderNumber: order.orderNumber });
+        } catch { /* a consumer never breaks the action that raised the event */ }
+      },
+    });
+
+    // AC-PAY-007-01-01: an escrow order funds the escrow account and is marked Authorized. The
+    // agreement is opened as the order is saved, with the stages the client configured.
+    registerPlacementParticipant({
+      area: 'PAY',
+      feature: 'PRD-PAY-007',
+      name: 'escrow agreement and stages',
+      lockKey: () => null,
+      fn: async ({ phase, order }) => {
+        if (phase !== 'Confirm' || order?.paymentMethodSystemName !== ESCROW_SYSTEM_NAME) return { ok: true };
+        const configured = await escrowStagesSettingAsync(order.storeId ?? 1);
+        if (!configured.stages) return { ok: true, escrow: 'no stages are configured for this client (pay.escrow.stages)' };
+        await openEscrowAsync({
+          orderId: order.id,
+          stages: configured.stages,
+          actor: 'storefront placement',
+          storeId: order.storeId ?? 1,
+        });
+        return { ok: true };
+      },
+    });
+
+    // AC-PAY-007-02-01: the escrow consumers only enqueue a release job; the scheduled task
+    // releases. AC-PAY-007-02-06: a withdrawn listing is listed for finance, never acted on.
+    for (const [eventName, trigger] of [
+      ['ShipmentSentEvent', STAGE_TRIGGER.Sent],
+      ['ShipmentDeliveredEvent', STAGE_TRIGGER.Delivered],
+      ['OrderAcceptedEvent', STAGE_TRIGGER.Accepted],
+    ]) {
+      ctx.events.subscribe(eventName, {
+        area: 'PAY',
+        feature: 'PRD-PAY-007',
+        name: `enqueue the ${trigger.toLowerCase()} escrow release`,
+        fn: async (payload) => {
+          try {
+            const orderId = payload?.order?.id ?? payload?.orderId ?? null;
+            if (orderId === null) return;
+            await enqueueReleaseAsync({ orderId, trigger, source: eventName });
+          } catch { /* a consumer never breaks the action that raised the event */ }
+        },
+      });
+    }
+    ctx.events.subscribe('Listing.Withdrawn', {
+      area: 'PAY',
+      feature: 'PRD-PAY-007',
+      name: 'list escrow-held orders with the withdrawn product',
+      fn: async (payload) => {
+        try {
+          await enqueueWithdrawnListingAsync({
+            productId: payload?.productId ?? payload?.product?.id,
+            reason: payload?.reason ?? null,
+          });
+        } catch { /* swallowed on purpose */ }
+      },
+    });
+
     // BR-PAY-082: the native admin payment buttons are intercepted by a PAY action filter
     for (const action of Object.keys(NATIVE_PAYMENT_ACTIONS)) {
       registerActionFilter(`Nop.Web.Admin OrderController.${action}`, {
@@ -339,6 +536,7 @@ export default definePlugin({
     /* ---- routes ----------------------------------------------------------------------- */
     const r = Router();
     const me = (req) => currentCustomerAsync(req.sessionId);
+    const messageGatewaysAsync = async () => (await import('@product/mocks')).messageGateways;
     const send = (fn) => async (req, res, next) => {
       try { res.json(await fn(req)); } catch (err) { next(err); }
     };
@@ -354,13 +552,32 @@ export default definePlugin({
     };
 
     /* -- PRD-PAY-001 the payment step --------------------------------------------------- */
-    r.get('/methods', send(async (req) => methodsForCheckoutAsync({
-      storeId: req.storeId,
-      multiSeller: req.query.multiSeller === 'true',
-      fulfilment: req.query.fulfilment ?? null,
-      total: req.query.total ? Number(req.query.total) : null,
-      customer: await me(req),
-    })));
+    r.get('/methods', send(async (req) => {
+      // the payment step is about the basket in front of the shopper: the cart decides the
+      // seller rules (BR-PAY-022, AC-PAY-035-01-03) as much as the store and the role do
+      const customer = await me(req);
+      const { getCartAsync } = await import('../product-chk/services/cart.js');
+      const { methodContextAsync } = await import('../product-chk/services/checkout.js');
+      const cart = await getCartAsync({ sessionId: req.sessionId, customer, storeId: req.storeId })
+        .catch(() => null);
+      const context = cart
+        ? await methodContextAsync({
+          cart,
+          customer,
+          storeId: req.storeId,
+          total: req.query.total ? Number(req.query.total) : null,
+        })
+        : {
+          storeId: req.storeId,
+          customer,
+          total: req.query.total ? Number(req.query.total) : null,
+        };
+      return methodsForCheckoutAsync({
+        ...context,
+        multiSeller: req.query.multiSeller === 'true' ? true : context.multiSeller,
+        fulfilment: req.query.fulfilment ?? context.fulfilment ?? null,
+      });
+    }));
 
     /* -- PRD-PAY-011 the status and retry page ------------------------------------------ */
     r.get('/status/:orderNumber', send(async (req) => paymentStatusAsync({
@@ -930,6 +1147,172 @@ export default definePlugin({
       statement: req.body?.statement ?? null,
       customer: await me(req),
       storeId: req.storeId,
+    })));
+
+    /* -- PRD-PAY-006 letters of credit, PRD-PAY-007 escrow ------------------------------- */
+    r.get('/admin/trade-finance', gate('Payments.Core.TradeFinance.CreateEditDelete'), send((req) => tradeFinanceViewAsync({
+      storeId: req.storeId,
+    })));
+    r.post('/admin/trade-finance/lc', gate('Payments.Core.TradeFinance.CreateEditDelete'), send(async (req) => openLetterOfCreditAsync({
+      orderNumber: req.body?.orderNumber,
+      issuingBank: req.body?.issuingBank ?? null,
+      lcNumber: req.body?.lcNumber ?? null,
+      amount: req.body?.amount ?? null,
+      expiryDate: req.body?.expiryDate ?? null,
+      documents: req.body?.documents ?? [],
+      actor: req.actorEmail ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/trade-finance/lc/:id/decision', gate('Payments.Core.TradeFinance.CreateEditDelete'), send(async (req) => recordLcDecisionAsync({
+      letterOfCreditId: req.params.id,
+      decision: req.body?.decision,
+      note: req.body?.note ?? null,
+      documents: req.body?.documents ?? null,
+      actor: req.actorEmail ?? 'finance',
+      storeId: req.storeId,
+      gateways: await messageGatewaysAsync(),
+    })));
+    r.post('/admin/trade-finance/lc/expire', gate('Payments.Core.TradeFinance.CreateEditDelete'), send(async (req) => expireLettersOfCreditAsync({
+      onDate: req.body?.onDate ?? null,
+      actor: req.actorEmail ?? 'system',
+      storeId: req.storeId,
+      gateways: await messageGatewaysAsync(),
+    })));
+    r.post('/admin/escrow', gate('Payments.Core.TradeFinance.CreateEditDelete'), send((req) => openEscrowAsync({
+      orderNumber: req.body?.orderNumber,
+      providerReference: req.body?.providerReference ?? null,
+      stages: req.body?.stages ?? [],
+      actor: req.actorEmail ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.get('/escrow/:orderNumber', send((req) => escrowStateAsync({ orderNumber: req.params.orderNumber })));
+    r.post('/admin/escrow/release', gate('Payments.Core.TradeFinance.CreateEditDelete'), send(async (req) => releaseEscrowStageAsync({
+      orderNumber: req.body?.orderNumber,
+      stage: req.body?.stage ?? null,
+      caseReference: req.body?.caseReference ?? null,
+      actor: req.actorEmail ?? 'finance',
+      storeId: req.storeId,
+      gateways: await messageGatewaysAsync(),
+    })));
+    r.post('/admin/escrow/run-release-task', gate('Payments.Core.TradeFinance.CreateEditDelete'), send(async (req) => runReleaseTaskAsync({
+      actor: req.actorEmail ?? 'system',
+      storeId: req.storeId,
+      gateways: await messageGatewaysAsync(),
+    })));
+    r.post('/admin/escrow/run-withdrawn-listing-task', gate('Payments.Core.TradeFinance.CreateEditDelete'), send(() => runWithdrawnListingTaskAsync()));
+    r.post('/escrow/:orderNumber/dispute', send(async (req) => openEscrowDisputeAsync({
+      orderNumber: req.params.orderNumber,
+      raisedBy: (await me(req))?.email ?? 'buyer',
+      statement: req.body?.statement ?? null,
+      storeId: req.storeId,
+    })));
+
+    /* -- PRD-PAY-009 the wallet ---------------------------------------------------------- */
+    r.get('/wallet', send(async (req) => {
+      const customer = await me(req);
+      if (!customer) return { ok: false, message: 'sign in to see your wallet' };
+      return walletViewAsync({ customerId: customer.id, storeId: req.storeId });
+    }));
+    r.post('/wallet/top-up', send(async (req) => {
+      const customer = await me(req);
+      if (!customer) return { ok: false, message: 'sign in to top up' };
+      return startTopUpAsync({
+        customerId: customer.id,
+        amount: req.body?.amount,
+        systemName: req.body?.paymentMethodSystemName,
+        data: req.body?.paymentData ?? {},
+        storeId: req.storeId,
+      });
+    }));
+    r.get('/wallet/spend-plan', send(async (req) => {
+      const customer = await me(req);
+      if (!customer) return { ok: false, message: 'sign in first' };
+      return spendPlanAsync({
+        customerId: customer.id, total: Number(req.query.total ?? 0), storeId: req.storeId,
+      });
+    }));
+    r.post('/wallet/pay', send(async (req) => payOrderFromWalletAsync({
+      orderNumber: req.body?.orderNumber,
+      actor: (await me(req))?.email ?? 'shopper',
+      storeId: req.storeId,
+    })));
+    r.get('/wallet/deduction/:orderNumber', gate('Payments.Core.Transactions.View'), send((req) => walletDeductionAsync({
+      orderNumber: req.params.orderNumber,
+    })));
+
+    /* -- PRD-PAY-010 split payments ------------------------------------------------------ */
+    r.get('/splits/:orderNumber', send(async (req) => {
+      const customer = await me(req);
+      const vendorId = customer?.vendorId ?? null;
+      const staff = await authorizeAsync('Payments.Core.Transactions.View', customer);
+      if (!staff && vendorId === null) {
+        return { ok: false, message: 'Access denied: Payments.Core.Transactions.View is required.' };
+      }
+      return splitsForOrderAsync({
+        orderNumber: req.params.orderNumber, vendorId: staff ? null : vendorId,
+      });
+    }));
+    r.post('/admin/splits/create', gate('Payments.Core.Transactions.CreateEditDelete'), send((req) => createSplitsForOrderAsync({
+      orderNumber: req.body?.orderNumber,
+      actor: req.actorEmail ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/splits/run-task', gate('Payments.Core.Transactions.CreateEditDelete'), send((req) => runSplitTaskAsync({
+      actor: req.actorEmail ?? 'system',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/splits/eligible', gate('Payments.Core.Transactions.View'), send((req) => eligibleSplitsAsync({
+      vendorId: req.query.vendorId ?? null,
+    })));
+
+    /* -- PRD-PAY-035 direct payment to the seller ---------------------------------------- */
+    r.get('/seller/direct-payment', send(async (req) => {
+      const customer = await me(req);
+      const staff = await authorizeAsync('Payments.Core.Transactions.View', customer);
+      if (!staff && !customer?.vendorId) {
+        return { ok: false, message: 'Access denied: this is a seller page.' };
+      }
+      return directPaymentViewAsync({
+        vendorId: staff && req.query.vendorId ? Number(req.query.vendorId) : customer?.vendorId ?? null,
+        storeId: req.storeId,
+      });
+    }));
+    r.post('/seller/direct-payment/account', send(async (req) => {
+      const customer = await me(req);
+      const staff = await authorizeAsync('Configuration.ManagePaymentMethods', customer);
+      const vendorId = customer?.vendorId ?? (staff ? req.body?.vendorId : null);
+      if (!vendorId) return { ok: false, message: 'Access denied: this is a seller page.' };
+      return connectSellerAccountAsync({
+        vendorId,
+        adapterId: req.body?.adapterId,
+        accountIdentifier: req.body?.accountIdentifier,
+        credential: req.body?.credential ?? null,
+        isActive: req.body?.isActive !== false,
+        actor: customer?.email ?? 'seller',
+        storeId: req.storeId,
+      });
+    }));
+    r.post('/seller/direct-payment/refund', send(async (req) => {
+      const customer = await me(req);
+      if (!customer?.vendorId) return { ok: false, message: 'Access denied: this is a seller page.' };
+      return recordSellerRefundAsync({
+        orderNumber: req.body?.orderNumber,
+        amount: req.body?.amount ?? null,
+        reference: req.body?.reference ?? null,
+        reason: req.body?.reason ?? null,
+        vendorId: customer.vendorId,
+        actor: customer.email,
+        storeId: req.storeId,
+      });
+    }));
+    r.post('/direct-payment/contest', send(async (req) => contestSellerRefundAsync({
+      orderNumber: req.body?.orderNumber,
+      statement: req.body?.statement ?? null,
+      raisedBy: (await me(req))?.email ?? 'buyer',
+      storeId: req.storeId,
+    })));
+    r.get('/direct-payment/plan/:orderNumber', gate('Payments.Core.Transactions.View'), send((req) => postPaymentPlanAsync({
+      orderNumber: req.params.orderNumber,
     })));
 
     ctx.addRouter('/api/payments', r);

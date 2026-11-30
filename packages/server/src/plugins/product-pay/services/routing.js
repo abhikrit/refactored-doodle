@@ -369,7 +369,18 @@ export async function methodsForCheckoutAsync({
     for (const check of availabilityChecks) {
       if (check.systemNames.length && !check.systemNames.includes(adapter.systemName)) continue;
       const answer = await check.fn({
-        systemName: adapter.systemName, cart: lines, customer, address, fulfilment, storeId,
+        systemName: adapter.systemName,
+        cart: lines,
+        customer,
+        address,
+        fulfilment,
+        storeId,
+        // the order value and the sellers matter to a feature rule as much as the cart does
+        // (AC-PAY-009-01-03 the wallet balance, AC-PAY-035-01-03 one seller only)
+        total,
+        pickupPointId,
+        sellerIds,
+        multiSeller,
       });
       if (answer && answer.available === false) {
         refusedByFeature = { ...answer, feature: check.feature };

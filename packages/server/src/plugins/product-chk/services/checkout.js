@@ -252,7 +252,12 @@ export async function validateAsync({
   // final cart, the fulfilment choice and the address, and answers with Pay.MethodNotAllowed
   // (AC-PAY-001-03-03). CHK's own check is that the method is active and, for a split cart,
   // group-capable (BR-CHK-022).
-  const paymentMethod = chosen || excluded?.reason === 'routing-rule'
+  // this call carries no customer, cart or address, so a method excluded by a PAY rule about the
+  // buyer (AC-PAY-006-03-01) or the cart (BR-PAY-022) would look inactive here. CHK reports only
+  // what is genuinely its own: a method the store does not have active, and a split cart with a
+  // method that cannot take one payment.
+  const inactive = !(methods.activeSystemNames ?? []).includes(paymentMethodSystemName);
+  const paymentMethod = chosen || !(inactive || excluded?.reason === 'no-group-support')
     ? { valid: true }
     : {
       valid: false,

@@ -73,7 +73,7 @@ async function auditRefundAsync({
 /** Opens a refund against a transaction. The money has not moved yet. */
 export async function openRefundAsync({
   transactionId, amount, reason = null, sourceType = 'Manual', sourceId = null,
-  requestedBy = 'finance', storeId = 1, orderNumber = null,
+  requestedBy = 'finance', storeId = 1, orderNumber = null, destination = null,
 }) {
   const transaction = await repository('PaymentTransaction').getByIdAsync(Number(transactionId));
   if (!transaction) return { ok: false, message: 'no such payment transaction' };
@@ -100,6 +100,9 @@ export async function openRefundAsync({
     providerReference: null,
     expectedCompletionDays: await expectedDaysAsync(transaction.methodSystemName ?? transaction.systemName, storeId),
     providerSideOnly: transaction.status === TX.SuccessfulAfterCancel,
+    // PAY-009 AC-PAY-009-03-01: 'wallet' when the shopper asked for the money in their wallet,
+    // otherwise it goes back the way they paid
+    destination: destination === 'wallet' ? 'wallet' : null,
     storeId,
     createdOnUtc: new Date().toISOString(),
   });
@@ -201,6 +204,40 @@ export async function completeRefundAsync({
   if (adjustment?.fees?.adjustments?.length) {
     await applyFeeAdjustmentAsync({ orderId: refund.orderId, adjustments: adjustment.fees.adjustments });
   }
+  // AC-PAY-010-01-03: the split rows themselves are reduced by the same proportions
+  let splitReversal = null;
+  if (adjustment?.splits?.length) {
+    const { reverseSplitsAsync } = await import('./splits.js');
+    splitReversal = await reverseSplitsAsync({
+      orderId: refund.orderId,
+      adjustments: adjustment.splits.map((row) => ({
+        splitId: row.splitId,
+        orderItemId: row.orderItemId,
+        sellerShare: row.sellerShare,
+        logisticsFee: row.logisticsFee,
+        commissionTax: row.commissionTax,
+        refunded: itemLines.find((l) => Number(l.orderItemId) === Number(row.orderItemId))?.amount ?? 0,
+      })),
+      actor,
+      storeId,
+    });
+  }
+
+  // AC-PAY-009-03-01: where the shopper asked for the money in their wallet, the wallet is
+  // credited and the ledger entry carries the order reference. PAY-009 owns the wallet half.
+  let walletCredit = null;
+  if (refund.destination === 'wallet' && refund.orderId) {
+    const { creditRefundAsync } = await import('./wallet.js');
+    const order = await repository('Order').getByIdAsync(Number(refund.orderId));
+    walletCredit = await creditRefundAsync({
+      customerId: order?.customerId ?? null,
+      amount: refund.amount,
+      orderId: refund.orderId,
+      refundId: refund.id,
+      actor,
+      storeId,
+    });
+  }
 
   if (refund.providerSideOnly === true || transaction?.status === TX.SuccessfulAfterCancel) {
     orderNote = await repository('OrderNote').insertAsync({
@@ -287,6 +324,9 @@ export async function completeRefundAsync({
     nativeMethod: nativeRefund?.through ?? null,
     orderNoteOnly: Boolean(orderNote),
     adjustment,
+    splitReversal,
+    walletCredit,
+    destination: refund.destination ?? 'the way the shopper paid',
     notifications,
     moduleEvent: 'Refund.Completed',
     messageKey: orderNote ? 'Pay.RefundAfterCancel' : 'Pay.RefundStatus',
@@ -435,6 +475,7 @@ export async function requestRefundAsync({
   orderNumber = null, orderId = null, lines = [], parts = [], amount = null, reason = null,
   sourceType = 'Manual', sourceId = null, idempotencyKey = null, caller = 'PAY',
   requestedBy = 'finance', storeId = 1, checkoutSessionId = null, transactionId = null,
+  destination = null,
 }) {
   if (!REFUND_CALLERS.includes(caller)) {
     await repository('Log').insertAsync({
@@ -520,6 +561,7 @@ export async function requestRefundAsync({
       requestedBy,
       storeId,
       orderNumber: order.orderNumber,
+      destination,
     });
     if (opened.ok !== true) return opened;
 

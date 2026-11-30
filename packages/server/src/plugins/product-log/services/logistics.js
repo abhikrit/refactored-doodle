@@ -7,6 +7,7 @@
 // Carrier calls go to the mocks (P-3). LOG-011/022/023/024/032 are held by FG-06.
 
 import { repository } from '../../../core/repository.js';
+import { checkShipmentAllowedAsync } from '../../product-ord/services/shipment-guard.js';
 import { getSettingAsync } from '../../../core/settings.js';
 import { withLockAsync, lockKey } from '../../../core/locker.js';
 import { auditAsync } from '../../../core/audit.js';
@@ -81,6 +82,19 @@ export async function quoteFulfilmentAsync({ cart, storeId = 1 }) {
 export async function createShipmentAsync({ orderNumber, carrier = null, actor = 'logistics' }) {
   const order = await repository('Order').getOneAsync((o) => o.orderNumber === orderNumber);
   if (!order) throw new Error('order not found');
+  // BR-ORD-055: every shipment insert goes through the ORD-010 guard host, whoever asks for it -
+  // this page, a seller page, the API or code. LOG registers no guard and bypasses none.
+  const allowed = await checkShipmentAllowedAsync({ order, actor, source: 'LOG-010 shipment creation' });
+  if (allowed.ok === false) {
+    return {
+      ok: false,
+      refusedBy: allowed.refusedBy,
+      messageKey: allowed.messageKey,
+      message: allowed.message,
+      nothingSaved: true,
+      rule: 'BR-ORD-055',
+    };
+  }
   const items = await repository('OrderItem').getAllAsync((i) => i.orderId === order.id);
   const chosen = carrier ?? (await getSettingAsync('log.country.carriers', order.storeId, ['DHL']))[0];
   const adapter = mockRegistry[chosen];

@@ -318,6 +318,9 @@ export async function beginAttemptAsync({
     // and PAY-008 when the rail needs one.
     merchantReference: checkoutReference ?? orderGuid,
     paymentReference: null,
+    // the trade-finance instrument the buyer quoted at checkout (PAY-006 letter of credit).
+    // Never card data: a card never reaches the platform at all (BR-PAY-011).
+    instrument: data?.instrument ?? null,
     checkoutReference,
     orderGuid,
     checkoutSessionId,

@@ -72,10 +72,24 @@ export const payEventCodesRegistered = () => PAY_EVENT_CODES.map((entry) => ({
 export async function sendPayEventAsync({
   code, to = null, tokens = {}, storeId = 1, gateways = null, onlyChannels = null,
 }) {
+  // the TRK engine takes a resolved recipient ({ customer, email, phone, languageId }), so a
+  // named address is looked up first: that way the shopper's own channel order and language
+  // still apply (BR-TRK-031), rather than an address with no customer behind it.
+  let recipients = null;
+  if (to) {
+    const customer = await repository('Customer').getOneAsync((c) => c.email === to);
+    recipients = [{
+      customer: customer ?? null,
+      email: to,
+      phone: customer?.phone ?? null,
+      languageId: customer?.languageId ?? null,
+      resolvedBy: 'the address PAY was given',
+    }];
+  }
   const result = await sendNotificationAsync({
     key: code,
     tokens,
-    recipients: to ? [{ channel: 'email', address: to }] : null,
+    recipients,
     storeId,
     gateways,
     onlyChannels,

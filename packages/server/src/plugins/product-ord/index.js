@@ -8,6 +8,7 @@ import { registerPlacementParticipant } from '../product-chk/services/validation
 import {
   ordersAsync, orderAsync, advanceStageAsync, STAGES,
 } from './services/orders.js';
+import { shipmentGuardsRegistered } from './services/shipment-guard.js';
 import { currentCustomerAsync } from '../product-iam/services/identity.js';
 
 export default definePlugin({
@@ -47,8 +48,27 @@ export default definePlugin({
       startupOrder: 3220,
       note: 'Order console read model and the stage model (ORD-001, ORD-002).',
     });
+    // BR-ORD-055: ORD-010 owns the only IShipmentService.InsertShipmentAsync override and calls
+    // every registered guard provider (IC-ORD-11) in registration order, refusing the insert on
+    // the first refusal. Only the host seam is built in this wave: the ORD-010 hold itself, its
+    // release and the shipment status guards (IC-CHK-07) are not built, so PRD-ORD-010 is not
+    // claimed as built.
+    ctx.providers.claimOverride('IShipmentService', {
+      owner: 'Product.ORD',
+      feature: 'PRD-ORD-010',
+      startupOrder: 3000,
+      note: 'Shipment-guard host: calls the IC-ORD-11 providers and refuses the insert on the first refusal (BR-ORD-055).',
+    });
     const r = Router();
     r.get('/stages', (req, res) => res.json(STAGES));
+    r.get('/shipment-guards', (req, res) => res.json({
+      ok: true,
+      host: 'PRD-ORD-010',
+      contract: 'IC-ORD-11',
+      rule: 'BR-ORD-055',
+      failClosed: true,
+      guards: shipmentGuardsRegistered(),
+    }));
     r.get('/', async (req, res, next) => {
       try {
         const customer = await currentCustomerAsync(req.sessionId);

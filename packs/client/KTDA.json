@@ -33,7 +33,8 @@
       "Payments.PayPalStandard",
       "Payments.MPesa",
       "Payments.BankTransfer",
-      "Payments.LetterOfCredit"
+      "Payments.LetterOfCredit",
+      "Payments.Escrow"
     ],
     "shippingsettings.activeshippingratecomputationmethodsystemnames": [
       "Shipping.LogFeeEngine"

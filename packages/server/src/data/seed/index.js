@@ -256,6 +256,20 @@ async function seedCustomersAsync(clientId) {
       }],
     },
     {
+      // AC-PAY-006-03-01: letter of credit and escrow are offered only to a bulk buyer, and the
+      // KTDA pack names the BulkBuyer role, so the synthetic data has someone in it (P-5)
+      email: 'export.buyer@example.com',
+      firstName: 'Noor',
+      lastName: 'Al-Hassan',
+      roles: ['Registered', 'BulkBuyer', 'TradeBuyer'],
+      phone: '+254700000009',
+      password: 'demo',
+      company: 'Gulf Tea Importers LLC',
+      addresses: [{
+        firstName: 'Noor', lastName: 'Al-Hassan', addressLine1: '9 Corniche Road', city: 'Dubai', county: 'Dubai', country: 'Kenya', zip: '00100', phone: '+254700000009', landmark: 'Port district',
+      }],
+    },
+    {
       email: 'company.buyer@example.com',
       firstName: 'Daniel',
       lastName: 'Phiri',

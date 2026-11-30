@@ -346,6 +346,48 @@ function sanctionsAdapter({ systemName, name, feature }) {
   };
 }
 
+/**
+ * Escrow provider (PAY-007), section 12.1: open escrow, release stage, balance. The bank or PSP
+ * is not named in either client source (KG-07), so the mock is the contract only: the money is
+ * never real and a release is a recorded instruction.
+ */
+function escrowAdapter({ systemName, name, country, feature, decision }) {
+  const balances = new Map();
+  return {
+    systemName,
+    name,
+    category: 'escrow',
+    country,
+    feature,
+    decision,
+    interfaceName: 'IEscrowAdapter (PAY section 12.1)',
+    async openEscrowAsync({ orderReference, amount, currency }) {
+      return guarded(systemName, 'OpenEscrow', { orderReference, amount }, async () => {
+        const reference = ref('ESC-');
+        balances.set(reference, Number(amount ?? 0));
+        return { status: 'Held', providerReference: reference, balance: Number(amount ?? 0), currency };
+      });
+    },
+    async releaseStageAsync({ providerReference, amount, reference }) {
+      return guarded(systemName, 'ReleaseStage', { providerReference, amount }, async () => {
+        const held = balances.get(providerReference);
+        if (held !== undefined) balances.set(providerReference, Number((held - Number(amount ?? 0)).toFixed(2)));
+        return {
+          status: 'Released',
+          providerReference: ref('REL-'),
+          instructionReference: reference ?? null,
+          balance: balances.get(providerReference) ?? null,
+        };
+      });
+    },
+    async balanceAsync({ providerReference }) {
+      return guarded(systemName, 'Balance', { providerReference }, async () => ({
+        providerReference, balance: balances.get(providerReference) ?? 0,
+      }));
+    },
+  };
+}
+
 function fiscalAdapter({
   systemName, name, country, feature, decision,
 }) {
@@ -399,10 +441,19 @@ const adapters = [
   }),
   // Malawi payment rails (PAY-029, PAY-030, PAY-008, PAY-032)
   paymentAdapter({
+    systemName: 'Payments.Escrow', name: 'Escrow (staged release)', kind: 'offline', country: 'KE', feature: 'PRD-PAY-007', capture: 'manual', payloadName: 'bank-transfer',
+  }),
+  paymentAdapter({
     systemName: 'Payments.TnmMpamba', name: 'TNM Mpamba', kind: 'mobile-money', country: 'MW', feature: 'PRD-PAY-029', capture: 'push', payloadName: 'tnm-mpamba', requiresPhone: true, supportsGroupPayment: true, supportsQr: true,
   }),
   paymentAdapter({
     systemName: 'Payments.AirtelMoney', name: 'Airtel Money', kind: 'mobile-money', country: 'MW', feature: 'PRD-PAY-030', capture: 'push', payloadName: 'airtel-money', requiresPhone: true, supportsGroupPayment: true, supportsQr: true,
+  }),
+  paymentAdapter({
+    systemName: 'Payments.Wallet', name: 'Wallet balance', kind: 'offline', country: 'KE/MW', feature: 'PRD-PAY-009', capture: 'manual', payloadName: 'bank-transfer',
+  }),
+  paymentAdapter({
+    systemName: 'Payments.SellerDirect', name: "Pay the seller directly (seller's own account)", kind: 'mobile-money', country: 'KE/MW', feature: 'PRD-PAY-035', capture: 'push', payloadName: 'tnm-mpamba', requiresPhone: true,
   }),
   paymentAdapter({
     systemName: 'Payments.CashAtOutlet', name: 'Cash at a post office', kind: 'offline', country: 'MW', feature: 'PRD-PAY-008', capture: 'counter', payloadName: 'cash-at-outlet', offlineAtCounter: true,
@@ -437,6 +488,10 @@ const adapters = [
   }),
   carrierAdapter({
     systemName: 'PostGlobal', name: 'PostGlobal', country: 'MW', feature: 'PRD-INT-007',
+  }),
+  // Escrow (PAY-007) - the provider is not named (KG-07); decision PAY-DIRECT / LIC-01
+  escrowAdapter({
+    systemName: 'Escrow.Provider', name: 'Escrow account (bank or PSP, not named - KG-07)', country: 'KE/MW', feature: 'PRD-PAY-007', decision: 'PAY-DIRECT / LIC-01',
   }),
   // Fiscal e-invoicing (PAY-026, PAY-027) - decision E-INV
   fiscalAdapter({
