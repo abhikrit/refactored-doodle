@@ -22,7 +22,7 @@ import {
 } from './services/connector.js';
 import {
   methodsForCheckoutAsync, methodAdminListAsync, saveRuleAsync, setRuleActiveAsync, rulesAsync,
-  setMethodActiveAsync, registerRoutingValidator, locationTypeAsync,
+  setMethodActiveAsync, registerRoutingValidator, locationTypeAsync, registerMethodAvailability,
 } from './services/routing.js';
 import {
   linkSubOrderAsync, applyCallbackAsync, retryAsync, paymentStatusAsync, transactionsAsync,
@@ -30,6 +30,28 @@ import {
   postProcessPaymentAsync, SM_PAY_01, NATIVE_PAYMENT_STATUS,
 } from './services/transactions.js';
 import { confirmPushAsync, markPaidOfflineAsync } from './services/payments.js';
+import {
+  registerCardGatewayAsync, startCardPaymentAsync, cardCallbackAsync, captureCardPaymentAsync,
+  refundCardPaymentAsync, cardStorageCheckAsync, cardFrameworkViewAsync, paypalPaymentAsync,
+  paypalRefundAsync, cardGateways,
+} from './services/cards.js';
+import {
+  registerMobileMoneyProviderAsync, mobileMoneyProviders, requestPaymentAsync, qrPaymentAsync,
+  providerCallbackAsync, runStatusQueryTaskAsync, recordReversalAsync, refundToWalletAsync,
+  waitingStateAsync, waitSettingsAsync,
+} from './services/mobile-money.js';
+import {
+  bankAccountsAsync, issueInstructionsAsync, importStatementAsync, fetchStatementAsync,
+  bankNotificationAsync, unpaidTimeoutOwnerAsync, nativeReminderStateAsync,
+  reconciliationLinesAsync, awaitingFundsAsync,
+} from './services/bank-transfer.js';
+import {
+  codRulesAsync, codMethodAvailabilityAsync, issueOutletReferenceAsync, takeCashAtOutletAsync,
+  reconcileOutletCashAsync, codInstructionsAsync, confirmCodCollectionAsync, matchInstrumentAsync,
+  awaitingCashAsync, receiptsAsync, COD_SYSTEM_NAME,
+} from './services/cash.js';
+import { openShiftAsync, closeShiftAsync, shiftsAsync } from './services/shifts.js';
+import { refundsAsync, SM_PAY_02 } from './services/refunds.js';
 
 /**
  * AC-PAY-024-01-01: each adapter declares its PaymentMethodType, its RecurringPaymentType and a
@@ -37,10 +59,41 @@ import { confirmPushAsync, markPaidOfflineAsync } from './services/payments.js';
  * offline rail has no provider callback, status query, reversal or refund API, so those come back
  * NotSupported and the console offers the manual path (AC-PAY-024-01-02).
  */
-function registerPaymentConnectors() {
+async function registerPaymentConnectors() {
   const registered = [];
   for (const adapter of Object.values(mockRegistry)) {
     if (adapter.category !== 'payment') continue;
+
+    // a card gateway is registered by the PAY-002 framework, which has SEC-003 review it first
+    // (BR-SEC-003) and declares it Redirection, because the shop never sees a card (BR-PAY-011)
+    if (adapter.kind === 'card') {
+      const card = await registerCardGatewayAsync({
+        systemName: adapter.systemName,
+        name: adapter.name,
+        feature: adapter.feature,
+        country: adapter.country,
+        tokenisation: adapter.tokenisation === true,
+        threeDSecure: adapter.threeDSecure === true,
+        supportsGroupPayment: adapter.supportsGroupPayment === true,
+      });
+      if (card.ok) registered.push(card.connector);
+      continue;
+    }
+
+    // a mobile-money rail is registered by the PAY-004 framework (AC-PAY-004-05-01)
+    if (adapter.kind === 'mobile-money') {
+      const wallet = await registerMobileMoneyProviderAsync({
+        systemName: adapter.systemName,
+        name: adapter.name,
+        feature: adapter.feature,
+        country: adapter.country,
+        supportsQr: adapter.supportsQr === true,
+        supportsGroupPayment: adapter.supportsGroupPayment === true,
+      });
+      if (wallet.ok) registered.push(wallet.connector);
+      continue;
+    }
+
     const offline = adapter.kind === 'offline';
     const methodType = adapter.kind === 'wallet' ? METHOD_TYPE.Redirection : METHOD_TYPE.Standard;
     registered.push(registerConnector({
@@ -117,7 +170,16 @@ export default definePlugin({
       note: 'Payment method offer and routing rules (PAY-001, PAY-024). Order payment status is written only by the CHK-003 IOrderProcessingService host (BR-PAY-010).',
     });
 
-    const connectors = registerPaymentConnectors();
+    const connectors = await registerPaymentConnectors();
+
+    // BR-PAY-022: cash on delivery needs every item, every seller and the delivery area to allow
+    // it. That is PAY-008's rule about its own method, registered with the PAY-001 framework.
+    registerMethodAvailability({
+      feature: 'PRD-PAY-008',
+      systemNames: [COD_SYSTEM_NAME],
+      name: 'cash on delivery is allowed for every item, seller and area (BR-PAY-022)',
+      fn: codMethodAvailabilityAsync,
+    });
 
     // IC-PAY-03, consumed by CHK-003 as IC-CHK-02: the routing check runs again on the final
     // cart before payment (AC-PAY-001-03-03).
@@ -158,6 +220,19 @@ export default definePlugin({
       content: {
         inapp: 'Your payment did not go through. You can try again or choose another method.',
         sms: 'Your payment did not go through. You can try again or choose another method.',
+      },
+    });
+
+    // BR-PAY-160: the reversal notice finance gets is a PAY event code registered with TRK-005
+    registerEventCodeAsync({
+      code: 'Pay.ReversalRecorded',
+      owningModule: 'Product.PAY',
+      feature: 'PRD-PAY-004',
+      category: 'Payments',
+      defaultChannels: ['email'],
+      content: {
+        email: 'The provider reversed payment {reference} for order {order}.',
+        inapp: 'The provider reversed payment {reference} for order {order}.',
       },
     });
 
@@ -230,15 +305,26 @@ export default definePlugin({
     })));
 
     /* -- PRD-PAY-024 the provider callback route ---------------------------------------- */
+    // One route per adapter, as IC-PAY-01 states: the SDK verifies the callback, then the rail's
+    // own framework applies it (cards: PAY-002; mobile money: PAY-004).
     r.post('/callbacks/:systemName', send(async (req) => {
-      const verification = await verifyCallbackAsync({
-        systemName: req.params.systemName,
-        payload: req.body ?? {},
+      const systemName = req.params.systemName;
+      const adapter = mockRegistry[systemName] ?? null;
+      const common = {
+        systemName,
+        providerRef: req.body?.providerRef,
         signature: req.get('x-signature') ?? req.body?.signature ?? null,
         token: req.get('x-callback-token') ?? req.body?.token ?? null,
         ip: req.ip ?? null,
         storeId: req.storeId,
-      });
+      };
+      if (adapter?.kind === 'card' || adapter?.kind === 'wallet') {
+        return cardCallbackAsync({ ...common, outcome: req.body?.outcome ?? 'success', payload: req.body ?? {} });
+      }
+      if (adapter?.kind === 'mobile-money') {
+        return providerCallbackAsync({ ...common, accept: req.body?.accept !== false });
+      }
+      const verification = await verifyCallbackAsync({ ...common, payload: req.body ?? {} });
       if (!verification.verified) {
         return { ok: false, verified: false, reason: verification.reason, nothingChanged: true };
       }
@@ -249,6 +335,183 @@ export default definePlugin({
         storeId: req.storeId,
       });
     }));
+
+    /* -- PRD-PAY-002 cards, PRD-PAY-031 / PRD-PAY-032 the client gateways --------------- */
+    r.get('/cards/gateways', send(() => cardGateways()));
+    r.post('/cards/start', send(async (req) => startCardPaymentAsync({
+      systemName: req.body?.systemName,
+      amount: req.body?.amount,
+      currency: req.body?.currency,
+      checkoutReference: req.body?.checkoutReference ?? null,
+      orderGuid: req.body?.orderGuid ?? null,
+      orderId: req.body?.orderId ?? null,
+      customer: await me(req),
+      storeId: req.storeId,
+      data: req.body?.paymentData ?? {},
+    })));
+    r.post('/cards/:orderNumber/capture', gate('Payments.Core.Transactions.CreateEditDelete'), send((req) => captureCardPaymentAsync({
+      orderNumber: req.params.orderNumber,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/cards/:orderNumber/refund', gate('Payments.Core.Refunds.Request'), send((req) => refundCardPaymentAsync({
+      orderNumber: req.params.orderNumber,
+      amount: req.body?.amount ?? null,
+      reason: req.body?.reason ?? null,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/cards', gate('Configuration.ManageSettings'), send((req) => cardFrameworkViewAsync({ storeId: req.storeId })));
+    r.get('/admin/card-storage', gate('Payments.Core.Transactions.View'), send(() => cardStorageCheckAsync()));
+
+    /* -- PRD-PAY-003 PayPal (held by K-08) ---------------------------------------------- */
+    r.post('/paypal/start', send(async (req) => paypalPaymentAsync({
+      amount: req.body?.amount,
+      currency: req.body?.currency,
+      checkoutReference: req.body?.checkoutReference ?? null,
+      orderId: req.body?.orderId ?? null,
+      customer: await me(req),
+      storeId: req.storeId,
+    })));
+    r.post('/paypal/:orderNumber/refund', gate('Payments.Core.Refunds.Request'), send((req) => paypalRefundAsync({
+      orderNumber: req.params.orderNumber,
+      amount: req.body?.amount ?? null,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+
+    /* -- PRD-PAY-004 mobile money, PRD-PAY-028 / 029 / 030 the rails -------------------- */
+    r.get('/mobile/providers', send(() => mobileMoneyProviders()));
+    r.get('/mobile/settings', send((req) => waitSettingsAsync(req.storeId)));
+    r.post('/mobile/request', send(async (req) => requestPaymentAsync({
+      systemName: req.body?.systemName,
+      phone: req.body?.phone,
+      amount: req.body?.amount,
+      currency: req.body?.currency,
+      checkoutReference: req.body?.checkoutReference ?? null,
+      orderId: req.body?.orderId ?? null,
+      orderGuid: req.body?.orderGuid ?? null,
+      customer: await me(req),
+      storeId: req.storeId,
+    })));
+    r.get('/mobile/waiting/:providerRef', send((req) => waitingStateAsync({
+      providerRef: req.params.providerRef, storeId: req.storeId,
+    })));
+    r.post('/mobile/qr', send((req) => qrPaymentAsync({
+      transactionId: req.body?.transactionId, storeId: req.storeId,
+    })));
+    r.post('/mobile/status-query', gate('Payments.Core.Transactions.CreateEditDelete'), send((req) => runStatusQueryTaskAsync({
+      storeId: req.storeId, reportAs: req.body?.reportAs ?? null,
+    })));
+    r.post('/mobile/reversal', gate('Payments.Core.Transactions.CreateEditDelete'), send((req) => recordReversalAsync({
+      providerRef: req.body?.providerRef,
+      amount: req.body?.amount ?? null,
+      reason: req.body?.reason ?? null,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/mobile/:orderNumber/refund', gate('Payments.Core.Refunds.Request'), send((req) => refundToWalletAsync({
+      orderNumber: req.params.orderNumber,
+      amount: req.body?.amount ?? null,
+      reason: req.body?.reason ?? null,
+      completeNow: req.body?.completeNow !== false,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+
+    /* -- PRD-PAY-005 bank transfer ------------------------------------------------------ */
+    r.get('/bank/instructions/:orderNumber', send((req) => issueInstructionsAsync({
+      orderNumber: req.params.orderNumber, storeId: req.storeId,
+    })));
+    r.post('/bank/notification', send((req) => bankNotificationAsync({
+      reference: req.body?.reference,
+      amount: req.body?.amount,
+      currency: req.body?.currency ?? null,
+      scope: req.get('x-api-scope') ?? req.body?.scope ?? null,
+      caller: req.body?.caller ?? 'bank',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/bank/accounts', gate('Configuration.ManageSettings'), send((req) => bankAccountsAsync({ storeId: req.storeId })));
+    r.get('/admin/bank/awaiting', gate('Payments.Core.Transactions.View'), send((req) => awaitingFundsAsync({ storeId: req.storeId })));
+    r.get('/admin/bank/timeout-owner', gate('Payments.Core.Transactions.View'), send((req) => unpaidTimeoutOwnerAsync({
+      systemName: req.query.systemName ?? 'Payments.BankTransfer', storeId: req.storeId,
+    })));
+    r.get('/admin/bank/native-reminders', gate('Payments.Core.Transactions.View'), send((req) => nativeReminderStateAsync({ storeId: req.storeId })));
+    r.post('/admin/bank/statement', gate('Payments.Core.Reconciliation.CreateEditDelete'), send((req) => importStatementAsync({
+      lines: req.body?.lines ?? [],
+      source: req.body?.source ?? 'upload',
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.post('/admin/bank/fetch-statement', gate('Payments.Core.Reconciliation.CreateEditDelete'), send((req) => fetchStatementAsync({
+      date: req.body?.date ?? null,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+    r.get('/admin/reconciliation-lines', gate('Payments.Core.Transactions.View'), send((req) => reconciliationLinesAsync({
+      onlyExceptions: req.query.exceptions === 'true',
+    })));
+
+    /* -- PRD-PAY-008 cash on delivery and cash at an outlet ----------------------------- */
+    r.get('/cash/instructions/:orderNumber', send(async (req) => {
+      const order = await ctx.repository('Order').getOneAsync((o) => o.orderNumber === req.params.orderNumber);
+      return (order?.paymentMethodSystemName === COD_SYSTEM_NAME)
+        ? codInstructionsAsync({ orderNumber: req.params.orderNumber })
+        : issueOutletReferenceAsync({ orderNumber: req.params.orderNumber, storeId: req.storeId });
+    }));
+    r.get('/admin/cod-rules', gate('Configuration.ManageSettings'), send((req) => codRulesAsync({ storeId: req.storeId })));
+    r.get('/outlet/awaiting', gate('Payments.Core.CashUp.CreateEditDelete'), send((req) => awaitingCashAsync({ storeId: req.storeId })));
+    r.get('/outlet/receipts', gate('Payments.Core.CashUp.CreateEditDelete'), send((req) => receiptsAsync({
+      outletId: req.query.outletId ?? null,
+    })));
+    r.post('/outlet/take-cash', gate('Payments.Core.CashUp.CreateEditDelete'), send((req) => takeCashAtOutletAsync({
+      reference: req.body?.reference,
+      outletId: req.body?.outletId,
+      staffId: req.body?.staffId ?? req.customer?.id,
+      staffName: req.body?.staffName ?? `${req.customer?.firstName ?? ''} ${req.customer?.lastName ?? ''}`.trim(),
+      amount: req.body?.amount ?? null,
+      actor: req.actorEmail ?? req.customer?.email ?? 'agent',
+      storeId: req.storeId,
+    })));
+    r.get('/outlet/shifts', gate('Payments.Core.CashUp.CreateEditDelete'), send((req) => shiftsAsync({
+      outletId: req.query.outletId ?? null, status: req.query.status ?? null,
+    })));
+    r.post('/outlet/shifts', gate('Payments.Core.CashUp.CreateEditDelete'), send((req) => openShiftAsync({
+      outletId: req.body?.outletId,
+      staffId: req.body?.staffId ?? req.customer?.id,
+      staffName: req.body?.staffName ?? `${req.customer?.firstName ?? ''} ${req.customer?.lastName ?? ''}`.trim(),
+      storeId: req.storeId,
+    })));
+    r.post('/outlet/shifts/:id/close', gate('Payments.Core.CashUp.CreateEditDelete'), send((req) => closeShiftAsync({
+      shiftId: req.params.id,
+      countedCash: req.body?.countedCash,
+      actor: req.actorEmail ?? req.customer?.email ?? 'agent',
+      storeId: req.storeId,
+    })));
+    r.post('/outlet/reconcile', gate('Payments.Core.Reconciliation.CreateEditDelete'), send((req) => reconcileOutletCashAsync({
+      outletId: req.body?.outletId ?? null, storeId: req.storeId,
+    })));
+    r.post('/cod/collected', gate('Payments.Core.Transactions.CreateEditDelete'), send((req) => confirmCodCollectionAsync({
+      orderNumber: req.body?.orderNumber,
+      proofOfDeliveryId: req.body?.proofOfDeliveryId ?? null,
+      collectedAmount: req.body?.collectedAmount ?? null,
+      actor: req.actorEmail ?? req.customer?.email ?? 'courier',
+      storeId: req.storeId,
+    })));
+    r.post('/instruments/match', gate('Payments.Core.Transactions.CreateEditDelete'), send((req) => matchInstrumentAsync({
+      orderNumber: req.body?.orderNumber,
+      instrument: req.body?.instrument ?? 'cheque',
+      reference: req.body?.reference,
+      amount: req.body?.amount,
+      actor: req.actorEmail ?? req.customer?.email ?? 'finance',
+      storeId: req.storeId,
+    })));
+
+    /* -- the refund records these rails open (PAY-016 owns refunds end to end) ---------- */
+    r.get('/refunds', gate('Payments.Core.Transactions.View'), send((req) => refundsAsync({
+      orderNumber: req.query.orderNumber ?? null,
+    })));
+    r.get('/refunds/state-model', gate('Payments.Core.Transactions.View'), send(() => SM_PAY_02));
     // the mobile-money handset confirmation the prototype's waiting page posts
     r.post('/callback', send((req) => confirmPushAsync({
       providerRef: req.body?.providerRef, accept: req.body?.accept !== false, storeId: req.storeId,
@@ -308,8 +571,13 @@ export default definePlugin({
     ctx.addRouter('/api/payments', r);
     ctx.declare({
       built: true,
-      owns: ['PRD-PAY-001', 'PRD-PAY-004', 'PRD-PAY-011', 'PRD-PAY-012', 'PRD-PAY-024', 'PRD-PAY-036'],
-      note: `${connectors.length} payment connectors registered through IC-PAY-01; routing rules, the SM-PAY-01 lifecycle and idempotency are built in batch A`,
+      owns: [
+        'PRD-PAY-001', 'PRD-PAY-002', 'PRD-PAY-003', 'PRD-PAY-004', 'PRD-PAY-005', 'PRD-PAY-008',
+        'PRD-PAY-011', 'PRD-PAY-012', 'PRD-PAY-024', 'PRD-PAY-028', 'PRD-PAY-029', 'PRD-PAY-030',
+        'PRD-PAY-031', 'PRD-PAY-032', 'PRD-PAY-036',
+      ],
+      heldWithPrototypeDefault: ['PRD-PAY-003', 'PRD-PAY-031', 'PRD-PAY-032'],
+      note: `${connectors.length} payment connectors registered through IC-PAY-01; the routing rules, the SM-PAY-01 lifecycle and idempotency came with batch A, the card, mobile-money, bank-transfer and cash rails with batch B`,
     });
     // the operations not supported by any installed adapter, so the console shows the manual path
     const unsupported = await callAsync('Payments.CashAtOutlet', 'GetStatement', {});

@@ -83,7 +83,8 @@ const ref = (prefix) => `${prefix}${Math.random().toString(36).slice(2, 10).toUp
 function paymentAdapter({
   systemName, name, kind, country, feature, interfaceName = 'IPaymentMethod',
   supportsGroupPayment = false, supportsRefund = true, capture = 'immediate', payloadName,
-  requiresPhone = false, offlineAtCounter = false,
+  requiresPhone = false, offlineAtCounter = false, hostedPage = false, threeDSecure = false,
+  tokenisation = false, supportsQr = false, authorizeOnly = false,
 }) {
   return {
     systemName,
@@ -98,10 +99,30 @@ function paymentAdapter({
     capture,
     requiresPhone,
     offlineAtCounter,
+    // a card gateway takes the card on its own page (PAY-002, BR-PAY-011): the shop is given a
+    // URL to send the shopper to, and hears the result on the callback route
+    hostedPage,
+    threeDSecure,
+    tokenisation,
+    supportsQr,
+    authorizeOnly,
     /** IPaymentMethod.ProcessPaymentAsync */
     async processPaymentAsync(request) {
       return guarded(systemName, 'ProcessPayment', request, async () => {
         const sample = payload(payloadName) ?? {};
+        if (hostedPage) {
+          // the shop never sees a card: it only gets somewhere to send the shopper
+          const reference = ref('TXN-');
+          return {
+            status: 'Pending',
+            providerRef: reference,
+            redirectUrl: `mock://${String(systemName).toLowerCase()}/hosted-page/${reference}`,
+            customerAction: 'Continue to the bank page to enter your card details',
+            threeDSecure,
+            tokenisation,
+            raw: sample.request ?? null,
+          };
+        }
         if (capture === 'push') {
           // A mobile-money STK push: the customer confirms on the handset. The prototype
           // returns Pending and the confirm step calls confirmPushAsync.
@@ -120,6 +141,16 @@ function paymentAdapter({
             raw: sample.request ?? null,
           };
         }
+        if (capture === 'manual') {
+          // a bank transfer or a letter of credit: the order waits for the money to arrive, and
+          // the payment is matched to it later (PAY-005, PAY-006)
+          return {
+            status: 'Pending',
+            providerRef: ref('BT-'),
+            customerAction: 'Transfer the amount using the payment reference on your order',
+            raw: sample.request ?? null,
+          };
+        }
         return {
           status: 'Paid',
           providerRef: ref(`${systemName.slice(-4).toUpperCase()}-`),
@@ -127,19 +158,74 @@ function paymentAdapter({
         };
       });
     },
-    /** Mobile-money callback: the handset confirmation (or its rejection). */
-    async confirmPushAsync({ providerRef, accept = true }) {
-      return guarded(systemName, 'Callback', { providerRef, accept }, async () => {
+    /**
+     * The provider's callback: the handset confirmation of a mobile-money push, or the result of
+     * a card payment on the gateway's hosted page. `outcome` is what the provider reports:
+     * success, authorised (funds held, not captured) or failure.
+     */
+    async confirmPushAsync({ providerRef, accept = true, outcome = null }) {
+      const reported = outcome ?? (accept ? 'success' : 'failure');
+      return guarded(systemName, 'Callback', { providerRef, outcome: reported }, async () => {
         const sample = payload(payloadName) ?? {};
-        if (!accept) {
+        if (reported === 'failure') {
           return {
             status: 'Failed', providerRef, reason: 'Request cancelled by user', raw: sample.callbackCancelled ?? null,
           };
         }
+        const ids = hostedPage
+          ? {
+            authorizationTransactionId: ref('AUTH-'),
+            captureTransactionId: reported === 'authorised' ? null : ref('CAP-'),
+            gatewayToken: tokenisation ? ref('tok_') : null,
+            maskedLastDigits: '4242',
+            threeDSecure: threeDSecure ? 'authenticated' : 'not offered',
+          }
+          : {};
+        if (reported === 'authorised') {
+          return {
+            status: 'Authorized', providerRef, ...ids, raw: sample.callback ?? null,
+          };
+        }
         return {
-          status: 'Paid', providerRef, receipt: ref('RCPT-'), raw: sample.callback ?? null,
+          status: 'Paid', providerRef, receipt: ref('RCPT-'), ...ids, raw: sample.callback ?? null,
         };
       });
+    },
+
+    /** The capture of an authorisation the gateway is holding. */
+    async captureAsync({ providerRef }) {
+      return guarded(systemName, 'Capture', { providerRef }, async () => ({
+        status: 'Paid', providerRef, captureTransactionId: ref('CAP-'),
+      }));
+    },
+
+    /** IPaymentConnector QueryStatus: what the provider says about a reference right now. */
+    async queryStatusAsync({ providerRef, reportAs = null }) {
+      return guarded(systemName, 'QueryStatus', { providerRef }, async () => ({
+        providerRef,
+        status: reportAs ?? 'Unknown',
+        queriedOnUtc: new Date().toISOString(),
+      }));
+    },
+
+    /** A provider-side reversal of a payment that had succeeded. */
+    async reverseAsync({ providerRef, amount = null, reason = null }) {
+      return guarded(systemName, 'Reverse', { providerRef, amount, reason }, async () => ({
+        status: 'Reversed', providerRef, reversalRef: ref('REV-'), amount, reason,
+      }));
+    },
+
+    /** The QR code a provider that supports it shows for the same payment reference. */
+    async qrAsync({ reference, amount }) {
+      if (!supportsQr) {
+        return { ok: false, notSupported: true, message: `${name} does not support QR payments` };
+      }
+      return guarded(systemName, 'Qr', { reference, amount }, async () => ({
+        ok: true,
+        providerRef: ref('QR-'),
+        qrPayload: `mock://${String(systemName).toLowerCase()}/qr?ref=${reference}&amount=${amount}`,
+        expiresInSeconds: 300,
+      }));
     },
     async refundAsync({ providerRef, amount }) {
       return guarded(systemName, 'Refund', { providerRef, amount }, async () => ({
@@ -289,13 +375,16 @@ function fiscalAdapter({
 const adapters = [
   // Kenya payment rails (PAY-002, PAY-003, PAY-004, PAY-005, PAY-006, PAY-031)
   paymentAdapter({
-    systemName: 'Payments.MPesa', name: 'M-Pesa (Safaricom Daraja)', kind: 'mobile-money', country: 'KE', feature: 'PRD-PAY-028', capture: 'push', payloadName: 'mpesa-stkpush', requiresPhone: true, supportsGroupPayment: true,
+    systemName: 'Payments.MPesa', name: 'M-Pesa (Safaricom Daraja)', kind: 'mobile-money', country: 'KE', feature: 'PRD-PAY-028', capture: 'push', payloadName: 'mpesa-stkpush', requiresPhone: true, supportsGroupPayment: true, supportsQr: true,
   }),
   paymentAdapter({
-    systemName: 'Payments.KtdaBankGateway', name: 'KTDA bank card gateway (CBK-regulated bank, not named - KG-04)', kind: 'card', country: 'KE', feature: 'PRD-PAY-031', payloadName: 'card-gateway', supportsGroupPayment: true,
+    systemName: 'Payments.KtdaBankGateway', name: 'KTDA bank card gateway (CBK-regulated bank, not named - KG-04)', kind: 'card', country: 'KE', feature: 'PRD-PAY-031', payloadName: 'card-gateway', supportsGroupPayment: true, hostedPage: true, threeDSecure: true, tokenisation: true,
   }),
   paymentAdapter({
-    systemName: 'Payments.Card', name: 'Card payments', kind: 'card', country: 'KE', feature: 'PRD-PAY-002', payloadName: 'card-gateway', supportsGroupPayment: true,
+    systemName: 'Payments.Card', name: 'Card payments', kind: 'card', country: 'KE', feature: 'PRD-PAY-002', payloadName: 'card-gateway', supportsGroupPayment: true, hostedPage: true, threeDSecure: true, tokenisation: true,
+  }),
+  paymentAdapter({
+    systemName: 'Payments.MpcCardGateway', name: 'Malawi Post card gateway (gateway not named - MG-03)', kind: 'card', country: 'MW', feature: 'PRD-PAY-032', payloadName: 'card-gateway', supportsGroupPayment: true, hostedPage: true, threeDSecure: true, tokenisation: true,
   }),
   paymentAdapter({
     // a Redirection-type rail that can take one payment for a split checkout: BR-PAY-014 states
@@ -310,10 +399,10 @@ const adapters = [
   }),
   // Malawi payment rails (PAY-029, PAY-030, PAY-008, PAY-032)
   paymentAdapter({
-    systemName: 'Payments.TnmMpamba', name: 'TNM Mpamba', kind: 'mobile-money', country: 'MW', feature: 'PRD-PAY-029', capture: 'push', payloadName: 'tnm-mpamba', requiresPhone: true, supportsGroupPayment: true,
+    systemName: 'Payments.TnmMpamba', name: 'TNM Mpamba', kind: 'mobile-money', country: 'MW', feature: 'PRD-PAY-029', capture: 'push', payloadName: 'tnm-mpamba', requiresPhone: true, supportsGroupPayment: true, supportsQr: true,
   }),
   paymentAdapter({
-    systemName: 'Payments.AirtelMoney', name: 'Airtel Money', kind: 'mobile-money', country: 'MW', feature: 'PRD-PAY-030', capture: 'push', payloadName: 'airtel-money', requiresPhone: true, supportsGroupPayment: true,
+    systemName: 'Payments.AirtelMoney', name: 'Airtel Money', kind: 'mobile-money', country: 'MW', feature: 'PRD-PAY-030', capture: 'push', payloadName: 'airtel-money', requiresPhone: true, supportsGroupPayment: true, supportsQr: true,
   }),
   paymentAdapter({
     systemName: 'Payments.CashAtOutlet', name: 'Cash at a post office', kind: 'offline', country: 'MW', feature: 'PRD-PAY-008', capture: 'counter', payloadName: 'cash-at-outlet', offlineAtCounter: true,

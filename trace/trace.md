@@ -1,6 +1,6 @@
 # Trace report
 
-Generated 2026-11-28T11:56:25.434Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
+Generated 2026-11-30T06:07:52.256Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
 
 ## 1. Reconciliation
 
@@ -11,15 +11,15 @@ its criteria tested and the rest not is partial, and is never counted as built.
 
 | State | Features | Meaning |
 |---|---|---|
-| Built and passing | 98 | Every AC of the feature has a passing test named by the AC ID |
-| Partly covered | 4 | Some ACs have passing tests, the rest have none yet |
-| Held, prototype default | 86 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
+| Built and passing | 108 | Every AC of the feature has a passing test named by the AC ID |
+| Partly covered | 3 | Some ACs have passing tests, the rest have none yet |
+| Held, prototype default | 83 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
 | Mocked externally | 24 | External-system feature standing behind a mock adapter (P-3) |
-| Not built | 222 | Scaffolded in Session 0, built in its own session |
+| Not built | 216 | Scaffolded in Session 0, built in its own session |
 | **Total** | **434** | reconciles: yes |
 
 Acceptance criteria in the product: 2850. Criteria with a test in this repository:
-760 (760 passing, 0 failing).
+799 (799 passing, 0 failing).
 
 ## 2. Coverage by area and wave
 
@@ -35,7 +35,7 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 | 2 Catalogue | SRC | Search, discovery and merchandising | 27 | 0 | 0 | 4 | 1 | 22 |
 | 3 Buy | CHK | Cart and checkout | 19 | 19 | 0 | 0 | 0 | 0 |
 | 3 Buy | ORD | Orders and B2B transactions (RFQ, contracts, requisitions, offers, group buying) | 28 | 0 | 2 | 11 | 0 | 15 |
-| 3 Buy | PAY | Payments, tax, settlement and reconciliation | 36 | 4 | 1 | 14 | 0 | 17 |
+| 3 Buy | PAY | Payments, tax, settlement and reconciliation | 36 | 14 | 0 | 11 | 0 | 11 |
 | 4 Fulfil | DOC | Documents and records | 6 | 0 | 0 | 2 | 1 | 3 |
 | 4 Fulfil | LOG | Shipping, logistics and fulfilment | 32 | 0 | 1 | 6 | 2 | 23 |
 | 4 Fulfil | RET | Returns, refunds and disputes | 11 | 0 | 0 | 4 | 0 | 7 |
@@ -54,8 +54,8 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 
 | Client | Requirements | Mapped to a feature | Demonstrated in the prototype | Project service |
 |---|---|---|---|---|
-| KTDA | 95 | 80 | 27 | 17 |
-| Malawi Post | 411 | 374 | 100 | 38 |
+| KTDA | 95 | 80 | 33 | 17 |
+| Malawi Post | 411 | 374 | 107 | 38 |
 
 "Demonstrated in the prototype" means at least one feature that delivers the requirement has a
 passing AC-named test here. It is not a compliance statement: the compliance status of each
@@ -516,8 +516,40 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-PAY-001-03-01 | PRD-PAY-001 | node (API and rules) | pass |
 | AC-PAY-001-03-02 | PRD-PAY-001 | node (API and rules) | pass |
 | AC-PAY-001-03-03 | PRD-PAY-001 | node (API and rules) | pass |
+| AC-PAY-002-01-01 | PRD-PAY-002 | node (API and rules) | pass |
+| AC-PAY-002-01-02 | PRD-PAY-002 | node (API and rules) | pass |
+| AC-PAY-002-01-03 | PRD-PAY-002 | node (API and rules) | pass |
+| AC-PAY-002-01-04 | PRD-PAY-002 | node (API and rules) | pass |
+| AC-PAY-002-01-05 | PRD-PAY-002 | node (API and rules) | pass |
+| AC-PAY-002-01-06 | PRD-PAY-002 | node (API and rules) | pass |
+| AC-PAY-002-01-07 | PRD-PAY-002 | node (API and rules) | pass |
+| AC-PAY-002-02-01 | PRD-PAY-002 | node (API and rules) | pass |
+| AC-PAY-002-03-01 | PRD-PAY-002 | node (API and rules) | pass |
+| AC-PAY-003-01-01 | PRD-PAY-003 | node (API and rules) | pass |
+| AC-PAY-003-01-02 | PRD-PAY-003 | node (API and rules) | pass |
 | AC-PAY-004-01-01 | PRD-PAY-004 | node (API and rules) | pass |
 | AC-PAY-004-01-02 | PRD-PAY-004 | node (API and rules) | pass |
+| AC-PAY-004-01-03 | PRD-PAY-004 | node (API and rules) | pass |
+| AC-PAY-004-01-04 | PRD-PAY-004 | node (API and rules) | pass |
+| AC-PAY-004-01-05 | PRD-PAY-004 | node (API and rules) | pass |
+| AC-PAY-004-02-01 | PRD-PAY-004 | node (API and rules) | pass |
+| AC-PAY-004-03-01 | PRD-PAY-004 | node (API and rules) | pass |
+| AC-PAY-004-04-01 | PRD-PAY-004 | node (API and rules) | pass |
+| AC-PAY-004-05-01 | PRD-PAY-004 | node (API and rules) | pass |
+| AC-PAY-005-01-01 | PRD-PAY-005 | node (API and rules) | pass |
+| AC-PAY-005-01-02 | PRD-PAY-005 | node (API and rules) | pass |
+| AC-PAY-005-01-03 | PRD-PAY-005 | node (API and rules) | pass |
+| AC-PAY-005-01-04 | PRD-PAY-005 | node (API and rules) | pass |
+| AC-PAY-005-02-01 | PRD-PAY-005 | node (API and rules) | pass |
+| AC-PAY-005-02-02 | PRD-PAY-005 | node (API and rules) | pass |
+| AC-PAY-005-02-03 | PRD-PAY-005 | node (API and rules) | pass |
+| AC-PAY-008-01-01 | PRD-PAY-008 | node (API and rules) | pass |
+| AC-PAY-008-01-02 | PRD-PAY-008 | node (API and rules) | pass |
+| AC-PAY-008-02-01 | PRD-PAY-008 | node (API and rules) | pass |
+| AC-PAY-008-02-02 | PRD-PAY-008 | node (API and rules) | pass |
+| AC-PAY-008-02-03 | PRD-PAY-008 | node (API and rules) | pass |
+| AC-PAY-008-03-01 | PRD-PAY-008 | node (API and rules) | pass |
+| AC-PAY-008-04-01 | PRD-PAY-008 | node (API and rules) | pass |
 | AC-PAY-011-01-01 | PRD-PAY-011 | node (API and rules) | pass |
 | AC-PAY-011-01-02 | PRD-PAY-011 | node (API and rules) | pass |
 | AC-PAY-011-02-01 | PRD-PAY-011 | node (API and rules) | pass |
@@ -544,6 +576,13 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-PAY-024-01-05 | PRD-PAY-024 | node (API and rules) | pass |
 | AC-PAY-024-02-01 | PRD-PAY-024 | node (API and rules) | pass |
 | AC-PAY-024-02-02 | PRD-PAY-024 | node (API and rules) | pass |
+| AC-PAY-028-01-01 | PRD-PAY-028 | node (API and rules) | pass |
+| AC-PAY-028-01-02 | PRD-PAY-028 | node (API and rules) | pass |
+| AC-PAY-029-01-01 | PRD-PAY-029 | node (API and rules) | pass |
+| AC-PAY-030-01-01 | PRD-PAY-030 | node (API and rules) | pass |
+| AC-PAY-031-01-01 | PRD-PAY-031 | node (API and rules) | pass |
+| AC-PAY-031-01-02 | PRD-PAY-031 | node (API and rules) | pass |
+| AC-PAY-032-01-01 | PRD-PAY-032 | node (API and rules) | pass |
 | AC-PLT-003-01-01 | PRD-PLT-003 | node (API and rules) | pass |
 | AC-PLT-003-01-02 | PRD-PLT-003 | node (API and rules) | pass |
 | AC-PLT-003-01-03 | PRD-PLT-003 | node (API and rules) | pass |
@@ -826,7 +865,7 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-TRK-012-04-01 | PRD-TRK-012 | node (API and rules) | pass |
 | AC-TRK-012-04-02 | PRD-TRK-012 | node (API and rules) | pass |
 
-## 5. Features held by an open decision (86)
+## 5. Features held by an open decision (83)
 
 Each is built as the PRD's Proposed option and labelled "Prototype default - decision <ID> pending"
 in the user interface and here.
@@ -1044,13 +1083,13 @@ in the user interface and here.
 | PRD-CHK-018 | B2B purchase approval | CHK | P1 | 3 | built | 6 | 6 | PH-INF / WF-ENG |
 | PRD-CHK-019 | Order confirmation | CHK | P1 | 3 | built | 4 | 4 | - |
 | PRD-PAY-001 | Payment method framework and routing | PAY | P1 | 3 | built | 10 | 10 | - |
-| PRD-PAY-002 | Card payments (framework) | PAY | P1 | 3 | not-built | 9 | 0 | - |
-| PRD-PAY-003 | PayPal | PAY | P1 | 3 | held-default | 2 | 0 | K-08 |
-| PRD-PAY-004 | Mobile money (framework) | PAY | P1 | 3 | partial | 9 | 2 | - |
-| PRD-PAY-005 | Bank transfer | PAY | P1 | 3 | not-built | 7 | 0 | - |
+| PRD-PAY-002 | Card payments (framework) | PAY | P1 | 3 | built | 9 | 9 | - |
+| PRD-PAY-003 | PayPal | PAY | P1 | 3 | built | 2 | 2 | K-08 |
+| PRD-PAY-004 | Mobile money (framework) | PAY | P1 | 3 | built | 9 | 9 | - |
+| PRD-PAY-005 | Bank transfer | PAY | P1 | 3 | built | 7 | 7 | - |
 | PRD-PAY-006 | Letters of credit | PAY | P1 | 3 | not-built | 5 | 0 | - |
 | PRD-PAY-007 | Escrow and staged release | PAY | P1 | 3 | held-default | 7 | 0 | PAY-DIRECT / LIC-01 |
-| PRD-PAY-008 | Cash on delivery and cash at outlet | PAY | P1 | 3 | not-built | 7 | 0 | - |
+| PRD-PAY-008 | Cash on delivery and cash at outlet | PAY | P1 | 3 | built | 7 | 7 | - |
 | PRD-PAY-009 | Wallet and store credit | PAY | P1 | 3 | held-default | 7 | 0 | FG-06 / PAY-DIRECT / LIC-01 / WAL-01 |
 | PRD-PAY-010 | Split payments | PAY | P1 | 3 | held-default | 6 | 0 | PAY-DIRECT / LIC-01 |
 | PRD-PAY-011 | Payment status lifecycle | PAY | P1 | 3 | built | 15 | 15 | - |
@@ -1070,11 +1109,11 @@ in the user interface and here.
 | PRD-PAY-025 | Fiscal e-invoicing framework | PAY | P1 | 3 | held-default | 6 | 0 | PH-INF / E-INV / DOC-LIB |
 | PRD-PAY-026 | KRA eTIMS adapter | PAY | P1 | 3 | held-default | 1 | 0 | PH-INF / E-INV / DOC-LIB |
 | PRD-PAY-027 | MRA EIS adapter | PAY | P1 | 3 | held-default | 1 | 0 | PH-INF / E-INV / DOC-LIB |
-| PRD-PAY-028 | M-Pesa (Kenya) adapter | PAY | P1 | 3 | not-built | 2 | 0 | - |
-| PRD-PAY-029 | TNM Mpamba adapter | PAY | P1 | 3 | not-built | 1 | 0 | - |
-| PRD-PAY-030 | Airtel Money adapter | PAY | P1 | 3 | not-built | 1 | 0 | - |
-| PRD-PAY-031 | KTDA bank card gateway adapter | PAY | P1 | 3 | held-default | 2 | 0 | KG-04 |
-| PRD-PAY-032 | MPC card gateway adapter | PAY | P1 | 3 | held-default | 1 | 0 | MG-03 |
+| PRD-PAY-028 | M-Pesa (Kenya) adapter | PAY | P1 | 3 | built | 2 | 2 | - |
+| PRD-PAY-029 | TNM Mpamba adapter | PAY | P1 | 3 | built | 1 | 1 | - |
+| PRD-PAY-030 | Airtel Money adapter | PAY | P1 | 3 | built | 1 | 1 | - |
+| PRD-PAY-031 | KTDA bank card gateway adapter | PAY | P1 | 3 | built | 2 | 2 | KG-04 |
+| PRD-PAY-032 | MPC card gateway adapter | PAY | P1 | 3 | built | 1 | 1 | MG-03 |
 | PRD-PAY-033 | Accounts receivable | PAY | P1 | 3 | held-default | 10 | 0 | PAID-STUB |
 | PRD-PAY-034 | Outlet receipt printing and cash-up | PAY | P1 | 3 | held-default | 4 | 0 | PH-INF |
 | PRD-PAY-035 | Direct payment to the seller | PAY | P2 | 3 | held-default | 5 | 0 | PO-REC-v8 / PAY-DIRECT / LIC-01 |

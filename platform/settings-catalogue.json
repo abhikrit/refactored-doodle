@@ -206,7 +206,15 @@
       "country.rails": "array",
       "supportcontact": "string",
       "additionalfee.<systemname>": "number",
-      "callback.allowedips.<systemname>": "array"
+      "callback.allowedips.<systemname>": "array",
+      "banktransfer.account": "object",
+      "cod.allowedareas": "array",
+      "cod.excludedareas": "array",
+      "mobilemoney.waitseconds": "number",
+      "mobilemoney.statusquerycount": "number",
+      "card.capturemode.<systemname>": "string",
+      "refund.expecteddays.<systemname>": "number",
+      "financenotificationemail": "string"
     },
     "sel": {
       "marketplace.enabled": "boolean"

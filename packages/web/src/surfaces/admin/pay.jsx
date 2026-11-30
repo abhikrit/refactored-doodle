@@ -8,8 +8,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { AdminPage } from '../../ui/nop/shells.jsx';
 import {
-  Alert, Badge, Breadcrumb, Button, Citation, Field, Grid, Input, Panel, Select, Spinner,
+  Alert, Badge, Breadcrumb, Button, Citation, Field, Grid, Input, KeyValue, Panel, Select, Spinner,
 } from '../../ui/nop/kit.jsx';
+
+const salesCrumb = (...items) => (
+  <Breadcrumb items={[{ label: 'Dashboard', to: '/admin' }, { label: 'Sales' }, ...items]} />
+);
 
 const crumb = (...items) => (
   <Breadcrumb items={[{ label: 'Dashboard', to: '/admin' }, { label: 'Configuration' }, ...items]} />
@@ -27,6 +31,11 @@ const OPERATOR_LABEL = {
 export function AdminPaymentRouting() {
   const [data, setData] = useState(null);
   const [connectors, setConnectors] = useState(null);
+  const [cards, setCards] = useState(null);
+  const [cod, setCod] = useState(null);
+  const [bank, setBank] = useState(null);
+  const [lines, setLines] = useState([]);
+  const [statement, setStatement] = useState({ reference: '', amount: '' });
   const [rule, setRule] = useState(EMPTY_RULE);
   const [credential, setCredential] = useState(EMPTY_CREDENTIAL);
   const [notice, setNotice] = useState(null);
@@ -37,8 +46,39 @@ export function AdminPaymentRouting() {
       .then((d) => { setData(d); setDenied(null); })
       .catch((err) => setDenied(err.message ?? 'Access denied'));
     api.get('/payments/admin/connectors').then(setConnectors).catch(() => {});
+    api.get('/payments/admin/cards').then(setCards).catch(() => {});
+    api.get('/payments/admin/cod-rules').then(setCod).catch(() => {});
+    api.get('/payments/admin/bank/accounts').then(setBank).catch(() => {});
+    api.get('/payments/admin/reconciliation-lines').then(setLines).catch(() => setLines([]));
   }, []);
   useEffect(load, [load]);
+
+  const recordStatementLine = async () => {
+    const res = await api.post('/payments/admin/bank/statement', {
+      lines: [{ reference: statement.reference, amount: Number(statement.amount) }],
+      source: 'upload',
+    });
+    if (res.ok !== true) { setNotice({ tone: 'error', text: res.message ?? 'The line was not recorded.' }); return; }
+    const outcome = res.results?.[0] ?? {};
+    setNotice(outcome.matched
+      ? { tone: 'success', text: 'The payment matched its order, which is now paid.' }
+      : {
+        tone: 'warning',
+        text: outcome.class === 'amount-differs'
+          ? 'The reference exists but the amount differs, so the line went to the reconciliation exceptions and no order was marked paid.'
+          : 'No order carries that reference, so the line went to the reconciliation exceptions.',
+      });
+    setStatement({ reference: '', amount: '' });
+    load();
+  };
+
+  const fetchStatement = async () => {
+    const res = await api.post('/payments/admin/bank/fetch-statement', {});
+    setNotice(res.ok === true
+      ? { tone: 'success', text: `${res.fetched ?? 0} line(s) came back from the bank feed; ${res.matched ?? 0} matched.` }
+      : { tone: 'warning', text: res.message ?? 'The bank feed answered nothing.' });
+    load();
+  };
 
   const toggleMethod = async (method) => {
     const res = await api.post(`/payments/admin/methods/${method.systemName}/active`, { active: !method.active });
@@ -222,6 +262,126 @@ export function AdminPaymentRouting() {
         )}
       </Panel>
 
+      <Panel title="Card gateways" bodyClass="p-0">
+        {!cards ? <Spinner /> : (
+          <Grid
+            dense
+            columns={[
+              { key: 'name', header: 'Gateway' },
+              { key: 'methodType', header: 'Type' },
+              { key: 'country', header: 'Country', render: (g) => g.country ?? '-' },
+              {
+                key: 'threeDSecure',
+                header: '3-D Secure',
+                render: (g) => <Badge tone={g.threeDSecure ? 'green' : 'slate'}>{g.threeDSecure ? 'Yes' : 'No'}</Badge>,
+              },
+              {
+                key: 'tokenisation',
+                header: 'Tokenisation',
+                render: (g) => <Badge tone={g.tokenisation ? 'green' : 'slate'}>{g.tokenisation ? 'Yes' : 'No'}</Badge>,
+              },
+              {
+                key: 'capture',
+                header: 'Capture',
+                render: (g) => (g.capture?.captureMode
+                  ? g.capture.captureMode
+                  : <span className="text-nop-muted">not set by the client</span>),
+              },
+              {
+                key: 'hold',
+                header: 'Decision',
+                render: (g) => (g.hold ? <Badge tone="amber" title={g.hold.note}>{g.hold.label}</Badge> : '-'),
+              },
+            ]}
+            rows={cards.gateways}
+            rowKey={(g) => g.systemName}
+          />
+        )}
+        {cards?.storage && (
+          <Citation className="m-3">
+            The shop never receives a card number, expiry or security code: the card is entered on the
+            gateway's own page, and what is kept is {cards.storage.whatIsKept.join(', ')}. A scan of the
+            orders, transactions, logs and messages holds
+            {cards.storage.clean ? ' nothing card-shaped.' : ` ${cards.storage.scanFindings.length} finding(s).`}
+          </Citation>
+        )}
+      </Panel>
+
+      <Panel title="Cash on delivery">
+        {!cod ? <Spinner /> : (
+          <>
+            <KeyValue rows={[
+              ['Areas it is offered in', Array.isArray(cod.allowedAreas) ? cod.allowedAreas.join(', ') : 'every area the shop delivers to'],
+              ['Areas it is not offered in', Array.isArray(cod.excludedAreas) ? cod.excludedAreas.join(', ') : 'none'],
+              ['Item flag', cod.itemFlag],
+              ['Seller flag', cod.sellerFlag],
+            ]}
+            />
+            <Citation className="mt-2">
+              Cash on delivery is offered only where every item and every seller in the cart allow it and
+              the delivery area is allowed. {cod.note}
+            </Citation>
+          </>
+        )}
+      </Panel>
+
+      <Panel title="Bank transfer">
+        {!bank ? <Spinner /> : (
+          <>
+            {bank.account
+              ? <KeyValue rows={Object.entries(bank.account).map(([k, v]) => [k, String(v)])} />
+              : (
+                <Alert tone="info">
+                  No bank account is set for this shop yet, so a shopper paying by transfer is asked to get
+                  in touch. The account is a client value that the configuration pack carries, one per shop.
+                </Alert>
+              )}
+            <div className="mt-3 grid gap-3 md:grid-cols-3">
+              <Field label="Payment reference" required hint="as it appears on the statement line">
+                <Input value={statement.reference} onChange={(e) => setStatement({ ...statement, reference: e.target.value })} placeholder="BT-XXXXXXXXXX" />
+              </Field>
+              <Field label="Amount" required>
+                <Input value={statement.amount} onChange={(e) => setStatement({ ...statement, amount: e.target.value })} placeholder="0.00" />
+              </Field>
+              <div className="flex items-end gap-2">
+                <Button
+                  variant="primary"
+                  disabled={!statement.reference || !statement.amount}
+                  onClick={recordStatementLine}
+                >
+                  Record the payment
+                </Button>
+                <Button onClick={fetchStatement}>Fetch from the bank</Button>
+              </div>
+            </div>
+            <Citation className="mt-2">
+              A bank payment is matched only when the reference and the amount both match; anything else
+              goes to the reconciliation exceptions, and the order is not marked paid. The reconciliation
+              console itself - runs, exceptions and the daily file - comes with its own feature.
+            </Citation>
+            {lines.length > 0 && (
+              <div className="mt-3">
+                <Grid
+                  dense
+                  columns={[
+                    { key: 'providerReference', header: 'Reference', render: (l) => <span className="font-mono text-[12px]">{l.providerReference ?? '-'}</span> },
+                    { key: 'amount', header: 'Amount', align: 'right' },
+                    { key: 'orderNumber', header: 'Order', render: (l) => l.orderNumber ?? '-' },
+                    {
+                      key: 'class',
+                      header: 'Result',
+                      render: (l) => <Badge tone={l.class === 'matched' ? 'green' : 'amber'}>{l.class}</Badge>,
+                    },
+                  ]}
+                  rows={lines}
+                  rowKey={(l) => l.id}
+                />
+              </div>
+            )}
+          </>
+        )}
+      </Panel>
+
       <Panel title="Provider connectors">
         {!connectors ? <Spinner /> : (
           <>
@@ -286,6 +446,201 @@ export function AdminPaymentRouting() {
             export: a key like this is refused by the pack loader wherever it appears.
           </Citation>
         </div>
+      </Panel>
+    </AdminPage>
+  );
+}
+
+/* ======================================== PRD-PAY-008 the counter, PRD-PAY-034 the shift */
+
+/**
+ * The outlet screen: the references waiting to be paid at this counter, the cash a member of
+ * staff takes against one, the receipt that comes out of it, and the shift the money is added
+ * to. The cash-up itself - counting the drawer, the difference and the review - belongs to the
+ * outlet payments feature and comes with it.
+ */
+export function AdminOutletPayments() {
+  const [awaiting, setAwaiting] = useState(null);
+  const [shifts, setShifts] = useState([]);
+  const [receipts, setReceipts] = useState([]);
+  const [form, setForm] = useState({ reference: '', outletId: '', amount: '' });
+  const [outlets, setOutlets] = useState([]);
+  const [counted, setCounted] = useState({});
+  const [notice, setNotice] = useState(null);
+  const [denied, setDenied] = useState(null);
+
+  const load = useCallback(() => {
+    api.get('/payments/outlet/awaiting')
+      .then((rows) => { setAwaiting(rows); setDenied(null); })
+      .catch((err) => setDenied(err.message ?? 'Access denied'));
+    api.get('/payments/outlet/shifts').then(setShifts).catch(() => setShifts([]));
+    api.get('/payments/outlet/receipts').then(setReceipts).catch(() => setReceipts([]));
+    api.get('/logistics/pickup-points').then(setOutlets).catch(() => setOutlets([]));
+  }, []);
+  useEffect(load, [load]);
+
+  const takeCash = async () => {
+    const res = await api.post('/payments/outlet/take-cash', {
+      reference: form.reference,
+      outletId: Number(form.outletId),
+      amount: form.amount === '' ? null : Number(form.amount),
+    });
+    if (res.ok !== true) {
+      setNotice({ tone: 'error', text: res.message ?? res.reason ?? 'The payment was not recorded.' });
+      return;
+    }
+    setNotice({
+      tone: 'success',
+      text: res.noOpenShift
+        ? `Order ${res.orderNumber} is paid and the receipt is printed, but no open shift was found to add the cash to.`
+        : `Order ${res.orderNumber} is paid, the receipt is printed and ${res.amount} is on the open shift.`,
+    });
+    setForm({ ...form, reference: '', amount: '' });
+    load();
+  };
+
+  const openShift = async () => {
+    if (!form.outletId) { setNotice({ tone: 'warning', text: 'Choose the outlet first.' }); return; }
+    const res = await api.post('/payments/outlet/shifts', { outletId: Number(form.outletId) });
+    setNotice(res.ok === true
+      ? { tone: 'success', text: res.alreadyOpen ? 'That shift was already open.' : 'A shift is open at this outlet.' }
+      : { tone: 'error', text: res.message ?? 'The shift was not opened.' });
+    load();
+  };
+
+  const closeShift = async (shift) => {
+    const value = counted[shift.id];
+    const res = await api.post(`/payments/outlet/shifts/${shift.id}/close`, {
+      countedCash: value === undefined || value === '' ? Number(shift.expectedCash ?? 0) : Number(value),
+    });
+    setNotice(res.ok === true
+      ? {
+        tone: Number(res.difference) === 0 ? 'success' : 'warning',
+        text: Number(res.difference) === 0
+          ? 'The shift is closed and the drawer matches.'
+          : `The shift is closed with a difference of ${res.difference}.`,
+      }
+      : { tone: 'error', text: res.message ?? 'The shift was not closed.' });
+    load();
+  };
+
+  if (denied) {
+    return (
+      <AdminPage title="Outlet payments" breadcrumb={salesCrumb({ label: 'Outlet payments' })}>
+        <Alert tone="error" title="Access denied">{denied}</Alert>
+      </AdminPage>
+    );
+  }
+
+  return (
+    <AdminPage
+      title="Outlet payments"
+      breadcrumb={salesCrumb({ label: 'Outlet payments' })}
+      intro="Cash taken at a counter against the payment reference on an order, the receipt it produces, and the shift the money is added to."
+    >
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+
+      <Panel title="Take a payment">
+        <div className="grid gap-3 md:grid-cols-4">
+          <Field label="Outlet" required>
+            <Select value={form.outletId} onChange={(e) => setForm({ ...form, outletId: e.target.value })}>
+              <option value="">Choose the outlet</option>
+              {outlets.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+            </Select>
+          </Field>
+          <Field label="Payment reference" required hint="as printed on the shopper's order">
+            <Input value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value.toUpperCase() })} placeholder="OC-XXXXXXXXXX" />
+          </Field>
+          <Field label="Cash taken" hint="leave empty to take the exact amount due">
+            <Input value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="0.00" />
+          </Field>
+          <div className="flex items-end gap-2">
+            <Button variant="primary" disabled={!form.reference || !form.outletId} onClick={takeCash}>Take the cash</Button>
+            <Button onClick={openShift}>Open a shift</Button>
+          </div>
+        </div>
+        <Citation className="mt-2">
+          A reference is for one payment only and carries a check character, so a mistyped one is refused
+          before anything is looked up. The order is marked paid through the order-processing service, never
+          by this screen.
+        </Citation>
+      </Panel>
+
+      <Panel title="Waiting to be paid" bodyClass="p-0">
+        {!awaiting ? <Spinner /> : (
+          <Grid
+            columns={[
+              { key: 'reference', header: 'Reference', render: (r) => <span className="font-mono text-[12px]">{r.reference ?? 'not issued yet'}</span> },
+              { key: 'orderNumber', header: 'Order', render: (r) => r.orderNumber ?? '-' },
+              { key: 'customerName', header: 'Customer', render: (r) => r.customerName ?? '-' },
+              { key: 'method', header: 'Method' },
+              { key: 'amount', header: 'Amount', align: 'right', render: (r) => `${r.amount} ${r.currency ?? ''}` },
+            ]}
+            rows={awaiting}
+            rowKey={(r) => r.transactionId}
+            empty="No order is waiting for a cash payment."
+          />
+        )}
+      </Panel>
+
+      <Panel title="Shifts" bodyClass="p-0">
+        <Grid
+          dense
+          columns={[
+            { key: 'staffName', header: 'Staff', render: (sh) => sh.staffName ?? sh.staffId },
+            { key: 'outletId', header: 'Outlet', render: (sh) => outlets.find((o) => Number(o.id) === Number(sh.outletId))?.name ?? sh.outletId },
+            { key: 'openedOnUtc', header: 'Opened', render: (sh) => (sh.openedOnUtc ? new Date(sh.openedOnUtc).toLocaleString('en-GB') : '-') },
+            { key: 'expectedCash', header: 'Expected', align: 'right' },
+            { key: 'countedCash', header: 'Counted', align: 'right', render: (sh) => (sh.countedCash === null ? '-' : sh.countedCash) },
+            {
+              key: 'difference',
+              header: 'Difference',
+              align: 'right',
+              render: (sh) => (sh.difference === null
+                ? '-'
+                : <Badge tone={Number(sh.difference) === 0 ? 'green' : 'amber'}>{sh.difference}</Badge>),
+            },
+            {
+              key: 'status',
+              header: 'Status',
+              render: (sh) => <Badge tone={sh.status === 'Open' ? 'blue' : 'slate'}>{sh.status}</Badge>,
+            },
+            {
+              key: 'actions',
+              header: '',
+              render: (sh) => (sh.status === 'Open' ? (
+                <span className="flex items-center gap-2">
+                  <Input
+                    className="!w-24"
+                    value={counted[sh.id] ?? ''}
+                    onChange={(e) => setCounted({ ...counted, [sh.id]: e.target.value })}
+                    placeholder="counted"
+                  />
+                  <Button onClick={() => closeShift(sh)}>Close</Button>
+                </span>
+              ) : null),
+            },
+          ]}
+          rows={shifts}
+          rowKey={(sh) => sh.id}
+          empty="No shift has been opened yet."
+        />
+      </Panel>
+
+      <Panel title="Receipts" bodyClass="p-0">
+        <Grid
+          dense
+          columns={[
+            { key: 'reference', header: 'Reference', render: (r) => <span className="font-mono text-[12px]">{r.reference}</span> },
+            { key: 'orderNumber', header: 'Order' },
+            { key: 'amount', header: 'Amount', align: 'right', render: (r) => `${r.amount} ${r.currency ?? ''}` },
+            { key: 'staffName', header: 'Taken by', render: (r) => r.staffName ?? r.staffId },
+            { key: 'printedOnUtc', header: 'Printed', render: (r) => (r.printedOnUtc ? new Date(r.printedOnUtc).toLocaleString('en-GB') : '-') },
+          ]}
+          rows={receipts}
+          rowKey={(r) => r.id}
+          empty="No receipt yet."
+        />
       </Panel>
     </AdminPage>
   );

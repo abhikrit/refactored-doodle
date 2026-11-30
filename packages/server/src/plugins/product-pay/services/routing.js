@@ -45,6 +45,28 @@ const DIMENSION_LABEL = {
   item: 'item',
 };
 
+/**
+ * An extension point of the PAY-001 framework: a feature that owns a rule of its own about where
+ * one method may be offered registers a check here. PAY-008 uses it for BR-PAY-022 (cash on
+ * delivery needs every item, every seller and the delivery area to allow it), which is a rule
+ * about the method, not a routing rule an administrator writes.
+ */
+const availabilityChecks = [];
+
+export function registerMethodAvailability({
+  feature, systemNames = [], name, fn,
+}) {
+  availabilityChecks.push({
+    feature, systemNames, name, fn,
+  });
+  return { registered: true, feature, systemNames };
+}
+
+export const methodAvailabilityRegistered = () => availabilityChecks
+  .map(({ fn: _fn, ...rest }) => rest);
+
+export function clearMethodAvailability() { availabilityChecks.length = 0; }
+
 /** The additional fee a method carries until PAY-015 fee schedules are built. */
 const FEE_KEY = (systemName) => `pay.additionalfee.${String(systemName).toLowerCase()}`;
 
@@ -163,7 +185,7 @@ export async function locationTypeAsync({ address = null, pickupPointId = null }
     };
   }
   if (pickupPointId !== null && pickupPointId !== undefined) {
-    const point = await repository('PickupPoint').getByIdAsync(Number(pickupPointId));
+    const point = await repository('StorePickupPoint').getByIdAsync(Number(pickupPointId));
     const match = point ? areas.find((a) => (a.servingStorePickupPointIds ?? []).map(Number).includes(Number(point.id))) : null;
     if (match) {
       return {
@@ -324,6 +346,29 @@ export async function methodsForCheckoutAsync({
         reason: 'no-group-support',
         explanation: 'This method cannot take one payment for a cart that is split between sellers.',
         citation: 'BR-PAY-014 / AC-PAY-011-04-06 (IC-PAY-02 group payment)',
+      });
+      continue;
+    }
+
+    // a feature's own availability rule (BR-PAY-022 for cash on delivery)
+    let refusedByFeature = null;
+    for (const check of availabilityChecks) {
+      if (check.systemNames.length && !check.systemNames.includes(adapter.systemName)) continue;
+      const answer = await check.fn({
+        systemName: adapter.systemName, cart: lines, customer, address, fulfilment, storeId,
+      });
+      if (answer && answer.available === false) {
+        refusedByFeature = { ...answer, feature: check.feature };
+        break;
+      }
+    }
+    if (refusedByFeature) {
+      excluded.push({
+        ...entry,
+        reason: refusedByFeature.reason ?? 'feature-rule',
+        explanation: refusedByFeature.explanation ?? 'This method is not available for this order.',
+        refusals: refusedByFeature.refusals ?? [],
+        citation: refusedByFeature.citation ?? refusedByFeature.feature,
       });
       continue;
     }

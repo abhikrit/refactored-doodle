@@ -790,7 +790,7 @@ describe('PRD-PAY-011 every payment has a status linked to its order', () => {
       .getAllAsync((t) => t.checkoutReference === placed.checkoutReference);
     assert.equal(rows.length, 1, 'one PaymentTransaction for the checkout');
     const [transaction] = rows;
-    assert.equal(transaction.paymentReference, placed.checkoutReference, 'the merchant reference is the checkout reference');
+    assert.equal(transaction.merchantReference, placed.checkoutReference, 'the merchant reference is the checkout reference');
     assert.equal(Number(transaction.amount), Number(totals.total), 'for the checkout total');
     assert.equal(transaction.shares.length, 2, 'with one share per seller');
     assert.equal(
@@ -1115,6 +1115,6 @@ describe('PRD-PAY-012 charged once, whatever the network does', () => {
     });
     assert.equal(attempt.idempotencyKey, `${first.orderGuid}:7`, 'and carried to the provider as the merchant reference');
     const row = await repository('PaymentTransaction').getByIdAsync(attempt.transactionId);
-    assert.equal(row.paymentReference, session.reference);
+    assert.equal(row.merchantReference, session.reference);
   });
 });

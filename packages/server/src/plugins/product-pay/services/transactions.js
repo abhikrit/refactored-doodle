@@ -238,9 +238,11 @@ async function applyNativeAsync({
   if (to === TX.Successful) return markOrderAsPaidAsync({ orderId: order.id, actor, storeId });
   if (to === TX.Voided) return voidOfflineAsync({ orderId: order.id, actor, storeId });
   if ([TX.Reversed, TX.Refunded, TX.PartiallyRefunded].includes(to)) {
+    // BR-PAY-010: a reversal or refund of the whole amount is the full native method, a part of
+    // it the partial one; a reversal can be partial too, so the amount is used when given
     return refundOfflineAsync({
       orderId: order.id,
-      amount: to === TX.PartiallyRefunded ? amount : null,
+      amount: to === TX.Refunded ? null : (amount ?? null),
       actor,
       storeId,
     });
@@ -310,7 +312,12 @@ export async function beginAttemptAsync({
     customerCurrencyCode: currency,
     exchangeRate: 1,
     providerRef: null,
-    paymentReference: checkoutReference,
+    // the merchant reference the provider is given: the CheckoutSession reference for a group
+    // payment, the OrderGuid otherwise (BR-PAY-014, AC-PAY-012-01-04). PaymentReference is the
+    // separate BR-PAY-020 reference a shopper quotes at a bank or a counter, issued by PAY-005
+    // and PAY-008 when the rail needs one.
+    merchantReference: checkoutReference ?? orderGuid,
+    paymentReference: null,
     checkoutReference,
     orderGuid,
     checkoutSessionId,
@@ -366,6 +373,8 @@ export async function beginAttemptAsync({
   await txRepo().updateAsync({
     ...(await txRepo().getByIdAsync(transaction.id)),
     customerAction: call.customerAction ?? null,
+    // a Redirection adapter answers with somewhere to send the shopper (PAY-002)
+    redirectUrl: call.redirectUrl ?? null,
     raw: call.raw ?? null,
   });
 
@@ -401,6 +410,7 @@ export async function beginAttemptAsync({
     providerStatus: call.status,
     providerRef: row.providerRef,
     customerAction: row.customerAction ?? null,
+    redirectUrl: row.redirectUrl ?? null,
     raw: row.raw ?? null,
     reason: call.reason ?? null,
     tls: call.tls === true,

@@ -1101,6 +1101,26 @@ export function OrderCompleted() {
         </ul>
       </Panel>
 
+      {result.payment?.customerAction && /counter|Transfer|courier/i.test(result.payment.customerAction) && (
+        <Alert tone="info" title="How to pay for this order">
+          {result.payment.customerAction}
+          <div className="mt-2">
+            <Button as="link" to={`/payment/instructions/${result.orders[0].orderNumber}`}>
+              Payment reference and details
+            </Button>
+          </div>
+        </Alert>
+      )}
+
+      {result.payment?.customerAction && /phone/i.test(result.payment.customerAction) && result.payment.providerRef && (
+        <Alert tone="info" title="Check your phone">
+          {result.payment.customerAction}
+          <div className="mt-2">
+            <Button as="link" to={`/payment/mobile/${result.payment.providerRef}`}>Follow the payment</Button>
+          </div>
+        </Alert>
+      )}
+
       {result.payment && result.payment.status !== 'Paid' && (
         <Alert tone="info" title="Your payment is still being confirmed">
           {result.payment.customerAction ?? 'We will send you a message as soon as the provider confirms it.'}

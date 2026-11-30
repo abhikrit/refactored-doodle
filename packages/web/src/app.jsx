@@ -39,8 +39,8 @@ import {
   AdminAssistedOrders, AdminCartRules, AdminCheckoutNotices, AdminCreditAccounts,
   AdminDeliveryWindows,
 } from './surfaces/admin/chk.jsx';
-import { AdminPaymentRouting } from './surfaces/admin/pay.jsx';
-import { PaymentStatus } from './surfaces/storefront/payment.jsx';
+import { AdminPaymentRouting, AdminOutletPayments } from './surfaces/admin/pay.jsx';
+import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
   AdminChangeSets, AdminCountries, AdminHelpContent, AdminRetention,
 } from './surfaces/admin/plt.jsx';
@@ -100,6 +100,8 @@ export default function App() {
               <Route path="/register" element={store(<Register />)} />
               <Route path="/order-status" element={store(<OrderStatus />)} />
               <Route path="/payment-status/:orderNumber" element={store(<PaymentStatus />)} />
+              <Route path="/payment/mobile/:providerRef" element={store(<MobileMoneyWaiting />)} />
+              <Route path="/payment/instructions/:orderNumber" element={store(<PaymentInstructions />)} />
               <Route path="/track/share/:token" element={store(<SharedTracking />)} />
               <Route path="/track/:trackingNumber" element={store(<PublicTracking />)} />
               <Route path="/account" element={store(<AccountInfo />)} />
@@ -139,6 +141,7 @@ export default function App() {
               <Route path="/admin/configuration/countries" element={<AdminCountries />} />
               <Route path="/admin/configuration/payment-methods" element={<AdminPaymentMethods />} />
               <Route path="/admin/configuration/payment-routing" element={<AdminPaymentRouting />} />
+              <Route path="/admin/outlet/payments" element={<AdminOutletPayments />} />
               <Route path="/admin/configuration/shipping-methods" element={<AdminShippingMethods />} />
               <Route path="/admin/configuration/delivery-windows" element={<AdminDeliveryWindows />} />
               <Route path="/admin/configuration/cart-rules" element={<AdminCartRules />} />
