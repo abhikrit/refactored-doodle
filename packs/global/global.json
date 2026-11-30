@@ -80,7 +80,14 @@
     "catalogsettings.showsearchtermhistory": true,
     "catalogsettings.numberofsearchtermhistoryitems": 10,
     "catalogsettings.newproductsenabled": true,
-    "artificialintelligencesettings.usestandardsearchwhennoresults": true
+    "artificialintelligencesettings.usestandardsearchwhennoresults": true,
+    "catalogsettings.showbestsellersonhomepage": true,
+    "catalogsettings.numberofbestsellersonhomepage": 4,
+    "catalogsettings.recentlyviewedproductsnumber": 3,
+    "catalogsettings.productsalsopurchasednumber": 4,
+    "shoppingcartsettings.crosssellsnumber": 2,
+    "swipersettings.autoplay": true,
+    "swipersettings.autoplaydelay": 5000
   },
   "features": {
     "PRD-PLT-001": true,

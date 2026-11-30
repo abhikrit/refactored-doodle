@@ -32,6 +32,15 @@ import {
   servicesAreaAsync, servicePageAsync, addToComparisonAsync, removeFromComparisonAsync,
   comparisonAsync,
 } from './services/services-area.js';
+import {
+  saveMenuItemAsync, menuAsync, sliderAsync, saveCollectionAsync, collectionProductsAsync,
+  savePlacementAsync, placementsNowAsync, saveCampaignPageAsync, campaignPageAsync,
+  ribbonsOfAsync, recommendationBlockAsync, runTrendingTaskAsync, popularListsAsync,
+} from './services/merchandising.js';
+import {
+  sendBehaviourEventAsync, recommendationsAsync, personalisedOrderAsync, withdrawConsentAsync,
+  consentGivenAsync, behaviourEventsAsync, pseudonymousKeyAsync,
+} from './services/personalisation.js';
 import { currentCustomerAsync } from '../product-iam/services/identity.js';
 
 export default definePlugin({
@@ -288,6 +297,152 @@ export default definePlugin({
       } catch (err) { next(err); }
     });
 
+    /* -- PRD-SRC-007 merchandising and landing pages ------------------------------------ */
+    r.get('/menus/:systemName', async (req, res, next) => {
+      try {
+        res.json(await menuAsync({ systemName: req.params.systemName, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+    r.post('/menu-items', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveMenuItemAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/slider', async (req, res, next) => {
+      try { res.json(await sliderAsync({ storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.post('/collections', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveCollectionAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/collections/:id', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await collectionProductsAsync({
+          collectionId: req.params.id, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 404).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/placements', async (req, res, next) => {
+      try {
+        res.json(await placementsNowAsync({
+          kind: req.query.kind ?? null, storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/placements', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await savePlacementAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/campaign-pages', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveCampaignPageAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/campaign-pages/:slug', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await campaignPageAsync({
+          slug: req.params.slug, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 404).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/ribbons', async (req, res, next) => {
+      try { res.json(await ribbonsOfAsync({ productId: req.params.id })); } catch (err) { next(err); }
+    });
+
+    /* -- PRD-SRC-008 the rules-based blocks --------------------------------------------- */
+    r.get('/blocks/:block', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await recommendationBlockAsync({
+          block: req.params.block,
+          productId: req.query.productId ?? null,
+          recentlyViewed: String(req.query.recentlyViewed ?? '').split(',').map((x) => x.trim()).filter(Boolean),
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-SRC-009 the personalised blocks and ranking -------------------------------- */
+    r.get('/recommendations', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await recommendationsAsync({
+          surface: req.query.surface ?? 'product-page',
+          productId: req.query.productId ?? null,
+          recentlyViewed: String(req.query.recentlyViewed ?? '').split(',').map((x) => x.trim()).filter(Boolean),
+          customer,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/behaviour-events', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await sendBehaviourEventAsync({
+          kind: req.body?.kind,
+          productId: req.body?.productId ?? null,
+          customer,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/personalisation', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json({
+          consentGiven: await consentGivenAsync({ customer, storeId: req.storeId }),
+          provider: (await import('./services/personalisation.js')).recommendationProvider()?.feature ?? null,
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/personalisation/withdraw', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await withdrawConsentAsync({ customer, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-SRC-015 the popular lists -------------------------------------------------- */
+    r.get('/popular/:list', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await popularListsAsync({
+          list: req.params.list,
+          categoryId: req.query.categoryId ?? null,
+          district: req.query.district ?? null,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/trending-task', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const { authorizeAsync } = await import('../../core/permissions.js');
+        if (!await authorizeAsync('Configuration.ManageSettings', customer)) {
+          return res.status(403).json({ denied: true, permission: 'Configuration.ManageSettings' });
+        }
+        return res.json(await runTrendingTaskAsync({ storeId: req.storeId }));
+      } catch (err) { return next(err); }
+    });
+
     /* -- PRD-SRC-026 freshness and response time ---------------------------------------- */
     r.get('/index-queue', async (req, res, next) => {
       try {
@@ -369,9 +524,10 @@ export default definePlugin({
       built: true,
       owns: [
         'PRD-SRC-001', 'PRD-SRC-002', 'PRD-SRC-003', 'PRD-SRC-004', 'PRD-SRC-005', 'PRD-SRC-006',
-        'PRD-SRC-013', 'PRD-SRC-018', 'PRD-SRC-019', 'PRD-SRC-020', 'PRD-SRC-026',
+        'PRD-SRC-007', 'PRD-SRC-008', 'PRD-SRC-009', 'PRD-SRC-013', 'PRD-SRC-015', 'PRD-SRC-018',
+        'PRD-SRC-019', 'PRD-SRC-020', 'PRD-SRC-026',
       ],
-      note: 'Batch A of PRD-SRC: the keyword search through the one IProductService host with the native predicate (the name as a substring, the product code and the manufacturer part number only when equal, the descriptions and the tags only when the advanced options are ticked, the localized names of the working language and the product code of an attribute combination), the minimum term length, the tag pages, the advanced form, the search-as-you-type suggestions with their native settings, the faceted filters with OR inside an attribute and AND across attributes through the IC-SRC-02 contributor of the CAT-002 override, and the sort list with the two SRC values. Then batch B: the sort list with the popularity and origin sorts of the IC-SRC-02 ordering provider (BR-SRC-030), the category pages with their trail, subcategories, featured block, view mode and page sizes, the eligibility rules (BR-SRC-050, BR-SRC-011) with the native low-stock activity asked of PRD-CAT-022, and the freshness of the results: the consumers that queue a changed product for re-indexing, the index task that keeps only listings on sale, and the response-time report against the target the client sets. Then batch C: the district, distance, delivery-option and nearby-pickup filters as a second IC-SRC-02 contributor, reading the warehouses through IC-INV-05 and the outlets through IC-LOG-06 (BR-SRC-020); the delivery window and the pickup line on every card, read once per product from the PRD-LOG-005 cache; the services browsing area as a native root category with its landing page and menu entry (held by FG-06 and labelled); and the comparison list with the native settings. The relevance engine behind the ISearchProvider seam is the in-house substitute decision P-2 allows (Search.Lucene cannot be selected, PAID-STUB) and the Google AI Commerce Search path of 5.00 is the mock of P-3 (BR-SRC-150).',
+      note: 'Batch A of PRD-SRC: the keyword search through the one IProductService host with the native predicate (the name as a substring, the product code and the manufacturer part number only when equal, the descriptions and the tags only when the advanced options are ticked, the localized names of the working language and the product code of an attribute combination), the minimum term length, the tag pages, the advanced form, the search-as-you-type suggestions with their native settings, the faceted filters with OR inside an attribute and AND across attributes through the IC-SRC-02 contributor of the CAT-002 override, and the sort list with the two SRC values. Then batch B: the sort list with the popularity and origin sorts of the IC-SRC-02 ordering provider (BR-SRC-030), the category pages with their trail, subcategories, featured block, view mode and page sizes, the eligibility rules (BR-SRC-050, BR-SRC-011) with the native low-stock activity asked of PRD-CAT-022, and the freshness of the results: the consumers that queue a changed product for re-indexing, the index task that keeps only listings on sale, and the response-time report against the target the client sets. Then batch C: the district, distance, delivery-option and nearby-pickup filters as a second IC-SRC-02 contributor, reading the warehouses through IC-INV-05 and the outlets through IC-LOG-06 (BR-SRC-020); the delivery window and the pickup line on every card, read once per product from the PRD-LOG-005 cache; the services browsing area as a native root category with its landing page and menu entry (held by FG-06 and labelled); and the comparison list with the native settings. Then batch D: the menus, the bundled Swiper slider, the rule-driven collections, the dated banners and featured placements (BR-SRC-070), the campaign pages and the New and Sale ribbons; the five native recommendation blocks; the personalisation with its consent gate, its pseudonymous key, the IC-SRC-04 provider, the personalised ranking and the native fallback with a bounded wait (BR-SRC-080, BR-SRC-140); and the bestsellers, most-viewed and trending lists with the aggregation task. The relevance engine behind the ISearchProvider seam is the in-house substitute decision P-2 allows (Search.Lucene cannot be selected, PAID-STUB) and the Google AI Commerce Search path of 5.00 is the mock of P-3 (BR-SRC-150).',
     });
   },
 });

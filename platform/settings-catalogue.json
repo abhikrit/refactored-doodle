@@ -71,7 +71,9 @@
       "recentlyviewedproductsnumber": "string",
       "productsalsopurchasednumber": "string",
       "includeshortdescriptionincompareproducts": "string",
-      "includefulldescriptionincompareproducts": "string"
+      "includefulldescriptionincompareproducts": "string",
+      "showbestsellersonhomepage": "boolean",
+      "numberofbestsellersonhomepage": "number"
     },
     "currencysettings": {
       "primarystorecurrencyid": "number"
@@ -100,13 +102,14 @@
       "estimateshippingproductpageenabled": "boolean"
     },
     "shoppingcartsettings": {
-      "allowmultiplewishlist": "boolean",
-      "vendorenabled": "boolean",
-      "vendorrequired": "boolean",
-      "minishoppingcartenabled": "boolean",
       "allowcartitemediting": "boolean",
+      "allowmultiplewishlist": "boolean",
+      "crosssellsnumber": "number",
       "displaycartafteraddingproduct": "boolean",
-      "maximumshoppingcartitems": "number"
+      "maximumshoppingcartitems": "number",
+      "minishoppingcartenabled": "boolean",
+      "vendorenabled": "boolean",
+      "vendorrequired": "boolean"
     },
     "vendorsettings": {
       "showvendoronproductdetailspage": "boolean",
@@ -196,11 +199,15 @@
       "lowconnectivityretries": "number",
       "lowconnectivitytimeoutseconds": "number",
       "originattributename": "string",
+      "personalisedrankingenabled": "boolean",
       "popularityperioddays": "number",
+      "recommendationtimeoutms": "number",
       "responsetimetargetms": "number",
       "sellerfacetenabled": "boolean",
       "serviceslandingtopicsystemname": "string",
       "servicesrootcategoryname": "string",
+      "trendingrefreshminutes": "number",
+      "trendingwindowdays": "number",
       "typingdistance": "number"
     },
     "multifactorauthenticationsettings": {
@@ -283,6 +290,10 @@
       "locationid": "string",
       "catalogid": "string",
       "branchid": "string"
+    },
+    "swipersettings": {
+      "autoplay": "boolean",
+      "autoplaydelay": "number"
     }
   },
   "productKeys": {

@@ -114,14 +114,55 @@ export function Home() {
   const { content, settings, refreshCart } = useProduct();
   const [data, setData] = useState(null);
   const [notice, setNotice] = useState(null);
+  // PRD-SRC-007 the slider and the dated banners, PRD-SRC-015 the bestsellers and trending,
+  // PRD-SRC-008 the new arrivals and recently viewed
+  const [slider, setSlider] = useState(null);
+  const [banners, setBanners] = useState([]);
+  const [bestsellers, setBestsellers] = useState([]);
+  const [trending, setTrending] = useState([]);
+  const [newArrivals, setNewArrivals] = useState([]);
+  const [recentlyViewed, setRecentlyViewed] = useState([]);
 
   useEffect(() => { api.get('/search?pageSize=8&sort=position').then(setData).catch(() => {}); }, [content?.clientName]);
+  useEffect(() => {
+    api.get('/search/slider').then(setSlider).catch(() => setSlider(null));
+    api.get('/search/placements?kind=banner')
+      .then((d) => setBanners(d.showing ?? []))
+      .catch(() => setBanners([]));
+    api.get('/search/popular/bestsellers')
+      .then((d) => setBestsellers(d.items ?? []))
+      .catch(() => setBestsellers([]));
+    api.get('/search/popular/trending')
+      .then((d) => setTrending(d.items ?? []))
+      .catch(() => setTrending([]));
+    api.get('/search/blocks/new-products')
+      .then((d) => setNewArrivals(d.items ?? []))
+      .catch(() => setNewArrivals([]));
+    let seen = [];
+    try {
+      seen = JSON.parse(localStorage.getItem('nop-recently-viewed') ?? '[]');
+    } catch { seen = []; }
+    if (seen.length > 0) {
+      api.get(`/search/blocks/recently-viewed?recentlyViewed=${seen.join(',')}`)
+        .then((d) => setRecentlyViewed(d.items ?? []))
+        .catch(() => setRecentlyViewed([]));
+    }
+  }, [content?.clientName]);
 
   const add = async (p) => {
     const res = await api.post('/checkout-area/cart/items', { productId: p.id, quantity: 1 });
     await refreshCart();
     setNotice(res.ok ? `${p.name} was added to your shopping cart.` : res.warnings.join(' '));
   };
+
+  const block = (title, rows) => (rows.length === 0 ? null : (
+    <div>
+      <h2 className="nop-page-title">{title}</h2>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {rows.map((p) => <ProductBox key={`${title}-${p.id}`} product={p} onAdd={add} />)}
+      </div>
+    </div>
+  ));
 
   return (
     <div className="space-y-6">
@@ -139,6 +180,38 @@ export function Home() {
         </div>
       </section>
 
+      {/* widget zone home_page_top - the bundled Swiper slider and the dated banners */}
+      {(slider?.slides ?? []).length > 0 && (
+        <section className="border border-nop-border bg-white p-3">
+          <div className="flex gap-3 overflow-x-auto">
+            {slider.slides.map((slide) => (
+              <div key={slide.id} className="min-w-[14rem] border border-nop-border bg-nop-head p-4">
+                <div className="text-[13px] font-medium">{slide.title}</div>
+                <div className="text-[11.5px] text-nop-muted mt-1">
+                  {slide.pictureId ? `Picture ${slide.pictureId}` : 'No picture'}
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="text-[11.5px] text-nop-muted mt-2">
+            {slider.autoplay
+              ? `The slides rotate every ${Math.round((slider.autoplayDelayMs ?? 0) / 1000)} seconds.`
+              : 'The slides do not rotate by themselves.'}
+          </p>
+        </section>
+      )}
+      {banners.length > 0 && (
+        <section className="space-y-2">
+          {banners.map((banner) => (
+            <div key={banner.id} className="border border-nop-border bg-nop-head px-4 py-3 text-[13px]">
+              {banner.url
+                ? <Link to={banner.url} className="brand-text hover:underline">{banner.title}</Link>
+                : banner.title}
+            </div>
+          ))}
+        </section>
+      )}
+
       <div>
         <h2 className="nop-page-title">Featured products</h2>
         {!data ? <Spinner /> : (
@@ -147,6 +220,11 @@ export function Home() {
           </div>
         )}
       </div>
+
+      {block('Bestsellers', bestsellers)}
+      {block('Trending now', trending)}
+      {block('New arrivals', newArrivals)}
+      {block('Recently viewed products', recentlyViewed)}
     </div>
   );
 }
@@ -654,6 +732,11 @@ export function ProductDetails() {
   const [promise, setPromise] = useState(null);
   const [report, setReport] = useState({ open: false, reasonCode: 'Counterfeit', text: '' });
   const [tags, setTags] = useState([]);
+  // PRD-SRC-008 and PRD-SRC-009: what else to show, and the view this page records
+  const [related, setRelated] = useState([]);
+  const [alsoBought, setAlsoBought] = useState([]);
+  const [recommended, setRecommended] = useState(null);
+  const [ribbons, setRibbons] = useState([]);
   // CAT-018 the questions, CAT-029 the reviews and CAT-020 where the product comes from
   const [questions, setQuestions] = useState(null);
   const [question, setQuestion] = useState('');
@@ -684,6 +767,18 @@ export function ProductDetails() {
       api.get(`/catalogue/products/${id}/availability`).catch(() => null),
     ]).then(([returnability, availability]) => setPolicy({ returnability, availability }));
     api.get(`/search/products/${id}/tags`).then((d) => setTags(d.tags ?? [])).catch(() => setTags([]));
+    api.get(`/search/blocks/related?productId=${id}`).then((d) => setRelated(d.items ?? [])).catch(() => setRelated([]));
+    api.get(`/search/blocks/also-purchased?productId=${id}`).then((d) => setAlsoBought(d.items ?? [])).catch(() => setAlsoBought([]));
+    api.get(`/search/recommendations?surface=product-page&productId=${id}`).then(setRecommended).catch(() => setRecommended(null));
+    api.get(`/search/products/${id}/ribbons`).then((d) => setRibbons(d.ribbons ?? [])).catch(() => setRibbons([]));
+    // the recently viewed list the native storefront keeps in a cookie
+    try {
+      const seen = JSON.parse(localStorage.getItem('nop-recently-viewed') ?? '[]')
+        .filter((x) => String(x) !== String(id));
+      localStorage.setItem('nop-recently-viewed', JSON.stringify([Number(id), ...seen].slice(0, 10)));
+    } catch { /* a browser that keeps nothing simply shows no recently viewed block */ }
+    // PRD-SRC-009: the view event, sent only where the shopper consented
+    api.post('/search/behaviour-events', { kind: 'view', productId: Number(id) }).catch(() => {});
     api.get(`/catalogue/products/${id}/questions`).then(setQuestions).catch(() => setQuestions(null));
     api.get(`/catalogue/products/${id}/reviews`).then(setReviews).catch(() => setReviews(null));
     api.get(`/catalogue/products/${id}/provenance`).then(setProvenance).catch(() => setProvenance(null));
@@ -755,8 +850,17 @@ export function ProductDetails() {
   const add = async () => {
     const res = await api.post('/checkout-area/cart/items', { productId: product.id, quantity });
     await refreshCart();
+    // PRD-SRC-009: the cart event, sent only where the shopper consented
+    api.post('/search/behaviour-events', { kind: 'add-to-cart', productId: Number(id) }).catch(() => {});
     if (res.ok) navigate('/cart');
     else setNotice(res.warnings.join(' '));
+  };
+
+  /** The blocks under the page add one of their own products to the cart. */
+  const addToCart = async (other) => {
+    const res = await api.post('/checkout-area/cart/items', { productId: other.id, quantity: 1 });
+    await refreshCart();
+    setNotice(res.ok ? `${other.name} was added to your shopping cart.` : (res.warnings ?? []).join(' '));
   };
 
   const askQuestion = async () => {
@@ -833,6 +937,13 @@ export function ProductDetails() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
         <div className="max-w-md space-y-3">
+          {ribbons.length > 0 && (
+            <div className="flex gap-1.5">
+              {ribbons.map((ribbon) => (
+                <Badge key={ribbon.kind} tone={ribbon.kind === 'Sale' ? 'red' : 'green'}>{ribbon.label}</Badge>
+              ))}
+            </div>
+          )}
           <ProductPicture picture={product.picture} name={product.name} size="lg" />
           {(media?.pictures ?? []).length > 1 && (
             <div className="flex flex-wrap gap-2">
@@ -1368,6 +1479,37 @@ export function ProductDetails() {
           )}
         </div>
       </div>
+
+      {/* widget zones productdetails_bottom - PRD-SRC-008 and PRD-SRC-009 */}
+      {related.length > 0 && (
+        <section>
+          <h2 className="nop-page-title">Related products</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {related.map((p) => <ProductBox key={`related-${p.id}`} product={p} onAdd={addToCart} />)}
+          </div>
+        </section>
+      )}
+      {alsoBought.length > 0 && (
+        <section>
+          <h2 className="nop-page-title">Customers who bought this item also bought</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {alsoBought.map((p) => <ProductBox key={`also-${p.id}`} product={p} onAdd={addToCart} />)}
+          </div>
+        </section>
+      )}
+      {(recommended?.items ?? []).length > 0 && (
+        <section>
+          <h2 className="nop-page-title">
+            {recommended.personalised === true ? 'Recommended for you' : 'You may also like'}
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {recommended.items.map((p) => <ProductBox key={`rec-${p.id}`} product={p} onAdd={addToCart} />)}
+          </div>
+          {recommended.personalised !== true && recommended.why && (
+            <p className="text-[11.5px] text-nop-muted mt-1">{recommended.why}</p>
+          )}
+        </section>
+      )}
     </div>
   );
 }
