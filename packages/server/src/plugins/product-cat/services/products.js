@@ -482,9 +482,21 @@ export async function getTotalStockQuantityAsync({
 }) {
   const product = await productRepo().getByIdAsync(Number(productId));
   if (!product) return { ok: false, message: 'no such product' };
-  // the native computation: the product's own quantity, less what is reserved where asked for
-  const native = Number(product.stockQuantity ?? 0)
-    - (useReservedQuantity ? Number(product.reservedQuantity ?? 0) : 0);
+  // the native computation: with multiple warehouses the quantity comes from
+  // ProductWarehouseInventory - that one warehouse's row, or every row when none is named -
+  // otherwise the product's own quantity, less what is reserved where asked for
+  let native;
+  if (product.useMultipleWarehouses === true) {
+    const rows = (await repository('ProductWarehouseInventory')
+      .getAllAsync((i) => Number(i.productId) === Number(productId)))
+      .filter((i) => warehouseId === null || warehouseId === undefined
+        || Number(i.warehouseId) === Number(warehouseId));
+    native = rows.reduce((sum, row) => sum + Number(row.stockQuantity ?? 0)
+      - (useReservedQuantity ? Number(row.reservedQuantity ?? 0) : 0), 0);
+  } else {
+    native = Number(product.stockQuantity ?? 0)
+      - (useReservedQuantity ? Number(product.reservedQuantity ?? 0) : 0);
+  }
   let total = native;
   const asked = [];
   for (const provider of providersOfKind(PROVIDER_KIND.stockAdjuster)) {

@@ -2,8 +2,14 @@
 //   Home              CAT-001, SRC-007, SRC-015
 //   Category / Search CAT-001, SRC-001, SRC-003, SRC-005, SRC-006, SRC-018
 //   Product details   CAT-002, CAT-004, CAT-012, CAT-013, CAT-016, CAT-020, CAT-029, CAT-031, CAT-041
+//   Tag page          SRC-001
+//   Comparison page   SRC-013
+//   Services area     SRC-020
+//   Producer, topic   CAT-020
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback, useEffect, useMemo, useState,
+} from 'react';
 import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { api, qs } from '../../lib/api.js';
 import { useProduct, money } from '../../lib/store.jsx';
@@ -19,7 +25,9 @@ function useCurrency() {
 
 /* --------------------------------------------------------------- product box -- */
 
-export function ProductBox({ product, onAdd, view = 'grid' }) {
+export function ProductBox({
+  product, onAdd, view = 'grid', promise = null, onCompare = null,
+}) {
   const currency = useCurrency();
   const price = product.callForPrice ? 'Call for price' : money(product.finalPrice, product.currency ?? currency);
   if (view === 'list') {
@@ -35,6 +43,13 @@ export function ProductBox({ product, onAdd, view = 'grid' }) {
             {product.placeholder && <Badge tone="red">Placeholder</Badge>}
             {!product.inStock && <Badge tone="red">Out of stock</Badge>}
           </div>
+          {/* widget zone productbox_addinfo_middle - PRD-SRC-018 */}
+          {promise?.deliveryText && (
+            <p className="text-[12px] text-nop-muted mt-1.5">{promise.deliveryText}</p>
+          )}
+          {promise?.pickup && (
+            <p className="text-[12px] text-emerald-700 mt-0.5">{promise.pickup.message}</p>
+          )}
         </div>
         <div className="w-44 shrink-0 text-right">
           <div className="text-[16px] text-store-text">{price}</div>
@@ -62,6 +77,22 @@ export function ProductBox({ product, onAdd, view = 'grid' }) {
           {product.pickupOnly && <Badge tone="amber">Pickup only</Badge>}
           {product.placeholder && <Badge tone="red">Placeholder</Badge>}
         </div>
+        {/* widget zone productbox_addinfo_middle - PRD-SRC-018 */}
+        {promise?.deliveryText && (
+          <p className="text-[12px] text-nop-muted mt-1.5">{promise.deliveryText}</p>
+        )}
+        {promise?.pickup && (
+          <p className="text-[12px] text-emerald-700 mt-0.5">{promise.pickup.message}</p>
+        )}
+        {onCompare && (
+          <button
+            type="button"
+            onClick={() => onCompare(product)}
+            className="mt-1.5 self-start text-[11.5px] underline text-nop-muted hover:brand-text"
+          >
+            Add to compare list
+          </button>
+        )}
         <div className="mt-3 flex items-end justify-between gap-2">
           <div>
             <div className="text-[16px] text-store-text">{price}</div>
@@ -134,6 +165,10 @@ export function ProductList({ mode = 'search' }) {
   // PRD-SRC-001: what the advanced form offers is the shop's own configuration
   const [form, setForm] = useState(null);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  // PRD-SRC-004 the location mode, PRD-SRC-018 the promise on each card, PRD-SRC-013 comparison
+  const [districts, setDistricts] = useState(null);
+  const [outlets, setOutlets] = useState([]);
+  const [promises, setPromises] = useState({});
 
   const query = useMemo(() => ({
     q: params.get('q') ?? '',
@@ -172,7 +207,22 @@ export function ProductList({ mode = 'search' }) {
     api.get('/catalogue/categories').then(setCategories).catch(() => {});
     api.get('/catalogue/vendors').then(setVendors).catch(() => {});
     api.get('/search/form').then(setForm).catch(() => setForm(null));
+    api.get('/search/districts').then(setDistricts).catch(() => setDistricts(null));
   }, [content?.clientName]);
+  useEffect(() => {
+    const district = params.get('district');
+    api.get(`/search/outlets${district ? `?district=${encodeURIComponent(district)}` : ''}`)
+      .then((d) => setOutlets(d.outlets ?? []))
+      .catch(() => setOutlets([]));
+  }, [params]);
+  useEffect(() => {
+    const rows = data?.items ?? [];
+    if (rows.length === 0) { setPromises({}); return; }
+    const district = params.get('district');
+    api.get(`/search/card-promise?productIds=${rows.map((p) => p.id).join(',')}${district ? `&district=${encodeURIComponent(district)}` : ''}`)
+      .then((d) => setPromises(Object.fromEntries((d.cards ?? []).map((c) => [String(c.productId), c]))))
+      .catch(() => setPromises({}));
+  }, [data, params]);
 
   const setParam = (key, value) => {
     const next = new URLSearchParams(params);
@@ -186,6 +236,14 @@ export function ProductList({ mode = 'search' }) {
     const res = await api.post('/checkout-area/cart/items', { productId: p.id, quantity: 1 });
     await refreshCart();
     setNotice(res.ok ? `${p.name} was added to your shopping cart.` : res.warnings.join(' '));
+  };
+
+  const compare = async (p) => {
+    const res = await api.post('/search/compare', { productId: p.id })
+      .catch((err) => ({ ok: false, message: err.message }));
+    setNotice(res.ok === true
+      ? `${p.name} was added to your comparison list (${res.items.length} of ${res.maximum}).`
+      : (res.enabled === false ? 'Comparing products is switched off in this shop.' : res.message));
   };
 
   const category = categories.find((c) => String(c.id) === String(query.categoryId));
@@ -302,6 +360,60 @@ export function ProductList({ mode = 'search' }) {
             Available for pickup only
           </label>
 </Panel>
+
+        {/* PRD-SRC-004: where the shopper is, and what they can collect near them */}
+        {data?.facets?.locationFacetEnabled === true && (
+          <Panel title="Where you are" bodyClass="p-3 space-y-3">
+            <div>
+              <div className="text-[12px] font-semibold text-gray-700 mb-1.5">District</div>
+              <select
+                aria-label="District"
+                className="w-full border border-nop-border rounded-sm px-2 py-1.5 text-[13px]"
+                value={params.get('district') ?? ''}
+                onChange={(e) => setParam('district', e.target.value)}
+              >
+                <option value="">Anywhere</option>
+                {(districts?.districts ?? []).map((d) => <option key={d} value={d}>{d}</option>)}
+              </select>
+            </div>
+            <div>
+              <div className="text-[12px] font-semibold text-gray-700 mb-1.5">Delivery option</div>
+              <select
+                aria-label="Delivery option"
+                className="w-full border border-nop-border rounded-sm px-2 py-1.5 text-[13px]"
+                value={params.get('deliveryOption') ?? ''}
+                onChange={(e) => setParam('deliveryOption', e.target.value)}
+              >
+                <option value="">Any way</option>
+                <option value="delivery">Delivered to me</option>
+                <option value="pickup">Collected at an outlet</option>
+              </select>
+            </div>
+            <div>
+              <div className="text-[12px] font-semibold text-gray-700 mb-1.5">Collect at</div>
+              <select
+                aria-label="Collect at"
+                className="w-full border border-nop-border rounded-sm px-2 py-1.5 text-[13px]"
+                value={params.get('outletId') ?? ''}
+                onChange={(e) => setParam('outletId', e.target.value)}
+              >
+                <option value="">Any outlet</option>
+                {outlets.map((o) => (
+                  <option key={o.id} value={o.id}>{`${o.name}${o.district ? ` - ${o.district}` : ''}`}</option>
+                ))}
+              </select>
+              {(params.get('outletId') ?? '') !== '' && (() => {
+                const chosen = outlets.find((o) => String(o.id) === params.get('outletId'));
+                return chosen?.openingHours
+                  ? <p className="text-[11.5px] text-nop-muted mt-1">{chosen.openingHours}</p>
+                  : null;
+              })()}
+            </div>
+            {districts?.addressFieldStated === false && (
+              <p className="text-[11.5px] text-nop-muted">{districts.note}</p>
+            )}
+          </Panel>
+        )}
       </aside>
 
       <div>
@@ -485,7 +597,16 @@ export function ProductList({ mode = 'search' }) {
           <>
             <p className="text-[12.5px] text-nop-muted mb-3">{data.total} product{data.total === 1 ? '' : 's'}</p>
             <div className={view === 'grid' ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-3'}>
-              {data.items.map((p) => <ProductBox key={p.id} product={p} onAdd={add} view={view} />)}
+              {data.items.map((p) => (
+                <ProductBox
+                  key={p.id}
+                  product={p}
+                  onAdd={add}
+                  view={view}
+                  promise={promises[String(p.id)] ?? null}
+                  onCompare={compare}
+                />
+              ))}
             </div>
             {data.pages > 1 && (
               <nav className="flex items-center gap-1 mt-5" aria-label="Pagination">
@@ -1381,6 +1502,157 @@ export function TagPage() {
           ))}
         </nav>
       )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------------------------- */
+/* PRD-SRC-013 the comparison page and PRD-SRC-020 the services area.                     */
+
+export function ComparePage() {
+  const [data, setData] = useState(null);
+  const { refreshCart } = useProduct();
+  const [notice, setNotice] = useState(null);
+  const currency = useCurrency();
+
+  const load = useCallback(() => {
+    api.get('/search/compare').then(setData).catch(() => setData({ ok: false }));
+  }, []);
+  useEffect(load, [load]);
+
+  const remove = async (productId) => {
+    await api.del(`/search/compare/${productId}`).catch(() => null);
+    load();
+  };
+
+  const add = async (p) => {
+    const res = await api.post('/checkout-area/cart/items', { productId: p.productId, quantity: 1 });
+    await refreshCart();
+    setNotice(res.ok ? `${p.name} was added to your shopping cart.` : (res.warnings ?? []).join(' '));
+  };
+
+  if (data === null) return <Spinner />;
+  if (data.enabled === false) {
+    return <Alert tone="info">Comparing products is switched off in this shop.</Alert>;
+  }
+  return (
+    <div className="space-y-4">
+      {notice && <Alert tone="success">{notice}</Alert>}
+      <h1 className="text-[30px] font-normal leading-tight text-store-dark">Compare products</h1>
+      {data.columns.length === 0 ? (
+        <Alert tone="info">You have not added anything to your comparison list yet.</Alert>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-[13px]">
+            <tbody>
+              <tr>
+                <th className="text-left p-2 w-40 align-top text-nop-muted font-normal">Product</th>
+                {data.columns.map((c) => (
+                  <td key={c.productId} className="p-2 align-top border-l border-nop-border">
+                    <Link to={`/product/${c.productId}`} className="brand-text hover:underline">{c.name}</Link>
+                    <div className="mt-1">
+                      <button type="button" onClick={() => remove(c.productId)} className="text-[11.5px] underline text-nop-muted">
+                        Remove
+                      </button>
+                    </div>
+                  </td>
+                ))}
+              </tr>
+              <tr className="bg-nop-head">
+                <th className="text-left p-2 align-top text-nop-muted font-normal">Price</th>
+                {data.columns.map((c) => (
+                  <td key={c.productId} className="p-2 align-top border-l border-nop-border">
+                    {c.callForPrice ? 'Call for price' : money(c.price, currency)}
+                  </td>
+                ))}
+              </tr>
+              {data.shortDescriptionShown && (
+                <tr>
+                  <th className="text-left p-2 align-top text-nop-muted font-normal">Short description</th>
+                  {data.columns.map((c) => (
+                    <td key={c.productId} className="p-2 align-top border-l border-nop-border">{c.shortDescription}</td>
+                  ))}
+                </tr>
+              )}
+              {data.fullDescriptionShown && (
+                <tr className="bg-nop-head">
+                  <th className="text-left p-2 align-top text-nop-muted font-normal">Full description</th>
+                  {data.columns.map((c) => (
+                    <td key={c.productId} className="p-2 align-top border-l border-nop-border">{c.fullDescription}</td>
+                  ))}
+                </tr>
+              )}
+              {data.attributeNames.map((name, index) => (
+                <tr key={name} className={index % 2 === 0 ? '' : 'bg-nop-head'}>
+                  <th className="text-left p-2 align-top text-nop-muted font-normal">{name}</th>
+                  {data.columns.map((c) => (
+                    <td key={c.productId} className="p-2 align-top border-l border-nop-border">
+                      {c.specifications[name] ?? '-'}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+              <tr>
+                <th className="text-left p-2 align-top" />
+                {data.columns.map((c) => (
+                  <td key={c.productId} className="p-2 align-top border-l border-nop-border">
+                    <Button variant="brand" size="sm" onClick={() => add(c)} disabled={c.callForPrice}>
+                      {c.callForPrice ? 'Quote' : 'Add to cart'}
+                    </Button>
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ServicesAreaPage() {
+  const [data, setData] = useState(null);
+  useEffect(() => {
+    api.get('/search/services-area').then(setData).catch(() => setData({ ok: false }));
+  }, []);
+
+  if (data === null) return <Spinner />;
+  if (data.ok !== true) return <Alert tone="warning">This area is not available.</Alert>;
+  if (data.configured !== true) {
+    return (
+      <div className="space-y-3">
+        <h1 className="text-[30px] font-normal leading-tight text-store-dark">Services</h1>
+        <Alert tone="info">{data.note}</Alert>
+        <p className="text-[12.5px] text-nop-muted">{data.label}</p>
+      </div>
+    );
+  }
+  if (data.shown !== true) {
+    return <Alert tone="warning">{data.reason}</Alert>;
+  }
+  return (
+    <div className="space-y-5">
+      <div className="text-[12.5px] text-nop-muted flex items-center gap-1.5">
+        <Link to="/" className="hover:brand-text">Home</Link>
+        <span className="text-gray-300">/</span>
+        <span className="text-gray-700">{data.root.name}</span>
+      </div>
+      <h1 className="text-[30px] font-normal leading-tight text-store-dark">{data.root.name}</h1>
+      {data.root.description && <p className="text-[13.5px] text-gray-700 max-w-3xl">{data.root.description}</p>}
+      {data.landingPage && (
+        <p className="text-[13px]">
+          <Link className="underline hover:brand-text" to={data.landingPage.url}>{data.landingPage.title}</Link>
+        </p>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {data.categories.map((c) => (
+          <Link key={c.id} to={`/category/${c.id}`} className="border border-nop-border bg-white p-4 hover:shadow-sm">
+            <div className="text-[15px] font-medium">{c.name}</div>
+            {c.description && <p className="text-[12.5px] text-nop-muted mt-1">{c.description}</p>}
+          </Link>
+        ))}
+      </div>
+      <p className="text-[12px] text-nop-muted">{data.label}</p>
     </div>
   );
 }

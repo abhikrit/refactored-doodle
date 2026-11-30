@@ -145,6 +145,26 @@
         "city": "Nairobi",
         "openingHours": "Mon-Sat 08:00-18:00"
       }
+    ],
+    "warehouses": [
+      {
+        "name": "Kangaita factory store",
+        "code": "KE-KAN",
+        "district": "Kirinyaga",
+        "city": "Kirinyaga",
+        "latitude": -0.4833,
+        "longitude": 37.2833,
+        "servesOutlet": "KTDA Kangaita Factory"
+      },
+      {
+        "name": "Nairobi depot store",
+        "code": "KE-NBO",
+        "district": "Nairobi",
+        "city": "Nairobi",
+        "latitude": -1.2921,
+        "longitude": 36.8219,
+        "servesOutlet": "KTDA Nairobi Depot"
+      }
     ]
   },
   "_sources": {
@@ -173,7 +193,8 @@
     "The shape of a customs (HS) code is not stated (CAT-015); no format is set, so any code is accepted",
     "How long before a certificate expires the shop warns is not stated (CAT-019); the warning period is unset, so the daily task warns nobody and says so",
     "Placement types, their fees and how many places there are are not stated (CAT-033); none is set up",
-    "Feed targets are not stated (CAT-035); none is set up"
+    "Feed targets are not stated (CAT-035); none is set up",
+    "Warehouses, their districts and their coordinates are not stated (INV-002); the rows here are synthetic and serve PRD-SRC-004 and PRD-LOG"
   ],
   "_heldDecisionsVisibleToUsers": [
     "PH-INF",

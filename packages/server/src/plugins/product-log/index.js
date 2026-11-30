@@ -5,10 +5,14 @@
 
 import { Router } from 'express';
 import { definePlugin } from '../../core/plugin-host.js';
+import { currentCustomerAsync } from '../product-iam/services/identity.js';
 import { estimateAsync } from './services/estimates.js';
 import {
   shippingMethodsAsync, pickupPointsAsync, createShipmentAsync, dispatchShipmentAsync, handoverAsync, shipmentsAsync,
 } from './services/logistics.js';
+import {
+  registerDeliveryDataContract, writeDeliveryWindowAsync, deliveryWindowAsync, outletsAsync,
+} from './services/delivery-data.js';
 
 export default definePlugin({
   area: 'LOG',
@@ -22,6 +26,10 @@ export default definePlugin({
       name: 'delivery estimate',
       fn: estimateAsync,
     });
+
+    // IC-LOG-06 (PRD-LOG-003 and PRD-LOG-005): the outlets with their warehouses, the
+    // precomputed delivery window and the serviceability other modules read
+    registerDeliveryDataContract();
 
     // AC-IAM-025-01-01: LOG owns the deliveries, so it reports the ones waiting for the customer.
     ctx.providers.registerProvider('PRD-IAM-025 waiting items', {
@@ -82,6 +90,40 @@ export default definePlugin({
     });
     r.post('/handover', async (req, res, next) => {
       try { res.json(await handoverAsync({ ...req.body, actor: req.actorEmail ?? 'agent' })); } catch (err) { next(err); }
+    });
+    // IC-LOG-06 read and write of the PRD-LOG-005 delivery-window cache, which PRD-SRC-018 reads
+    r.get('/delivery-window/:productId', async (req, res, next) => {
+      try {
+        res.json({
+          ok: true,
+          window: await deliveryWindowAsync({
+            productId: req.params.productId,
+            district: req.query.district ?? null,
+            storeId: req.storeId,
+          }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/delivery-window', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const { authorizeAsync } = await import('../../core/permissions.js');
+        if (!await authorizeAsync('Configuration.ManageSettings', customer)
+          && !await authorizeAsync('Logistics.Core.Shipments.CreateEditDelete', customer)) {
+          return res.status(403).json({ denied: true, permission: 'Configuration.ManageSettings' });
+        }
+        const saved = await writeDeliveryWindowAsync({ ...req.body, storeId: req.storeId });
+        return res.json({ ok: true, window: saved });
+      } catch (err) { return next(err); }
+    });
+    r.get('/outlets', async (req, res, next) => {
+      try {
+        res.json({
+          outlets: await outletsAsync({
+            storeId: req.storeId, district: req.query.district ?? null,
+          }),
+        });
+      } catch (err) { next(err); }
     });
     ctx.addRouter('/api/logistics', r);
     ctx.declare({ built: true, owns: ['PRD-LOG-001', 'PRD-LOG-002', 'PRD-LOG-003', 'PRD-LOG-010', 'PRD-LOG-012'], note: 'methods, fee engine, outlets, shipments and handover are built in Session 0' });

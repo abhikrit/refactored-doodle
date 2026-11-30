@@ -19,6 +19,7 @@ import { resource } from '../../../core/messages.js';
 import { subscribe } from '../../../core/events.js';
 import { providers, registerProvider } from '../../../core/providers.js';
 import { LISTING_STATE, listingStateAsync, insertProductAsync, updateProductAsync } from './products.js';
+import { authorizedForStoreAsync } from '../../../core/store-mapping.js';
 
 const now = () => new Date().toISOString();
 const dayOf = (at = new Date()) => new Date(at).toISOString().slice(0, 10);
@@ -753,8 +754,9 @@ export async function catalogueApiAsync({
     const products = await productRepo().getAllAsync((p) => p.deleted !== true);
     const rows = [];
     for (const product of products) {
-      const limitedToStores = (product.limitedToStores ?? []).map(Number);
-      if (limitedToStores.length > 0 && !limitedToStores.includes(Number(storeId))) continue;
+      // the native store-mapping check: the flag on the product and its StoreMapping rows
+      // eslint-disable-next-line no-await-in-loop
+      if (!await authorizedForStoreAsync('Product', product, Number(storeId))) continue;
       // eslint-disable-next-line no-await-in-loop
       const state = (await listingStateAsync(product.id))?.state ?? null;
       const onSale = product.published === true && (state === null || state === LISTING_STATE.Published);

@@ -264,6 +264,30 @@ async function seedPackEntitiesAsync(report) {
       excludedCategoryIds: p.excludedCategoryIds ?? [],
     });
   }
+  // PRD-INV-002 warehouses with their district and coordinates, and the PRD-LOG-003 link from
+  // each outlet to the warehouse that serves it. Both are synthetic (P-5): no source states them.
+  for (const w of entities.warehouses ?? []) {
+    const warehouse = await repository('Warehouse').insertAsync({
+      name: w.name,
+      code: w.code,
+      district: w.district,
+      city: w.city,
+      latitude: w.latitude,
+      longitude: w.longitude,
+      storeId: 1,
+      synthetic: true,
+    });
+    const outlet = w.servesOutlet
+      ? await repository('StorePickupPoint').getOneAsync((p2) => p2.name === w.servesOutlet)
+      : null;
+    if (outlet) {
+      await repository('PickupPointWarehouse').insertAsync({
+        pickupPointId: outlet.id, warehouseId: warehouse.id, synthetic: true,
+      });
+      await repository('StorePickupPoint').updateAsync({ ...outlet, district: w.district });
+    }
+  }
+
   // CHK-006 delivery windows and CHK-007 address attributes come from the pack layers that own
   // them (CHK section 10.2): windows per client, address attributes per country then client.
   for (const w of entities.deliveryWindows ?? []) {
@@ -570,6 +594,28 @@ async function seedInnerAsync({ clientId, report }) {
       manageInventoryMethod: product.manageInventoryMethod ?? 'ManageStock',
     });
   }
+  // PRD-INV-002 / PRD-SRC-004: where the stock of each product sits. Spread across the
+  // warehouses of the client, so the district and nearby-pickup filters have something to read.
+  // Synthetic (P-5).
+  const warehouseRows = await repository('Warehouse').getAllAsync(() => true);
+  if (warehouseRows.length > 0) {
+    let index = 0;
+    for (const product of catalogue.products) {
+      const warehouse = warehouseRows[index % warehouseRows.length];
+      index += 1;
+      const stored = await repository('Product').getByIdAsync(Number(product.id));
+      if (!stored) continue;
+      await repository('Product').updateAsync({ ...stored, useMultipleWarehouses: true });
+      await repository('ProductWarehouseInventory').insertAsync({
+        productId: product.id,
+        warehouseId: warehouse.id,
+        stockQuantity: stored.stockQuantity ?? 120,
+        reservedQuantity: 0,
+        synthetic: true,
+      });
+    }
+  }
+
   // PRD-SRC-001: synthetic product tags, so the tag pages and the tag search have something to
   // show. No client tag list was supplied (P-5).
   const TAGS = clientId === 'KTDA'

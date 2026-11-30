@@ -5,7 +5,8 @@ import { StorefrontShell } from './ui/nop/shells.jsx';
 import { Alert, Spinner } from './ui/nop/kit.jsx';
 
 import {
-  Home, ProductList, ProductDetails, ProducerPage, TopicPage, TagPage,
+  Home, ProductList, ProductDetails, ProducerPage, TopicPage, TagPage, ComparePage,
+  ServicesAreaPage,
 } from './surfaces/storefront/catalog.jsx';
 import { Cart, Checkout, OrderCompleted } from './surfaces/storefront/checkout.jsx';
 import {
@@ -155,6 +156,8 @@ export default function App() {
               <Route path="/manufacturer/:id" element={store(<ProducerPage />)} />
               <Route path="/t/:systemName" element={store(<TopicPage />)} />
               <Route path="/tag/:id" element={store(<TagPage />)} />
+              <Route path="/compare" element={store(<ComparePage />)} />
+              <Route path="/services" element={store(<ServicesAreaPage />)} />
               <Route path="/cart" element={store(<Cart />)} />
               <Route path="/checkout" element={store(<Checkout />)} />
               <Route path="/account/quick-order" element={store(<QuickOrder />)} />

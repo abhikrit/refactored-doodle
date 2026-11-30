@@ -187,6 +187,8 @@
     },
     "srcsettings": {
       "applyeligibilitytocategorylists": "boolean",
+      "distanceradiusoptions": "array",
+      "districtaddressfield": "string",
       "hideoutofstockinsearch": "boolean",
       "indexintervalseconds": "number",
       "instockfacetenabled": "boolean",
@@ -197,6 +199,8 @@
       "popularityperioddays": "number",
       "responsetimetargetms": "number",
       "sellerfacetenabled": "boolean",
+      "serviceslandingtopicsystemname": "string",
+      "servicesrootcategoryname": "string",
       "typingdistance": "number"
     },
     "multifactorauthenticationsettings": {
