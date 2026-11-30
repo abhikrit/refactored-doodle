@@ -1,6 +1,6 @@
 # Trace report
 
-Generated 2026-11-30T21:56:15.209Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
+Generated 2026-11-30T23:57:50.197Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
 
 ## 1. Reconciliation
 
@@ -11,15 +11,15 @@ its criteria tested and the rest not is partial, and is never counted as built.
 
 | State | Features | Meaning |
 |---|---|---|
-| Built and passing | 198 | Every AC of the feature has a passing test named by the AC ID |
+| Built and passing | 220 | Every AC of the feature has a passing test named by the AC ID |
 | Partly covered | 3 | Some ACs have passing tests, the rest have none yet |
-| Held, prototype default | 59 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
-| Mocked externally | 23 | External-system feature standing behind a mock adapter (P-3) |
-| Not built | 151 | Scaffolded in Session 0, built in its own session |
+| Held, prototype default | 56 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
+| Mocked externally | 22 | External-system feature standing behind a mock adapter (P-3) |
+| Not built | 133 | Scaffolded in Session 0, built in its own session |
 | **Total** | **434** | reconciles: yes |
 
 Acceptance criteria in the product: 2850. Criteria with a test in this repository:
-1328 (1328 passing, 0 failing).
+1458 (1458 passing, 0 failing).
 
 ## 2. Coverage by area and wave
 
@@ -32,7 +32,7 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 | 2 Catalogue | CAT | Catalogue and listings | 43 | 43 | 0 | 0 | 0 | 0 |
 | 2 Catalogue | INV | Inventory and warehouses | 13 | 0 | 0 | 1 | 0 | 12 |
 | 2 Catalogue | SEL | Sellers and marketplace onboarding | 25 | 25 | 0 | 0 | 0 | 0 |
-| 2 Catalogue | SRC | Search, discovery and merchandising | 27 | 0 | 0 | 4 | 1 | 22 |
+| 2 Catalogue | SRC | Search, discovery and merchandising | 27 | 22 | 0 | 1 | 0 | 4 |
 | 3 Buy | CHK | Cart and checkout | 19 | 19 | 0 | 0 | 0 | 0 |
 | 3 Buy | ORD | Orders and B2B transactions (RFQ, contracts, requisitions, offers, group buying) | 28 | 0 | 2 | 11 | 0 | 15 |
 | 3 Buy | PAY | Payments, tax, settlement and reconciliation | 36 | 36 | 0 | 0 | 0 | 0 |
@@ -54,8 +54,8 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 
 | Client | Requirements | Mapped to a feature | Demonstrated in the prototype | Project service |
 |---|---|---|---|---|
-| KTDA | 95 | 80 | 44 | 17 |
-| Malawi Post | 411 | 374 | 178 | 38 |
+| KTDA | 95 | 80 | 46 | 17 |
+| Malawi Post | 411 | 374 | 196 | 38 |
 
 "Demonstrated in the prototype" means at least one feature that delivers the requirement has a
 passing AC-named test here. It is not a compliance statement: the compliance status of each
@@ -1293,6 +1293,136 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-SEL-025-01-04 | PRD-SEL-025 | node (API and rules) | pass |
 | AC-SEL-025-02-01 | PRD-SEL-025 | node (API and rules) | pass |
 | AC-SEL-025-02-02 | PRD-SEL-025 | node (API and rules) | pass |
+| AC-SRC-001-01-01 | PRD-SRC-001 | node (API and rules) | pass |
+| AC-SRC-001-01-02 | PRD-SRC-001 | node (API and rules) | pass |
+| AC-SRC-001-01-03 | PRD-SRC-001 | node (API and rules) | pass |
+| AC-SRC-001-01-04 | PRD-SRC-001 | node (API and rules) | pass |
+| AC-SRC-001-01-05 | PRD-SRC-001 | node (API and rules) | pass |
+| AC-SRC-001-01-06 | PRD-SRC-001 | node (API and rules) | pass |
+| AC-SRC-001-02-01 | PRD-SRC-001 | node (API and rules) | pass |
+| AC-SRC-001-02-02 | PRD-SRC-001 | node (API and rules) | pass |
+| AC-SRC-001-02-03 | PRD-SRC-001 | node (API and rules) | pass |
+| AC-SRC-001-02-04 | PRD-SRC-001 | node (API and rules) | pass |
+| AC-SRC-001-02-05 | PRD-SRC-001 | node (API and rules) | pass |
+| AC-SRC-001-02-06 | PRD-SRC-001 | node (API and rules) | pass |
+| AC-SRC-001-02-07 | PRD-SRC-001 | node (API and rules) | pass |
+| AC-SRC-001-02-08 | PRD-SRC-001 | node (API and rules) | pass |
+| AC-SRC-001-03-01 | PRD-SRC-001 | node (API and rules) | pass |
+| AC-SRC-001-04-01 | PRD-SRC-001 | node (API and rules) | pass |
+| AC-SRC-002-01-01 | PRD-SRC-002 | node (API and rules) | pass |
+| AC-SRC-002-01-02 | PRD-SRC-002 | node (API and rules) | pass |
+| AC-SRC-002-01-03 | PRD-SRC-002 | node (API and rules) | pass |
+| AC-SRC-002-01-04 | PRD-SRC-002 | node (API and rules) | pass |
+| AC-SRC-002-01-05 | PRD-SRC-002 | node (API and rules) | pass |
+| AC-SRC-003-01-01 | PRD-SRC-003 | node (API and rules) | pass |
+| AC-SRC-003-01-02 | PRD-SRC-003 | node (API and rules) | pass |
+| AC-SRC-003-01-03 | PRD-SRC-003 | node (API and rules) | pass |
+| AC-SRC-003-01-04 | PRD-SRC-003 | node (API and rules) | pass |
+| AC-SRC-003-02-01 | PRD-SRC-003 | node (API and rules) | pass |
+| AC-SRC-003-03-01 | PRD-SRC-003 | node (API and rules) | pass |
+| AC-SRC-003-04-01 | PRD-SRC-003 | node (API and rules) | pass |
+| AC-SRC-003-04-02 | PRD-SRC-003 | node (API and rules) | pass |
+| AC-SRC-004-01-01 | PRD-SRC-004 | node (API and rules) | pass |
+| AC-SRC-004-02-01 | PRD-SRC-004 | node (API and rules) | pass |
+| AC-SRC-004-02-02 | PRD-SRC-004 | node (API and rules) | pass |
+| AC-SRC-004-03-01 | PRD-SRC-004 | node (API and rules) | pass |
+| AC-SRC-004-04-01 | PRD-SRC-004 | node (API and rules) | pass |
+| AC-SRC-004-04-02 | PRD-SRC-004 | node (API and rules) | pass |
+| AC-SRC-005-01-01 | PRD-SRC-005 | node (API and rules) | pass |
+| AC-SRC-005-01-02 | PRD-SRC-005 | node (API and rules) | pass |
+| AC-SRC-005-01-03 | PRD-SRC-005 | node (API and rules) | pass |
+| AC-SRC-005-01-04 | PRD-SRC-005 | node (API and rules) | pass |
+| AC-SRC-005-01-05 | PRD-SRC-005 | node (API and rules) | pass |
+| AC-SRC-006-01-01 | PRD-SRC-006 | node (API and rules) | pass |
+| AC-SRC-006-01-02 | PRD-SRC-006 | node (API and rules) | pass |
+| AC-SRC-006-01-03 | PRD-SRC-006 | node (API and rules) | pass |
+| AC-SRC-006-01-04 | PRD-SRC-006 | node (API and rules) | pass |
+| AC-SRC-006-02-01 | PRD-SRC-006 | node (API and rules) | pass |
+| AC-SRC-007-01-01 | PRD-SRC-007 | node (API and rules) | pass |
+| AC-SRC-007-01-02 | PRD-SRC-007 | node (API and rules) | pass |
+| AC-SRC-007-01-03 | PRD-SRC-007 | node (API and rules) | pass |
+| AC-SRC-007-02-01 | PRD-SRC-007 | node (API and rules) | pass |
+| AC-SRC-007-03-01 | PRD-SRC-007 | node (API and rules) | pass |
+| AC-SRC-007-04-01 | PRD-SRC-007 | node (API and rules) | pass |
+| AC-SRC-008-01-01 | PRD-SRC-008 | node (API and rules) | pass |
+| AC-SRC-008-01-02 | PRD-SRC-008 | node (API and rules) | pass |
+| AC-SRC-008-01-03 | PRD-SRC-008 | node (API and rules) | pass |
+| AC-SRC-008-01-04 | PRD-SRC-008 | node (API and rules) | pass |
+| AC-SRC-008-01-05 | PRD-SRC-008 | node (API and rules) | pass |
+| AC-SRC-008-01-06 | PRD-SRC-008 | node (API and rules) | pass |
+| AC-SRC-009-01-01 | PRD-SRC-009 | node (API and rules) | pass |
+| AC-SRC-009-01-02 | PRD-SRC-009 | node (API and rules) | pass |
+| AC-SRC-009-01-03 | PRD-SRC-009 | node (API and rules) | pass |
+| AC-SRC-009-01-04 | PRD-SRC-009 | node (API and rules) | pass |
+| AC-SRC-009-02-01 | PRD-SRC-009 | node (API and rules) | pass |
+| AC-SRC-009-02-02 | PRD-SRC-009 | node (API and rules) | pass |
+| AC-SRC-010-01-01 | PRD-SRC-010 | node (API and rules) | pass |
+| AC-SRC-010-01-02 | PRD-SRC-010 | node (API and rules) | pass |
+| AC-SRC-010-01-03 | PRD-SRC-010 | node (API and rules) | pass |
+| AC-SRC-010-01-04 | PRD-SRC-010 | node (API and rules) | pass |
+| AC-SRC-011-01-01 | PRD-SRC-011 | node (API and rules) | pass |
+| AC-SRC-011-01-02 | PRD-SRC-011 | node (API and rules) | pass |
+| AC-SRC-011-01-03 | PRD-SRC-011 | node (API and rules) | pass |
+| AC-SRC-011-02-01 | PRD-SRC-011 | node (API and rules) | pass |
+| AC-SRC-011-02-02 | PRD-SRC-011 | node (API and rules) | pass |
+| AC-SRC-012-01-01 | PRD-SRC-012 | node (API and rules) | pass |
+| AC-SRC-012-01-02 | PRD-SRC-012 | node (API and rules) | pass |
+| AC-SRC-012-01-03 | PRD-SRC-012 | node (API and rules) | pass |
+| AC-SRC-012-01-04 | PRD-SRC-012 | node (API and rules) | pass |
+| AC-SRC-012-01-05 | PRD-SRC-012 | node (API and rules) | pass |
+| AC-SRC-012-01-06 | PRD-SRC-012 | node (API and rules) | pass |
+| AC-SRC-013-01-01 | PRD-SRC-013 | node (API and rules) | pass |
+| AC-SRC-013-01-02 | PRD-SRC-013 | node (API and rules) | pass |
+| AC-SRC-014-01-01 | PRD-SRC-014 | node (API and rules) | pass |
+| AC-SRC-014-01-02 | PRD-SRC-014 | node (API and rules) | pass |
+| AC-SRC-014-01-03 | PRD-SRC-014 | node (API and rules) | pass |
+| AC-SRC-014-01-04 | PRD-SRC-014 | node (API and rules) | pass |
+| AC-SRC-014-01-05 | PRD-SRC-014 | node (API and rules) | pass |
+| AC-SRC-014-01-06 | PRD-SRC-014 | node (API and rules) | pass |
+| AC-SRC-014-01-07 | PRD-SRC-014 | node (API and rules) | pass |
+| AC-SRC-014-01-08 | PRD-SRC-014 | node (API and rules) | pass |
+| AC-SRC-014-01-09 | PRD-SRC-014 | node (API and rules) | pass |
+| AC-SRC-014-02-01 | PRD-SRC-014 | node (API and rules) | pass |
+| AC-SRC-014-03-01 | PRD-SRC-014 | node (API and rules) | pass |
+| AC-SRC-014-03-02 | PRD-SRC-014 | node (API and rules) | pass |
+| AC-SRC-015-01-01 | PRD-SRC-015 | node (API and rules) | pass |
+| AC-SRC-015-01-02 | PRD-SRC-015 | node (API and rules) | pass |
+| AC-SRC-015-01-03 | PRD-SRC-015 | node (API and rules) | pass |
+| AC-SRC-015-02-01 | PRD-SRC-015 | node (API and rules) | pass |
+| AC-SRC-016-01-01 | PRD-SRC-016 | node (API and rules) | pass |
+| AC-SRC-016-01-02 | PRD-SRC-016 | node (API and rules) | pass |
+| AC-SRC-016-01-03 | PRD-SRC-016 | node (API and rules) | pass |
+| AC-SRC-016-02-01 | PRD-SRC-016 | node (API and rules) | pass |
+| AC-SRC-016-02-02 | PRD-SRC-016 | node (API and rules) | pass |
+| AC-SRC-016-02-03 | PRD-SRC-016 | node (API and rules) | pass |
+| AC-SRC-017-01-01 | PRD-SRC-017 | node (API and rules) | pass |
+| AC-SRC-017-01-02 | PRD-SRC-017 | node (API and rules) | pass |
+| AC-SRC-017-01-03 | PRD-SRC-017 | node (API and rules) | pass |
+| AC-SRC-017-02-01 | PRD-SRC-017 | node (API and rules) | pass |
+| AC-SRC-018-01-01 | PRD-SRC-018 | node (API and rules) | pass |
+| AC-SRC-018-01-02 | PRD-SRC-018 | node (API and rules) | pass |
+| AC-SRC-018-01-03 | PRD-SRC-018 | node (API and rules) | pass |
+| AC-SRC-018-01-04 | PRD-SRC-018 | node (API and rules) | pass |
+| AC-SRC-018-01-05 | PRD-SRC-018 | node (API and rules) | pass |
+| AC-SRC-019-01-01 | PRD-SRC-019 | node (API and rules) | pass |
+| AC-SRC-019-01-02 | PRD-SRC-019 | node (API and rules) | pass |
+| AC-SRC-019-01-03 | PRD-SRC-019 | node (API and rules) | pass |
+| AC-SRC-019-01-04 | PRD-SRC-019 | node (API and rules) | pass |
+| AC-SRC-019-01-05 | PRD-SRC-019 | node (API and rules) | pass |
+| AC-SRC-019-01-06 | PRD-SRC-019 | node (API and rules) | pass |
+| AC-SRC-019-01-07 | PRD-SRC-019 | node (API and rules) | pass |
+| AC-SRC-020-01-01 | PRD-SRC-020 | node (API and rules) | pass |
+| AC-SRC-020-01-02 | PRD-SRC-020 | node (API and rules) | pass |
+| AC-SRC-020-01-03 | PRD-SRC-020 | node (API and rules) | pass |
+| AC-SRC-026-01-01 | PRD-SRC-026 | node (API and rules) | pass |
+| AC-SRC-026-01-02 | PRD-SRC-026 | node (API and rules) | pass |
+| AC-SRC-026-01-03 | PRD-SRC-026 | node (API and rules) | pass |
+| AC-SRC-026-01-04 | PRD-SRC-026 | node (API and rules) | pass |
+| AC-SRC-027-01-01 | PRD-SRC-027 | node (API and rules) | pass |
+| AC-SRC-027-01-02 | PRD-SRC-027 | node (API and rules) | pass |
+| AC-SRC-027-01-03 | PRD-SRC-027 | node (API and rules) | pass |
+| AC-SRC-027-01-04 | PRD-SRC-027 | node (API and rules) | pass |
+| AC-SRC-027-01-05 | PRD-SRC-027 | node (API and rules) | pass |
 | AC-TRK-001-01-01 | PRD-TRK-001 | node (API and rules) | pass |
 | AC-TRK-001-01-02 | PRD-TRK-001 | node (API and rules) | pass |
 | AC-TRK-001-01-03 | PRD-TRK-001 | node (API and rules) | pass |
@@ -1394,7 +1524,7 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-TRK-012-04-01 | PRD-TRK-012 | node (API and rules) | pass |
 | AC-TRK-012-04-02 | PRD-TRK-012 | node (API and rules) | pass |
 
-## 5. Features held by an open decision (59)
+## 5. Features held by an open decision (56)
 
 Each is built as the PRD's Proposed option and labelled "Prototype default - decision <ID> pending"
 in the user interface and here.
@@ -1565,33 +1695,33 @@ in the user interface and here.
 | PRD-INV-011 | Expiry management | INV | P2 | 2 | not-built | 4 | 0 | - |
 | PRD-INV-012 | WMS/ERP stock synchronisation | INV | P1 | 2 | held-default | 7 | 0 | PAID-STUB |
 | PRD-INV-013 | Inventory analytics | INV | P1 | 2 | not-built | 6 | 0 | - |
-| PRD-SRC-001 | Keyword search | SRC | P1 | 2 | not-built | 16 | 0 | - |
-| PRD-SRC-002 | Search-as-you-type | SRC | P1 | 2 | not-built | 5 | 0 | - |
-| PRD-SRC-003 | Faceted filters | SRC | P1 | 2 | not-built | 8 | 0 | - |
-| PRD-SRC-004 | Location and delivery-option discovery | SRC | P1 | 2 | not-built | 6 | 0 | - |
-| PRD-SRC-005 | Sorting options | SRC | P1 | 2 | not-built | 5 | 0 | - |
-| PRD-SRC-006 | Category browse | SRC | P1 | 2 | not-built | 5 | 0 | - |
-| PRD-SRC-007 | Merchandising widgets and landing pages | SRC | P1 | 2 | not-built | 6 | 0 | - |
-| PRD-SRC-008 | Rules-based recommendations | SRC | P1 | 2 | not-built | 6 | 0 | - |
-| PRD-SRC-009 | Personalised recommendations and ranking | SRC | P1 | 2 | mocked | 6 | 0 | - |
-| PRD-SRC-010 | Wishlist | SRC | P1 | 2 | not-built | 4 | 0 | - |
-| PRD-SRC-011 | Saved searches and watch alerts | SRC | P2 | 2 | not-built | 5 | 0 | - |
-| PRD-SRC-012 | Search history | SRC | P2 | 2 | not-built | 6 | 0 | - |
-| PRD-SRC-013 | Product comparison | SRC | P1 | 2 | not-built | 2 | 0 | - |
-| PRD-SRC-014 | Search engine: relevance, synonyms, multilingual | SRC | P1 | 2 | held-default | 12 | 0 | PAID-STUB |
-| PRD-SRC-015 | Trending and bestsellers | SRC | P2 | 2 | not-built | 4 | 0 | - |
-| PRD-SRC-016 | Taxonomy governance | SRC | P1 | 2 | held-default | 6 | 0 | WF-ENG |
-| PRD-SRC-017 | Seller badges and featured sellers | SRC | P1 | 2 | not-built | 4 | 0 | - |
-| PRD-SRC-018 | Delivery promise on listing cards | SRC | P1 | 2 | not-built | 5 | 0 | - |
-| PRD-SRC-019 | Search result eligibility | SRC | P1 | 2 | not-built | 7 | 0 | - |
-| PRD-SRC-020 | Services browsing area | SRC | P1 | 2 | held-default | 3 | 0 | FG-06 |
+| PRD-SRC-001 | Keyword search | SRC | P1 | 2 | built | 16 | 16 | - |
+| PRD-SRC-002 | Search-as-you-type | SRC | P1 | 2 | built | 5 | 5 | - |
+| PRD-SRC-003 | Faceted filters | SRC | P1 | 2 | built | 8 | 8 | - |
+| PRD-SRC-004 | Location and delivery-option discovery | SRC | P1 | 2 | built | 6 | 6 | - |
+| PRD-SRC-005 | Sorting options | SRC | P1 | 2 | built | 5 | 5 | - |
+| PRD-SRC-006 | Category browse | SRC | P1 | 2 | built | 5 | 5 | - |
+| PRD-SRC-007 | Merchandising widgets and landing pages | SRC | P1 | 2 | built | 6 | 6 | - |
+| PRD-SRC-008 | Rules-based recommendations | SRC | P1 | 2 | built | 6 | 6 | - |
+| PRD-SRC-009 | Personalised recommendations and ranking | SRC | P1 | 2 | built | 6 | 6 | - |
+| PRD-SRC-010 | Wishlist | SRC | P1 | 2 | built | 4 | 4 | - |
+| PRD-SRC-011 | Saved searches and watch alerts | SRC | P2 | 2 | built | 5 | 5 | - |
+| PRD-SRC-012 | Search history | SRC | P2 | 2 | built | 6 | 6 | - |
+| PRD-SRC-013 | Product comparison | SRC | P1 | 2 | built | 2 | 2 | - |
+| PRD-SRC-014 | Search engine: relevance, synonyms, multilingual | SRC | P1 | 2 | built | 12 | 12 | PAID-STUB |
+| PRD-SRC-015 | Trending and bestsellers | SRC | P2 | 2 | built | 4 | 4 | - |
+| PRD-SRC-016 | Taxonomy governance | SRC | P1 | 2 | built | 6 | 6 | WF-ENG |
+| PRD-SRC-017 | Seller badges and featured sellers | SRC | P1 | 2 | built | 4 | 4 | - |
+| PRD-SRC-018 | Delivery promise on listing cards | SRC | P1 | 2 | built | 5 | 5 | - |
+| PRD-SRC-019 | Search result eligibility | SRC | P1 | 2 | built | 7 | 7 | - |
+| PRD-SRC-020 | Services browsing area | SRC | P1 | 2 | built | 3 | 3 | FG-06 |
 | PRD-SRC-021 | Web analytics | SRC | P1 | 2 | not-built | 4 | 0 | - |
 | PRD-SRC-022 | Accessible search and navigation | SRC | P1 | 2 | not-built | 4 | 0 | - |
 | PRD-SRC-023 | Low-connectivity resilience | SRC | P1 | 2 | not-built | 4 | 0 | - |
 | PRD-SRC-024 | Search API for channels | SRC | P1 | 2 | held-default | 4 | 0 | PAID-STUB |
 | PRD-SRC-025 | Unified search | SRC | P2 | 2 | not-built | 3 | 0 | - |
-| PRD-SRC-026 | Search performance and freshness | SRC | P2 | 2 | not-built | 4 | 0 | - |
-| PRD-SRC-027 | Storefront conveniences | SRC | P2 | 2 | not-built | 5 | 0 | - |
+| PRD-SRC-026 | Search performance and freshness | SRC | P2 | 2 | built | 4 | 4 | - |
+| PRD-SRC-027 | Storefront conveniences | SRC | P2 | 2 | built | 5 | 5 | - |
 | PRD-CHK-001 | Shopping cart | CHK | P1 | 3 | built | 6 | 6 | - |
 | PRD-CHK-002 | Checkout | CHK | P1 | 3 | built | 10 | 10 | - |
 | PRD-CHK-003 | Checkout validation | CHK | P1 | 3 | built | 16 | 16 | - |

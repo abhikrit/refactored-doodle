@@ -27,7 +27,7 @@ function useCurrency() {
 
 export function ProductBox({
   product, onAdd, view = 'grid', promise = null, onCompare = null, onQuickView = null,
-  onWishlist = null,
+  onWishlist = null, badges = [],
 }) {
   const currency = useCurrency();
   const price = product.callForPrice ? 'Call for price' : money(product.finalPrice, product.currency ?? currency);
@@ -40,6 +40,8 @@ export function ProductBox({
           <p className="text-[12.5px] text-nop-muted mt-1 line-clamp-2">{product.shortDescription}</p>
           <div className="flex flex-wrap items-center gap-2 mt-2">
             {product.vendor && <Badge tone="slate">{product.vendor.name}</Badge>}
+            {/* widget zone productbox_addinfo_before - PRD-SRC-017 */}
+            {badges.map((b) => <Badge key={`b-${b.id}`} tone="blue">{b.name}</Badge>)}
             {product.pickupOnly && <Badge tone="amber">Pickup only</Badge>}
             {product.placeholder && <Badge tone="red">Placeholder</Badge>}
             {!product.inStock && <Badge tone="red">Out of stock</Badge>}
@@ -75,6 +77,8 @@ export function ProductBox({
         <p className="text-[12px] text-nop-muted mt-1 line-clamp-2 flex-1">{product.shortDescription}</p>
         <div className="flex flex-wrap gap-1.5 mt-2">
           {product.vendor && <Badge tone="slate">{product.vendor.name}</Badge>}
+          {/* widget zone productbox_addinfo_before - PRD-SRC-017 */}
+          {badges.map((b) => <Badge key={`b-${b.id}`} tone="blue">{b.name}</Badge>)}
           {product.pickupOnly && <Badge tone="amber">Pickup only</Badge>}
           {product.placeholder && <Badge tone="red">Placeholder</Badge>}
         </div>
@@ -131,6 +135,9 @@ export function Home() {
   const [trending, setTrending] = useState([]);
   const [newArrivals, setNewArrivals] = useState([]);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
+  // PRD-SRC-017 the seller badges on the cards and the featured-seller block
+  const [cardBadges, setCardBadges] = useState({});
+  const [featuredSellers, setFeaturedSellers] = useState([]);
 
   useEffect(() => { api.get('/search?pageSize=8&sort=position').then(setData).catch(() => {}); }, [content?.clientName]);
   useEffect(() => {
@@ -147,6 +154,9 @@ export function Home() {
     api.get('/search/blocks/new-products')
       .then((d) => setNewArrivals(d.items ?? []))
       .catch(() => setNewArrivals([]));
+    api.get('/search/featured-sellers')
+      .then((d) => setFeaturedSellers(d.showing ?? []))
+      .catch(() => setFeaturedSellers([]));
     let seen = [];
     try {
       seen = JSON.parse(localStorage.getItem('nop-recently-viewed') ?? '[]');
@@ -158,6 +168,18 @@ export function Home() {
     }
   }, [content?.clientName]);
 
+  // the badges of every card on the page, read in one call
+  const shown = [
+    ...(data?.items ?? []), ...bestsellers, ...trending, ...newArrivals, ...recentlyViewed,
+  ].map((p) => p.id);
+  const key = shown.join(',');
+  useEffect(() => {
+    if (key === '') { setCardBadges({}); return; }
+    api.get(`/search/card-badges?productIds=${key}`)
+      .then((d) => setCardBadges(Object.fromEntries((d.cards ?? []).map((c) => [String(c.productId), c.badges ?? []]))))
+      .catch(() => setCardBadges({}));
+  }, [key]);
+
   const add = async (p) => {
     const res = await api.post('/checkout-area/cart/items', { productId: p.id, quantity: 1 });
     await refreshCart();
@@ -168,7 +190,14 @@ export function Home() {
     <div>
       <h2 className="nop-page-title">{title}</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {rows.map((p) => <ProductBox key={`${title}-${p.id}`} product={p} onAdd={add} />)}
+        {rows.map((p) => (
+          <ProductBox
+            key={`${title}-${p.id}`}
+            product={p}
+            onAdd={add}
+            badges={cardBadges[String(p.id)] ?? []}
+          />
+        ))}
       </div>
     </div>
   ));
@@ -225,10 +254,31 @@ export function Home() {
         <h2 className="nop-page-title">Featured products</h2>
         {!data ? <Spinner /> : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {data.items.map((p) => <ProductBox key={p.id} product={p} onAdd={add} />)}
+            {data.items.map((p) => (
+              <ProductBox key={p.id} product={p} onAdd={add} badges={cardBadges[String(p.id)] ?? []} />
+            ))}
           </div>
         )}
       </div>
+
+      {/* PRD-SRC-017: the featured sellers, inside their dates and active */}
+      {featuredSellers.length > 0 && (
+        <section>
+          <h2 className="nop-page-title">Featured sellers</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {featuredSellers.map((seller) => (
+              <div key={seller.id} className="border border-store-border bg-white p-3" data-featured-seller={seller.vendorId}>
+                <Link to={`/vendor/${seller.vendorId}`} className="text-[14px] brand-text hover:underline">
+                  {seller.name}
+                </Link>
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {(seller.badges ?? []).map((b) => <Badge key={b.id} tone="blue">{b.name}</Badge>)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {block('Bestsellers', bestsellers)}
       {block('Trending now', trending)}
@@ -256,6 +306,8 @@ export function ProductList({ mode = 'search' }) {
   const [districts, setDistricts] = useState(null);
   const [outlets, setOutlets] = useState([]);
   const [promises, setPromises] = useState({});
+  // PRD-SRC-017 the seller badges in the productbox_addinfo_before zone of each card
+  const [cardBadges, setCardBadges] = useState({});
   // PRD-SRC-027 the quick view, PRD-SRC-010 the wish list, PRD-SRC-011 the saved search
   const [quickView, setQuickView] = useState(null);
   const currency = useCurrency();
@@ -312,6 +364,9 @@ export function ProductList({ mode = 'search' }) {
     api.get(`/search/card-promise?productIds=${rows.map((p) => p.id).join(',')}${district ? `&district=${encodeURIComponent(district)}` : ''}`)
       .then((d) => setPromises(Object.fromEntries((d.cards ?? []).map((c) => [String(c.productId), c]))))
       .catch(() => setPromises({}));
+    api.get(`/search/card-badges?productIds=${rows.map((p) => p.id).join(',')}`)
+      .then((d) => setCardBadges(Object.fromEntries((d.cards ?? []).map((c) => [String(c.productId), c.badges ?? []]))))
+      .catch(() => setCardBadges({}));
   }, [data, params]);
 
   const setParam = (key, value) => {
@@ -756,6 +811,7 @@ export function ProductList({ mode = 'search' }) {
                   onAdd={add}
                   view={view}
                   promise={promises[String(p.id)] ?? null}
+                  badges={cardBadges[String(p.id)] ?? []}
                   onCompare={compare}
                   onQuickView={openQuickView}
                   onWishlist={wishlist}
@@ -817,6 +873,8 @@ export function ProductDetails() {
   const [alsoBought, setAlsoBought] = useState([]);
   const [recommended, setRecommended] = useState(null);
   const [ribbons, setRibbons] = useState([]);
+  // PRD-SRC-017 the badges of the seller of this product
+  const [sellerBadges, setSellerBadges] = useState([]);
   // CAT-018 the questions, CAT-029 the reviews and CAT-020 where the product comes from
   const [questions, setQuestions] = useState(null);
   const [question, setQuestion] = useState('');
@@ -851,6 +909,7 @@ export function ProductDetails() {
     api.get(`/search/blocks/also-purchased?productId=${id}`).then((d) => setAlsoBought(d.items ?? [])).catch(() => setAlsoBought([]));
     api.get(`/search/recommendations?surface=product-page&productId=${id}`).then(setRecommended).catch(() => setRecommended(null));
     api.get(`/search/products/${id}/ribbons`).then((d) => setRibbons(d.ribbons ?? [])).catch(() => setRibbons([]));
+    api.get(`/search/products/${id}/badges`).then((d) => setSellerBadges(d.badges ?? [])).catch(() => setSellerBadges([]));
     api.get(`/search/products/${id}/neighbours`).then(setNeighbours).catch(() => setNeighbours(null));
     api.get(`/search/products/${id}/estimate`).then(setEstimate).catch(() => setEstimate(null));
     // the recently viewed list the native storefront keeps in a cookie
@@ -1181,6 +1240,10 @@ export function ProductDetails() {
                     {product.vendor.name}
                   </Link>
                   {product.vendor.rating ? ` · ${product.vendor.rating}/5` : ''}
+                  {/* widget zone productbox_addinfo_before - PRD-SRC-017 */}
+                  {sellerBadges.map((b) => (
+                    <Badge key={`sb-${b.id}`} tone="blue">{b.name}</Badge>
+                  ))}
                 </span>
               </div>
             )}

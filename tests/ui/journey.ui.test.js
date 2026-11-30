@@ -142,6 +142,13 @@ describe('Session 0 journey in the browser', { skip }, () => {
     const cards = page.locator('article');
     const sellers = new Set();
     const count = await cards.count();
+    const linesInCart = async () => page.evaluate(async () => {
+      const session = localStorage.getItem('nop-prototype-session') ?? 'default';
+      const res = await fetch('/api/checkout-area/cart', { headers: { 'x-session': session } });
+      const cart = await res.json();
+      return (cart.items ?? []).length;
+    });
+    let lines = await linesInCart();
     for (let i = 0; i < count && sellers.size < 2; i += 1) {
       const card = cards.nth(i);
       const label = await card.innerText();
@@ -151,6 +158,12 @@ describe('Session 0 journey in the browser', { skip }, () => {
       if (await button.count() === 0) continue;
       await button.click();
       await page.waitForTimeout(350);
+      // a product with a minimum order quantity above one is refused with the native warning, so
+      // the line is only counted when the cart really took it
+      // eslint-disable-next-line no-await-in-loop
+      const now = await linesInCart();
+      if (now <= lines) continue;
+      lines = now;
       sellers.add(seller);
     }
     assert.equal(sellers.size, 2, 'two sellers are in the cart');

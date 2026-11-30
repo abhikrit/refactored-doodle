@@ -213,6 +213,7 @@
       "sellerfacetenabled": "boolean",
       "serviceslandingtopicsystemname": "string",
       "servicesrootcategoryname": "string",
+      "taxonomyworkflowactive": "boolean",
       "trendingrefreshminutes": "number",
       "trendingwindowdays": "number",
       "typingdistance": "number"

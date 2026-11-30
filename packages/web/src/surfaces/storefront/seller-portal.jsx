@@ -468,8 +468,13 @@ export function VendorPage() {
   const [notice, setNotice] = useState(null);
   const [rating, setRating] = useState(null);
   const [products, setProducts] = useState([]);
+  // PRD-SRC-017: the badges this seller holds, inside their dates
+  const [badges, setBadges] = useState([]);
 
   useEffect(() => {
+    api.get(`/search/sellers/${id}/badges`)
+      .then((d) => setBadges(d.badges ?? []))
+      .catch(() => setBadges([]));
     api.get('/catalogue/vendors')
       .then((all) => setVendor(all.find((v) => String(v.id) === String(id)) ?? null))
       .catch(() => setVendor(null));
@@ -490,6 +495,13 @@ export function VendorPage() {
         <span className="text-gray-700">{vendor.name}</span>
       </div>
       <h1 className="text-[22px] font-semibold">{vendor.name}</h1>
+
+      {/* PRD-SRC-017 the seller's badges */}
+      {badges.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" data-seller-badges={vendor.id}>
+          {badges.map((b) => <Badge key={b.id} tone="blue">{b.name}</Badge>)}
+        </div>
+      )}
 
       {/* widget zone vendordetails_top */}
       {notice?.show && (

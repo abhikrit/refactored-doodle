@@ -63,7 +63,8 @@ describe('PRD-CHK-002 the checkout steps in the browser', { skip }, () => {
     // fails the server's checks comes back with the values kept and a message against each field.
     await apply('KTDA');
     await page.goto(`${BASE}/search?pageSize=12`, { waitUntil: 'networkidle' });
-    await page.locator('article').first().getByRole('button', { name: 'Add to cart' }).click();
+    // the first card that can be added: a call-for-price product offers a quote instead
+    await page.getByRole('button', { name: 'Add to cart' }).first().click();
     await page.waitForTimeout(400);
     await page.goto(`${BASE}/checkout`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(600);

@@ -229,6 +229,18 @@ export default definePlugin({
     r.post('/taxonomy', async (req, res, next) => {
       try {
         const customer = await currentCustomerAsync(req.sessionId);
+        // BR-SRC-060: while the PRD-SRC-016 taxonomy workflow is active, a direct post to this
+        // action is refused by the SRC action filter; only the governance service changes the tree
+        for (const filter of ctx.providers.providers('IC-SRC-02')
+          .filter((f) => f.kind === 'action-filter')) {
+          // eslint-disable-next-line no-await-in-loop
+          const answer = await filter.fn({
+            action: req.body?.id ? 'Edit' : 'Create',
+            viaGovernance: false,
+            storeId: req.storeId,
+          });
+          if (answer?.allowed === false) return res.status(409).json(answer);
+        }
         const saved = await saveCategoryAsync({
           id: req.body?.id ?? null,
           name: req.body?.name,
@@ -242,8 +254,8 @@ export default definePlugin({
           customer,
           storeId: req.storeId,
         });
-        res.status(saved.denied === true ? 403 : 200).json(saved);
-      } catch (err) { next(err); }
+        return res.status(saved.denied === true ? 403 : 200).json(saved);
+      } catch (err) { return next(err); }
     });
     r.get('/taxonomy/:id/page', async (req, res, next) => {
       try {

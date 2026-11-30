@@ -605,6 +605,7 @@ const ADMIN_NAV = [
       { label: 'Company assortments', to: '/admin/catalog/company-assortments' },
       { label: 'Bundles and templates', to: '/admin/catalog/bundles' },
       { label: 'Listing policy', to: '/admin/catalog/listing-policy' },
+      { label: 'Category proposals', to: '/admin/catalog/category-proposals' },
       { label: 'Questions and answers', to: '/admin/catalog/questions' },
       { label: 'Product reviews', to: '/admin/catalog/product-reviews' },
       { label: 'Compliance and certificates', to: '/admin/catalog/compliance' },
@@ -617,6 +618,7 @@ const ADMIN_NAV = [
     label: 'Promotions',
     children: [
       { label: 'Promoted placements', to: '/admin/promotions/placements' },
+      { label: 'Seller badges', to: '/admin/promotions/seller-badges' },
     ],
   },
   {
@@ -673,6 +675,7 @@ const ADMIN_NAV = [
       { label: 'Change sets', to: '/admin/configuration/change-sets' },
       { label: 'Feature registry', to: '/admin/configuration/feature-registry' },
       { label: 'Product feeds', to: '/admin/configuration/feeds' },
+      { label: 'Synonyms and boosting rules', to: '/admin/configuration/search-relevance' },
       { label: 'Catalogue API', to: '/admin/configuration/catalogue-api' },
       { label: 'Product codes', to: '/admin/configuration/sku-patterns' },
       { label: 'Seller requirements', to: '/admin/configuration/seller-requirements' },

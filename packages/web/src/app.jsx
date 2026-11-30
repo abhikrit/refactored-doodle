@@ -103,6 +103,9 @@ import {
 import {
   AdminCatalogueAnalytics, AdminCatalogueApi,
 } from './surfaces/admin/cat-analytics.jsx';
+import {
+  AdminSearchRelevance, AdminTaxonomyProposals, AdminSellerBadges,
+} from './surfaces/admin/src-governance.jsx';
 import { SellerListingWizard } from './surfaces/admin/cat-wizard.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
@@ -294,6 +297,9 @@ export default function App() {
               <Route path="/admin/catalog/product-reviews" element={<AdminProductReviews />} />
               <Route path="/admin/catalog/compliance" element={<AdminCompliance />} />
               <Route path="/admin/promotions/placements" element={<AdminPlacements />} />
+              <Route path="/admin/promotions/seller-badges" element={<AdminSellerBadges />} />
+              <Route path="/admin/catalog/category-proposals" element={<AdminTaxonomyProposals />} />
+              <Route path="/admin/configuration/search-relevance" element={<AdminSearchRelevance />} />
               <Route path="/admin/configuration/feeds" element={<AdminFeeds />} />
               <Route path="/admin/configuration/catalogue-api" element={<AdminCatalogueApi />} />
               <Route path="/admin/reports/catalogue-analytics" element={<AdminCatalogueAnalytics />} />

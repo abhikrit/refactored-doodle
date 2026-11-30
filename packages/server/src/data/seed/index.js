@@ -141,7 +141,10 @@ async function seedSecurityAsync() {
   // Vendors are named in that same sentence, and native nopCommerce does let a vendor into the
   // admin area with a restricted view: the seller portal of PAY section 11.1 is those pages.
   // The native admin payment actions stay blocked for them (BR-PAY-082).
-  for (const role of ['Vendors', 'Catalogue', 'Finance', 'Logistics', 'Warehouse', 'Support', 'Compliance', 'Agent', 'Risk', 'PlatformTeam', 'Operations', 'PrivacyOfficer', 'SecurityOfficer', 'Procurement']) {
+  // Marketing is in the list because the SRC chapter gives that role the merchandising, badge
+  // and campaign permissions, which are admin screens (Search.Core.Merchandising.CreateEditDelete,
+  // Search.Core.Badges.CreateEditDelete).
+  for (const role of ['Vendors', 'Catalogue', 'Finance', 'Logistics', 'Warehouse', 'Support', 'Compliance', 'Agent', 'Risk', 'PlatformTeam', 'Operations', 'PrivacyOfficer', 'SecurityOfficer', 'Procurement', 'Marketing']) {
     try { await grantAsync('Security.AccessAdminPanel', role); } catch { /* role not seeded */ }
   }
   // "Administration.Core.Approvals.Act: Administrators and the roles named on approval steps"

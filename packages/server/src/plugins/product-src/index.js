@@ -42,6 +42,15 @@ import {
   consentGivenAsync, behaviourEventsAsync, pseudonymousKeyAsync,
 } from './services/personalisation.js';
 import {
+  saveSynonymGroupAsync, saveBoostingRuleAsync, setRelevanceActiveAsync, relevanceHistoryAsync,
+  synonymGroupsAsync, boostingRulesAsync, proposeCategoryAsync, decideProposalAsync,
+  withdrawProposalAsync, proposalsAsync, registerTaxonomyFilter, saveBadgeTypeAsync,
+  assignBadgeAsync, badgesOfSellerAsync, badgesOfProductAsync, featureSellerAsync,
+  featuredSellersAsync,
+  badgeAssignmentsAsync,
+  cardBadgesAsync,
+} from './services/governance.js';
+import {
   registerEventCodesAsync, addToWishlistAsync, wishlistAsync, emailWishlistAsync,
   wishlistToCartAsync, createWishlistAsync, saveSearchAsync, savedSearchesAsync,
   runSavedSearchTaskAsync, watchProductAsync, watchesAsync, runPriceDropTaskAsync,
@@ -110,6 +119,9 @@ export default definePlugin({
     // PRD-SRC-011 and PRD-SRC-016: the event codes SRC registers with PRD-TRK-005 at installation
     // (IC-TRK-04 RegisterEventCode), so SRC sends nothing itself
     registerEventCodesAsync();
+    // BR-SRC-060: the action filter that refuses a direct post to the native category actions
+    // while the PRD-SRC-016 taxonomy workflow is active
+    registerTaxonomyFilter();
 
     ctx.providers.claimOverride('ISearchProvider', {
       owner: 'Product.SRC',
@@ -662,6 +674,134 @@ export default definePlugin({
           categoryId: req.query.categoryId ?? null,
           storeId: req.storeId,
         }));
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-SRC-014 the relevance governance ------------------------------------------- */
+    r.get('/relevance', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const history = await relevanceHistoryAsync({ customer });
+        res.json({
+          synonyms: await synonymGroupsAsync({}),
+          boostingRules: await boostingRulesAsync({ storeId: req.storeId }),
+          history: history.versions ?? [],
+          historyDenied: history.denied === true,
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/relevance/synonyms', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveSynonymGroupAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/relevance/boosting-rules', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveBoostingRuleAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/relevance/active', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await setRelevanceActiveAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-SRC-016 the taxonomy governance -------------------------------------------- */
+    r.get('/taxonomy-proposals', async (req, res, next) => {
+      try {
+        res.json({
+          proposals: await proposalsAsync({
+            status: req.query.status ?? null, storeId: req.storeId,
+          }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/taxonomy-proposals', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await proposeCategoryAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/taxonomy-proposals/:id/decide', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await decideProposalAsync({
+          proposalId: req.params.id,
+          decision: req.body?.decision,
+          reason: req.body?.reason ?? null,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/taxonomy-proposals/:id/withdraw', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await withdrawProposalAsync({
+          proposalId: req.params.id, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-SRC-017 the badges and featured sellers ------------------------------------ */
+    r.get('/badges', async (req, res, next) => {
+      try {
+        res.json({
+          types: await ctx.repository('SellerBadgeType').getAllAsync(() => true),
+          assignments: await badgeAssignmentsAsync({ storeId: req.storeId }),
+          featured: await featuredSellersAsync({ storeId: req.storeId }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/badges/types', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveBadgeTypeAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/badges/assign', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await assignBadgeAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/sellers/:id/badges', async (req, res, next) => {
+      try {
+        const out = await badgesOfSellerAsync({ vendorId: req.params.id, storeId: req.storeId });
+        res.status(out.ok ? 200 : 404).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/badges', async (req, res, next) => {
+      try {
+        const out = await badgesOfProductAsync({ productId: req.params.id, storeId: req.storeId });
+        res.status(out.ok ? 200 : 404).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/card-badges', async (req, res, next) => {
+      try {
+        const ids = String(req.query.productIds ?? '').split(',').map((v) => v.trim()).filter(Boolean);
+        res.json(await cardBadgesAsync({ productIds: ids, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+    r.get('/featured-sellers', async (req, res, next) => {
+      try { res.json(await featuredSellersAsync({ storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.post('/featured-sellers', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await featureSellerAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
       } catch (err) { next(err); }
     });
 
