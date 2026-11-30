@@ -104,9 +104,26 @@ import {
   addPictureAsync, addVideoAsync, save360SetAsync, addBrochureAsync, save3dObjectAsync,
   productMediaAsync,
 } from './services/media.js';
+import {
+  askQuestionAsync, answerQuestionAsync, moderateQaAsync, productQuestionsAsync, submittedQaAsync,
+  saveRegulatoryFieldAsync, regulatoryFieldsAsync, saveRegulatoryValuesAsync, regulatoryValuesAsync,
+  saveCertificateAsync, certificatesAsync, registerRegulatoryProvider, runCertificateTaskAsync,
+  setComplianceStatusAsync, complianceStatusAsync, provenanceViewAsync,
+  saveProvenanceDocumentAsync, writeReviewAsync, approveReviewAsync, markReviewHelpfulAsync,
+  replyToReviewAsync, reviewsAsync, savePlacementTypeAsync, placementTypesAsync,
+  requestPlacementAsync, decidePlacementAsync, runPlacementTaskAsync, placementsAsync,
+  saveFeedTargetAsync, feedTargetsAsync, feedRunsAsync, runFeedAsync,
+} from './services/content.js';
+import {
+  saveTradeFieldsAsync, tradeFieldsAsync, registerTradeFieldProvider, registerTradeTokensAsync,
+  invoiceLineTokensAsync, registerAnalyticsConsumers, listingAnalyticsAsync,
+  engagementAnalyticsAsync, countersAsync, registerApiClientAsync, apiClientsAsync, apiCallsAsync,
+  catalogueApiAsync, registerCatalogueApiResource, API_SCOPES, API_VERSION,
+} from './services/trade-api.js';
 import { authorizedForStoreAsync } from '../../core/store-mapping.js';
 import { currentCustomerAsync } from '../product-iam/services/identity.js';
 import { authorizeAsync } from '../../core/permissions.js';
+import { declareSettingKeys } from '../../core/pack-loader.js';
 import { getSettingAsync } from '../../core/settings.js';
 
 export default definePlugin({
@@ -168,6 +185,34 @@ export default definePlugin({
     registerOverMaxCallbacks();
     // IC-CAT-07: the booking service CAT-027 owns, the only way a booking or a slot changes
     registerBookingService();
+    // IC-CAT-04 (kind mandatory-fields): the regulatory fields and a valid certificate a regulated
+    // category asks of a listing, and the bar a Barred compliance status puts on it (BR-CAT-002,
+    // BR-CAT-018)
+    registerRegulatoryProvider();
+    // PRD-CAT-015: the cross-border fields a listing offered abroad must carry (BR-CAT-002), and
+    // the tokens DOC-001 renders on a commercial invoice line (IC-DOC-02)
+    registerTradeFieldProvider();
+    registerTradeTokensAsync();
+    // PRD-CAT-034, held by PAID-STUB and built as the register's build option: the consumers that
+    // count views, list impressions, list clicks and cart or wishlist additions
+    registerAnalyticsConsumers();
+    // PRD-CAT-011, held by API-01, API-GW and PAID-STUB and built as the register's build option:
+    // the catalogue resources the PRD-INT-001 API host serves (IC-CAT-01)
+    registerCatalogueApiResource();
+    // BR-CAT-028: the CAT key catalogue. The feed target credentials and the map provider key are
+    // secret, so a pack that carries one is refused and an export leaves it out (decision CFG-01).
+    declareSettingKeys({
+      owner: 'Product.CAT',
+      prefixes: ['cat.'],
+      keys: [
+        'catalogsettings.productreviewsmustbeapproved',
+        'catalogsettings.productreviewpossibleonlyafterpurchasing',
+        'catalogsettings.onereviewperproductfromcustomer',
+        'catalogsettings.notifycustomeraboutproductreviewreply',
+        'captchasettings.showonproductreviewpage',
+      ],
+      secretKeys: ['cat.feeds.credentials', 'cat.maps.providerkey'],
+    });
 
     const r = Router();
 
@@ -1667,20 +1712,479 @@ export default definePlugin({
             });
           }
         }
-        return res.json(await viewProductAsync(product, {
+        const view = await viewProductAsync(product, {
           customer, quantity: Number(req.query.quantity ?? 1), storeId,
-        }));
+        });
+        // the native ProductDetailsModel is prepared here, so this is where the model-prepared
+        // event belongs; PRD-CAT-034 consumes it to count the view (AC-CAT-034-02-01, 02-05)
+        await ctx.events.publishAsync('ModelPreparedEvent<ProductDetailsModel>', {
+          productId: product.id,
+          storeId,
+          referer: req.headers.referer ?? null,
+        });
+        return res.json(view);
       } catch (err) { return next(err); }
     });
+
+    /* -- PRD-CAT-018 product questions and answers -------------------------------------- */
+    r.get('/products/:id/questions', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const forStaff = req.query.forStaff === 'true'
+          && await authorizeAsync('Misc.Catalogue.Questions.CreateEditDelete', customer);
+        res.json(await productQuestionsAsync({ productId: req.params.id, forStaff }));
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/questions', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await askQuestionAsync({
+          productId: req.params.id, text: req.body?.text, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/questions/:id/answer', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await answerQuestionAsync({
+          questionId: req.params.id, text: req.body?.text, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/questions/submitted', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        if (!await authorizeAsync('Misc.Catalogue.Questions.CreateEditDelete', customer)) {
+          return res.status(403).json({
+            denied: true, permission: 'Misc.Catalogue.Questions.CreateEditDelete',
+          });
+        }
+        return res.json(await submittedQaAsync({ storeId: req.storeId }));
+      } catch (err) { return next(err); }
+    });
+    r.post('/questions/moderate', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await moderateQaAsync({
+          kind: req.body?.kind ?? 'question',
+          id: req.body?.id,
+          decision: req.body?.decision,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-CAT-019 regulatory metadata and certificates ------------------------------- */
+    r.get('/products/:id/certificates', async (req, res, next) => {
+      try {
+        res.json({
+          certificates: await certificatesAsync({ productId: req.params.id }),
+          complianceStatus: await complianceStatusAsync({ productId: req.params.id }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/certificates', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveCertificateAsync({
+          productId: req.params.id, ...req.body, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/compliance', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await setComplianceStatusAsync({
+          productId: req.params.id,
+          status: req.body?.status,
+          reason: req.body?.reason ?? null,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/certificates/run-task', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        if (!await authorizeAsync('Misc.Catalogue.Compliance.CreateEditDelete', customer)) {
+          return res.status(403).json({
+            denied: true, permission: 'Misc.Catalogue.Compliance.CreateEditDelete',
+          });
+        }
+        return res.json(await runCertificateTaskAsync({ storeId: req.storeId }));
+      } catch (err) { return next(err); }
+    });
+
+    r.get('/regulatory-fields', async (req, res, next) => {
+      try {
+        res.json({
+          fields: await regulatoryFieldsAsync({
+            categoryId: req.query.categoryId ?? null,
+          }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/regulatory-fields', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveRegulatoryFieldAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/regulatory', async (req, res, next) => {
+      try {
+        const product = await repository('Product').getByIdAsync(Number(req.params.id));
+        const held = await regulatoryValuesAsync({ productId: req.params.id });
+        const asked = [];
+        for (const categoryId of product?.categoryIds ?? []) {
+          // eslint-disable-next-line no-await-in-loop
+          for (const field of await regulatoryFieldsAsync({ categoryId })) {
+            asked.push({
+              ...field,
+              value: held.find((v) => Number(v.fieldId) === Number(field.id))?.value ?? '',
+            });
+          }
+        }
+        res.json({ ok: true, fields: asked, values: asked });
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/regulatory', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveRegulatoryValuesAsync({
+          productId: req.params.id, values: req.body?.values ?? {}, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-CAT-020 origin and provenance content -------------------------------------- */
+    r.get('/manufacturers', async (req, res, next) => {
+      try {
+        const rows = await repository('Manufacturer').getAllAsync((m) => m.deleted !== true);
+        res.json({
+          manufacturers: rows.map((m) => ({
+            id: m.id,
+            name: m.name,
+            description: m.description ?? null,
+            pictureId: m.pictureId ?? null,
+            storyTopicSystemName: m.storyTopicSystemName ?? null,
+          })),
+        });
+      } catch (err) { next(err); }
+    });
+    r.get('/manufacturers/:id', async (req, res, next) => {
+      try {
+        const producer = await repository('Manufacturer').getByIdAsync(Number(req.params.id));
+        if (!producer || producer.deleted === true || producer.published === false) {
+          return res.status(404).json({ ok: false, message: 'no such producer' });
+        }
+        const story = producer.storyTopicSystemName
+          ? await repository('Topic').getOneAsync((t) => t.systemName === producer.storyTopicSystemName
+            && t.published === true)
+          : null;
+        const products = (await repository('Product')
+          .getAllAsync((pr) => Number(pr.manufacturerId) === Number(producer.id)
+            && pr.published === true && pr.deleted !== true))
+          .map((pr) => ({
+            id: pr.id, name: pr.name, price: pr.price, sku: pr.sku, picture: pr.picture ?? null,
+          }));
+        return res.json({
+          ok: true,
+          producer: {
+            id: producer.id,
+            name: producer.name,
+            description: producer.description ?? null,
+            pictureId: producer.pictureId ?? null,
+          },
+          story: story
+            ? { systemName: story.systemName, title: story.title, url: `/t/${story.systemName}` }
+            : null,
+          products,
+        });
+      } catch (err) { return next(err); }
+    });
+    r.get('/topics/:systemName', async (req, res, next) => {
+      try {
+        const topic = await repository('Topic').getOneAsync((t) => t.systemName === req.params.systemName
+          && t.published === true);
+        if (!topic) return res.status(404).json({ ok: false, message: 'no such page' });
+        return res.json({
+          ok: true,
+          topic: {
+            systemName: topic.systemName,
+            title: topic.title,
+            body: topic.body,
+            placeholder: topic.placeholder === true,
+          },
+        });
+      } catch (err) { return next(err); }
+    });
+    r.get('/products/:id/provenance', async (req, res, next) => {
+      try {
+        res.json(await provenanceViewAsync({ productId: req.params.id, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+    r.post('/provenance-documents', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveProvenanceDocumentAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-CAT-029 product reviews and ratings ---------------------------------------- */
+    r.get('/products/:id/reviews', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const approvedOnly = !(req.query.all === 'true'
+          && await authorizeAsync('Catalog.ProductReviewsCreateEditDelete', customer));
+        res.json({ reviews: await reviewsAsync({ productId: req.params.id, approvedOnly }) });
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/reviews', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await writeReviewAsync({
+          productId: req.params.id, ...req.body, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/reviews/:id/approve', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await approveReviewAsync({
+          reviewId: req.params.id,
+          approved: req.body?.approved !== false,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/reviews/:id/helpful', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await markReviewHelpfulAsync({
+          reviewId: req.params.id, helpful: req.body?.helpful === true, customer,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/reviews/:id/reply', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await replyToReviewAsync({
+          reviewId: req.params.id, replyText: req.body?.replyText, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-CAT-033 promoted listings with fees ---------------------------------------- */
+    r.get('/placements', async (req, res, next) => {
+      try {
+        res.json({
+          placementTypes: await placementTypesAsync({ storeId: req.storeId }),
+          placements: await placementsAsync({ storeId: req.storeId }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/placement-types', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await savePlacementTypeAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/placements', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await requestPlacementAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/placements/:id/decide', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await decidePlacementAsync({
+          placementId: req.params.id, decision: req.body?.decision, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/placements/run-task', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        if (!await authorizeAsync('Misc.Catalogue.Promotions.CreateEditDelete', customer)) {
+          return res.status(403).json({
+            denied: true, permission: 'Misc.Catalogue.Promotions.CreateEditDelete',
+          });
+        }
+        return res.json(await runPlacementTaskAsync({ storeId: req.storeId }));
+      } catch (err) { return next(err); }
+    });
+
+    /* -- PRD-CAT-035 listing syndication and product feeds ------------------------------ */
+    r.get('/feeds', async (req, res, next) => {
+      try {
+        res.json({
+          targets: await feedTargetsAsync({ storeId: req.storeId }),
+          runs: await feedRunsAsync({}),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/feed-targets', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveFeedTargetAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/feed-targets/:id/run', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        if (!await authorizeAsync('Misc.Catalogue.Feeds.CreateEditDelete', customer)) {
+          return res.status(403).json({
+            denied: true, permission: 'Misc.Catalogue.Feeds.CreateEditDelete',
+          });
+        }
+        const out = await runFeedAsync({ targetId: req.params.id, storeId: req.storeId });
+        return res.status(out.ok ? 200 : 200).json(out);
+      } catch (err) { return next(err); }
+    });
+
+
+    /* -- PRD-CAT-015 cross-border trade fields ------------------------------------------ */
+    r.get('/products/:id/trade-fields', async (req, res, next) => {
+      try {
+        res.json({
+          ok: true,
+          tradeFields: await tradeFieldsAsync({ productId: req.params.id }),
+          countries: (await repository('Country').getAllAsync((c) => c.published !== false))
+            .map((c) => ({ id: c.id, name: c.name, twoLetterIsoCode: c.twoLetterIsoCode ?? null })),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/trade-fields', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveTradeFieldsAsync({
+          productId: req.params.id, ...req.body, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/orders/:id/invoice-tokens', async (req, res, next) => {
+      try {
+        res.json(await invoiceLineTokensAsync({ orderId: req.params.id }));
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-CAT-034 catalogue analytics ------------------------------------------------ */
+    r.get('/analytics/listings', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await listingAnalyticsAsync({
+          customer,
+          from: req.query.from ?? null,
+          to: req.query.to ?? null,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 403).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/analytics/engagement', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await engagementAnalyticsAsync({
+          customer,
+          from: req.query.from ?? null,
+          to: req.query.to ?? null,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 403).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/analytics/counters', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        if (!await authorizeAsync('Misc.Catalogue.Analytics.View', customer)) {
+          return res.status(403).json({ denied: true, permission: 'Misc.Catalogue.Analytics.View' });
+        }
+        return res.json({
+          counters: await countersAsync({
+            productId: req.query.productId ?? null,
+            from: req.query.from ?? null,
+            to: req.query.to ?? null,
+          }),
+        });
+      } catch (err) { return next(err); }
+    });
+
+    /* -- PRD-CAT-011 the catalogue API -------------------------------------------------- */
+    r.get('/api-clients', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        if (!await authorizeAsync('Security.AccessAdminPanel', customer)) {
+          return res.status(403).json({ denied: true, permission: 'Security.AccessAdminPanel' });
+        }
+        return res.json({
+          clients: await apiClientsAsync(),
+          calls: await apiCallsAsync(),
+          scopes: Object.values(API_SCOPES),
+          version: API_VERSION,
+        });
+      } catch (err) { return next(err); }
+    });
+    r.post('/api-clients', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await registerApiClientAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    // the API itself, as PRD-INT-001 would publish it: /api/catalogue/v1/products
+    r.all('/:version/products', async (req, res, next) => {
+      try {
+        const header = String(req.headers.authorization ?? '');
+        const token = header.toLowerCase().startsWith('bearer ') ? header.slice(7) : null;
+        const out = await catalogueApiAsync({
+          token,
+          version: req.params.version,
+          resource: req.method === 'GET' ? 'products.read' : 'products.write',
+          query: {
+            changedSince: req.query.changedSince ?? null,
+            categoryId: req.query.categoryId ?? null,
+            showUnpublished: req.query.showUnpublished === 'true',
+          },
+          body: req.method === 'GET' ? null : (req.body ?? {}),
+          storeId: req.storeId,
+        });
+        res.status(out.status ?? (out.ok ? 200 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+
     ctx.addRouter('/api/catalogue', r);
     ctx.declare({
       built: true,
       owns: [
-        'PRD-CAT-001', 'PRD-CAT-002', 'PRD-CAT-003', 'PRD-CAT-004', 'PRD-CAT-005', 'PRD-CAT-012',
-        'PRD-CAT-013', 'PRD-CAT-014', 'PRD-CAT-016', 'PRD-CAT-017', 'PRD-CAT-022', 'PRD-CAT-023',
-        'PRD-CAT-032', 'PRD-CAT-039', 'PRD-CAT-040', 'PRD-CAT-041', 'PRD-CAT-042', 'PRD-CAT-043',
+        'PRD-CAT-001', 'PRD-CAT-002', 'PRD-CAT-003', 'PRD-CAT-004', 'PRD-CAT-005', 'PRD-CAT-006',
+        'PRD-CAT-007', 'PRD-CAT-008', 'PRD-CAT-009', 'PRD-CAT-010', 'PRD-CAT-012', 'PRD-CAT-013',
+        'PRD-CAT-014', 'PRD-CAT-016', 'PRD-CAT-017', 'PRD-CAT-018', 'PRD-CAT-019', 'PRD-CAT-020',
+        'PRD-CAT-021', 'PRD-CAT-022', 'PRD-CAT-023', 'PRD-CAT-024', 'PRD-CAT-025', 'PRD-CAT-026',
+        'PRD-CAT-027', 'PRD-CAT-028', 'PRD-CAT-029', 'PRD-CAT-030', 'PRD-CAT-031', 'PRD-CAT-032',
+        'PRD-CAT-033', 'PRD-CAT-035', 'PRD-CAT-036', 'PRD-CAT-037', 'PRD-CAT-038', 'PRD-CAT-039',
+        'PRD-CAT-040', 'PRD-CAT-041', 'PRD-CAT-042', 'PRD-CAT-043',
       ],
-      note: 'Batches A to D of PRD-CAT: the category taxonomy with its ACL, store mapping and slugs (BR-CAT-001); the product master record as the one IProductService host with its IC-CAT-04 providers - publish gate, save guards, sellable stock, search contributors and the category-schema required set (OVR-REG, BR-CAT-031); the identifier patterns with their locked sequence (BR-CAT-004); the product and specification attributes with their adjustments and filter values; the category schemas with their maker-checker versions and the listing quality check (BR-CAT-009, BR-CAT-010); the product media (several pictures with the native resize, videos, a 360-degree set, brochures and one 3D model); the localized product content with pre-translation; the catalogue audit log; the listing lifecycle, approval queues, assignment rules and seller moderation, with the ADM-006 route where the shop asks for it (BR-CAT-005 to BR-CAT-008, BR-CAT-030, held by WF-ENG and built as the Proposed option); the version snapshots, compare, restore and autosave buffer (BR-CAT-014, BR-CAT-019); the native customer and company price lists with their strategy, conflicts list, company binding, import and export (PRICE-500, BR-CAT-034); the tier prices; the tax category the PAY-020 provider reads; the units of measure and pack selling in whole base units (held by UOM-01, built as the option the register names); the fixed prices per currency and the order-total adjustment host with its placement participant and document token (OVR-REG, BR-CAT-025, BR-CAT-033); the company assortments through the native access control list with their membership provider; and the call-for-price flag with its request for a quote through IC-ORD-08 (BR-CAT-017). The rest of the chapter is later batches.',
+      note: 'Batches A to I of PRD-CAT: the category taxonomy with its ACL, store mapping and slugs (BR-CAT-001); the product master record as the one IProductService host with its IC-CAT-04 providers - publish gate, save guards, sellable stock, search contributors and the category-schema required set (OVR-REG, BR-CAT-031); the identifier patterns with their locked sequence (BR-CAT-004); the product and specification attributes with their adjustments and filter values; the category schemas with their maker-checker versions and the listing quality check (BR-CAT-009, BR-CAT-010); the product media (several pictures with the native resize, videos, a 360-degree set, brochures and one 3D model); the localized product content with pre-translation; the catalogue audit log; the listing lifecycle, approval queues, assignment rules and seller moderation, with the ADM-006 route where the shop asks for it (BR-CAT-005 to BR-CAT-008, BR-CAT-030, held by WF-ENG and built as the Proposed option); the version snapshots, compare, restore and autosave buffer (BR-CAT-014, BR-CAT-019); the native customer and company price lists with their strategy, conflicts list, company binding, import and export (PRICE-500, BR-CAT-034); the tier prices; the tax category the PAY-020 provider reads; the units of measure and pack selling in whole base units (held by UOM-01, built as the option the register names); the fixed prices per currency and the order-total adjustment host with its placement participant and document token (OVR-REG, BR-CAT-025, BR-CAT-033); the company assortments through the native access control list with their membership provider; and the call-for-price flag with its request for a quote through IC-ORD-08 (BR-CAT-017). Then: the variants with their own codes, stock and matrix (BR-CAT-006 to BR-CAT-008); the import with its validation, rollback and export (BR-CAT-012, BR-CAT-013); the listing policy, prohibited rules, reports and takedowns, the quality score, the return and warranty terms, the quantity rules, the handling flags and the listing templates (BR-CAT-011, BR-CAT-020, BR-CAT-032); the service listings, the booking service on IC-CAT-07 with its slot locks and holds, the service areas and the outcome and rework (BR-CAT-021, BR-CAT-026, BR-CAT-027); the questions and answers with their moderation (SM-CAT-07); the regulatory fields, certificates with their daily warning and auto-hide, and the compliance status (SM-CAT-03, SM-CAT-09, BR-CAT-018); the producer records, their story pages and the proof-of-origin documents; the native reviews and ratings with their approval, replies and helpfulness; the promoted placements with their fees, slots and native flags (BR-CAT-022, SM-CAT-06); and the feed targets with their runs. PRD-CAT-011, PRD-CAT-015 and PRD-CAT-034 are the last batch of the chapter.',
     });
   },
 });

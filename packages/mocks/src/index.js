@@ -297,6 +297,81 @@ function channelAdapter({
   return adapter;
 }
 
+
+/**
+ * Google Cloud Retail Search, as the bundled AIRecommendation.GoogleAI plugin calls it
+ * (PRD-SRC-001, AC-SRC-001-02-01 and 02-05). The catalogue rows the plugin synced are passed in
+ * with the query, because nothing here reads the shop's store. The understanding of the words is
+ * deliberately simple and written down: every word must appear somewhere in the row's text, a
+ * quantity such as "1 kg" matches the pack size or a specification value, and the rows come back
+ * in the order of how much of the query they carry.
+ */
+function googleAiSearchAdapter({ systemName, name, feature }) {
+  const shape = payload('google-ai-search');
+  const understand = (query) => {
+    const words = String(query ?? '').toLowerCase().match(/[a-z0-9.,]+/g) ?? [];
+    const stop = ['in', 'of', 'the', 'a', 'an', 'with', 'for', 'and', 'packs', 'pack'];
+    const quantities = [];
+    const terms = [];
+    for (let i = 0; i < words.length; i += 1) {
+      const word = words[i];
+      if (stop.includes(word)) continue;
+      const unit = /^(kg|g|kilogram|kilograms|gram|grams|ml|l|litre|litres)$/.test(word);
+      if (unit && i > 0 && /^[0-9]+([.,][0-9]+)?$/.test(words[i - 1])) {
+        quantities.push(`${words[i - 1]} ${word}`);
+        continue;
+      }
+      if (/^[0-9]+([.,][0-9]+)?$/.test(word) && i + 1 < words.length
+        && /^(kg|g|ml|l)$/.test(words[i + 1])) continue;
+      terms.push(word);
+    }
+    return { terms, quantities };
+  };
+  return {
+    systemName,
+    name,
+    feature,
+    interfaceName: 'IAIRecommendationProvider (bundled AIRecommendation.GoogleAI)',
+    payloadShape: shape,
+    async searchAsync(request) {
+      return guarded(systemName, 'Search', { query: request?.query, visitorId: request?.visitorId }, async () => {
+        const { terms, quantities } = understand(request?.query);
+        const rows = request?.catalogue ?? [];
+        const scored = [];
+        for (const row of rows) {
+          const text = [
+            row.title, row.shortDescription, row.fullDescription, row.categories?.join(' '),
+            row.manufacturer, row.tags?.join(' '), row.packSize,
+            Object.values(row.attributes ?? {}).join(' '),
+          ].filter(Boolean).join(' ').toLowerCase();
+          const everyTerm = terms.every((t) => text.includes(t));
+          const everyQuantity = quantities.every((qty) => {
+            const [amount, unit] = qty.split(' ');
+            const normalized = text.replace(/\s+/g, ' ');
+            return normalized.includes(`${amount} ${unit}`) || normalized.includes(`${amount}${unit}`);
+          });
+          if (terms.length + quantities.length === 0 || !(everyTerm && everyQuantity)) continue;
+          const score = terms.reduce((sum, t) => sum
+            + (String(row.title ?? '').toLowerCase().includes(t) ? 3 : 1), 0)
+            + quantities.length * 2;
+          scored.push({ id: String(row.id), score, title: row.title });
+        }
+        scored.sort((a, b) => b.score - a.score || Number(a.id) - Number(b.id));
+        return {
+          results: scored.map((row) => ({ id: row.id, product: { title: row.title }, score: row.score })),
+          totalSize: scored.length,
+          attributionToken: shape?.searchResponse?.attributionToken ?? 'mock-attribution-token',
+          understood: { terms, quantities },
+        };
+      });
+    },
+    async call(operation, request) {
+      if (operation === 'Search') return this.searchAsync(request);
+      throw new Error(`${systemName} has no operation ${operation}`);
+    },
+  };
+}
+
 /**
  * Antivirus engine (IC-ADM-05 Scan) - PRD-ADM-008. The engine is not named in the source, so the
  * adapter is the contract only. The industry EICAR test string is what a real engine is tested
@@ -531,6 +606,15 @@ const adapters = [
   }),
   channelAdapter({
     systemName: 'Google.Services', name: 'Google services (maps, analytics, translate)', category: 'google', feature: 'PRD-LOG-015', interfaceName: 'IGeocodingAdapter', operations: ['Geocode'],
+  }),
+  // Search (SRC-001: the bundled Google AI Commerce Search plugin sends the shopper's own words
+  // to Google Cloud Retail Search; the quality of the answer is Google-side behaviour that cannot
+  // be verified from source, so the mock below applies a documented, simple understanding of the
+  // words and returns a response shaped like the real SearchResponse)
+  googleAiSearchAdapter({
+    systemName: 'Google.AiCommerceSearch',
+    name: 'Google AI Commerce Search (Google Cloud Retail Search)',
+    feature: 'PRD-SRC-001',
   }),
   // Administration (ADM-008 upload scanning, ADM-005 sanctions screening)
   antivirusAdapter({ systemName: 'Antivirus.Engine', name: 'Antivirus engine', feature: 'PRD-ADM-008' }),

@@ -9,6 +9,7 @@
 // cart and list goes through the service so stock, price and quantity checks run.
 
 import { repository } from '../../../core/repository.js';
+import { publishAsync } from '../../../core/events.js';
 import { runProviders } from '../../../core/providers.js';
 import { resource } from '../../../core/messages.js';
 import { productAsync, finalPriceAsync, viewProductAsync } from '../../product-cat/services/catalogue.js';
@@ -89,8 +90,13 @@ export async function addToCartAsync({
     await cartRepo().updateAsync({
       ...existing, quantity: newQuantity, customerId: customer?.id ?? existing.customerId ?? null,
     });
+    // the native repository raises the entity event on every write; the consumers of other
+    // modules (PRD-CAT-034 counts cart and wishlist additions) listen for it
+    await publishAsync('EntityUpdatedEvent<ShoppingCartItem>', {
+      productId, cartType, storeId: storeId ?? 1, quantity: newQuantity,
+    });
   } else {
-    await cartRepo().insertAsync({
+    const inserted = await cartRepo().insertAsync({
       sessionId,
       customerId: customer?.id ?? null,
       productId,
@@ -102,6 +108,9 @@ export async function addToCartAsync({
       fulfilment: collectOnly ? 'pickup' : 'delivery',
       pickupPointId: null,
       deliverySlotId: null,
+    });
+    await publishAsync('EntityInsertedEvent<ShoppingCartItem>', {
+      itemId: inserted.id, productId, cartType, storeId: storeId ?? 1, quantity,
     });
   }
   return { ok: true, warnings: [] };

@@ -44,8 +44,31 @@ const p = (id, name, sku, price, categoryIds, vendorId, extra = {}) => ({
   ...extra.rest,
 });
 
+// PRD-CAT-020 / REQ-KTDA-CNT-001: the producer behind a product, as a native Manufacturer record
+// with a story page. The factories are the producers; the story text was not supplied (T-MISS),
+// so the topic body says so rather than inventing one.
+const PRODUCERS = [
+  {
+    id: 101,
+    name: 'Kangaita Tea Factory',
+    description: 'A smallholder factory in Kirinyaga, 2,100 m above sea level, served by 9,400 growers.',
+    forVendorId: 101,
+    storyTopicSystemName: 'producer-story-kangaita',
+    storyTitle: 'The Kangaita factory and its growers',
+  },
+  {
+    id: 102,
+    name: 'Michimikuru Tea Factory',
+    description: 'A smallholder factory in Meru, on the north-eastern slopes of Mount Kenya.',
+    forVendorId: 102,
+    storyTopicSystemName: 'producer-story-michimikuru',
+    storyTitle: 'The Michimikuru factory and its growers',
+  },
+];
+
 export const ktdaCatalogue = {
   vendors: VENDORS,
+  producers: PRODUCERS,
   categories: CATEGORIES,
   products: [
     p(1001, 'Kangaita Black Tea BP1 - 500 g retail pack', 'KTDA-VB-BP1-500', 7.4, [11, 111], 101, {

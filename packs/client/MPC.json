@@ -76,7 +76,9 @@
       "sms",
       "inapp"
     ],
-    "chk.pickup.failurelimit": 3
+    "chk.pickup.failurelimit": 3,
+    "cat.questions.enabled": true,
+    "cat.crossborder.enabled": true
   },
   "content": {
     "clientName": "Malawi Posts Corporation",
@@ -384,7 +386,12 @@
     "Postal operations scope held by FG-06; native mobile apps held by M-19",
     "Transit days per shipping option and outlet are not stated (FR-182 states the estimate, not the days): the values here are synthetic (P-5) so LOG-005 can return a date",
     "Delivery window days, times and capacity are not stated (FR-106 states 'where supported'): the windows here are synthetic (P-5)",
-    "The pickup-code failure limit is not stated (FR-124 states code and QR only): the pack sets 3"
+    "The pickup-code failure limit is not stated (FR-124 states code and QR only): the pack sets 3",
+    "Whether product questions and answers are switched on is not stated (CAT-018); the prototype switches them on so the feature can be seen",
+    "The shape of a customs (HS) code is not stated (CAT-015); no format is set, so any code is accepted",
+    "How long before a certificate expires the shop warns is not stated (CAT-019); the warning period is unset, so the daily task warns nobody and says so",
+    "Placement types, their fees and how many places there are are not stated (CAT-033); none is set up",
+    "Feed targets are not stated (CAT-035); none is set up"
   ],
   "_heldDecisionsVisibleToUsers": [
     "FG-06",

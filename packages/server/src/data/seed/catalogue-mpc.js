@@ -49,8 +49,30 @@ const p = (id, name, sku, price, categoryIds, vendorId, extra = {}) => ({
   ...extra.rest,
 });
 
+// PRD-CAT-020: the producer behind a product, as a native Manufacturer record with a story page.
+// The story text was not supplied (T-MISS), so the topic body says so rather than inventing one.
+const PRODUCERS = [
+  {
+    id: 201,
+    name: 'Chikondi Crafts workshop',
+    description: 'A workshop in Lilongwe where eleven artisans carve and weave by hand.',
+    forVendorId: 201,
+    storyTopicSystemName: 'producer-story-chikondi',
+    storyTitle: 'The Chikondi workshop and its artisans',
+  },
+  {
+    id: 202,
+    name: 'Mzuzu Coffee Growers co-operative',
+    description: 'A co-operative of smallholder coffee growers on the Viphya plateau.',
+    forVendorId: 202,
+    storyTopicSystemName: 'producer-story-mzuzu',
+    storyTitle: 'The Mzuzu co-operative and its growers',
+  },
+];
+
 export const mpcCatalogue = {
   vendors: VENDORS,
+  producers: PRODUCERS,
   categories: CATEGORIES,
   products: [
     p(2001, 'Mzuzu highland coffee - 500 g beans', 'MZC-COF-500', 18500, [21, 211], 202, {

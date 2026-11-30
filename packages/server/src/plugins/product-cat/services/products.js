@@ -513,17 +513,94 @@ export async function getTotalStockQuantityAsync({
  * contributors at all.
  */
 export async function searchProductsAsync({
-  keywords = null, categoryIds = [], vendorId = null, showHidden = false, orderBy = 'Position',
-  pageIndex = 0, pageSize = 24, searchContext = null, storeId = 1,
+  keywords = null, categoryIds = [], vendorId = null, manufacturerIds = [], showHidden = false,
+  orderBy = 'Position', pageIndex = 0, pageSize = 24, searchContext = null, storeId = 1,
+  searchDescriptions = false, searchProductTags = false, searchSku = true, languageId = null,
+  priceMin = null, priceMax = null, specificationOptionIds = [], availableOnly = true,
 }) {
-  let query = await productRepo().getAllAsync((p) => p.deleted !== true
+  // the native keyword predicate of 5.00.1 SearchProductsAsync: the name is matched as a
+  // substring, the product code and the manufacturer part number only when equal to the whole
+  // term, and the descriptions and the tags only when the advanced options are ticked
+  // (AC-SRC-001-01-01, AC-SRC-001-01-03). Localized names and short descriptions of the working
+  // language are matched too (AC-SRC-001-01-04), and an attribute combination carries its own
+  // product code (AC-SRC-001-06).
+  const term = keywords === null ? null : String(keywords).trim().toLowerCase();
+  const localizedRepo = () => repository('LocalizedProperty');
+  const combinationRepo = () => repository('ProductAttributeCombination');
+  const tagRepo = () => repository('ProductProductTagMapping');
+  const matchesKeywordAsync = async (p) => {
+    if (term === null || term === '') return true;
+    if (String(p.name ?? '').toLowerCase().includes(term)) return true;
+    if (searchSku !== false) {
+      if (String(p.sku ?? '').toLowerCase() === term) return true;
+      if (String(p.manufacturerPartNumber ?? '').toLowerCase() === term) return true;
+      const combinations = await combinationRepo()
+        .getAllAsync((c) => Number(c.productId) === Number(p.id));
+      if (combinations.some((c) => String(c.sku ?? '').toLowerCase() === term)) return true;
+    }
+    if (searchDescriptions === true
+      && (String(p.shortDescription ?? '').toLowerCase().includes(term)
+        || String(p.fullDescription ?? '').toLowerCase().includes(term))) return true;
+    if (searchProductTags === true) {
+      const mappings = await tagRepo().getAllAsync((m) => Number(m.productId) === Number(p.id));
+      for (const mapping of mappings) {
+        // eslint-disable-next-line no-await-in-loop
+        const tag = await repository('ProductTag').getByIdAsync(Number(mapping.productTagId));
+        if (String(tag?.name ?? '').toLowerCase().includes(term)) return true;
+      }
+    }
+    if (languageId !== null) {
+      const localized = await localizedRepo().getAllAsync((l) => l.entityName === 'Product'
+        && Number(l.entityId) === Number(p.id) && Number(l.languageId) === Number(languageId)
+        && ['Name', 'ShortDescription'].includes(l.localeKey));
+      if (localized.some((l) => String(l.localeValue ?? '').toLowerCase().includes(term))) return true;
+    }
+    return false;
+  };
+
+  const now_ = new Date();
+  const rows = await productRepo().getAllAsync((p) => p.deleted !== true
     && (showHidden === true || p.published === true)
     && (vendorId === null || Number(p.vendorId) === Number(vendorId))
     && (categoryIds.length === 0
       || (p.categoryIds ?? []).map(Number).some((c) => categoryIds.map(Number).includes(c)))
-    && (keywords === null
-      || String(p.name ?? '').toLowerCase().includes(String(keywords).toLowerCase())
-      || String(p.shortDescription ?? '').toLowerCase().includes(String(keywords).toLowerCase())));
+    && (manufacturerIds.length === 0
+      || manufacturerIds.map(Number).includes(Number(p.manufacturerId)))
+    && (priceMin === null || p.callForPrice === true || Number(p.price ?? 0) >= Number(priceMin))
+    && (priceMax === null || p.callForPrice === true || Number(p.price ?? 0) <= Number(priceMax))
+    // the native availability-date filter (BR-SRC-050)
+    && (showHidden === true || availableOnly !== true
+      || ((!p.availableStartDateTimeUtc || new Date(p.availableStartDateTimeUtc) <= now_)
+        && (!p.availableEndDateTimeUtc || new Date(p.availableEndDateTimeUtc) >= now_))));
+  let query = [];
+  for (const product of rows) {
+    // eslint-disable-next-line no-await-in-loop
+    if (await matchesKeywordAsync(product)) query.push(product);
+  }
+  // the native specification-attribute filter: OR inside one attribute, AND across attributes
+  // (AC-SRC-003-01-03, BR-SRC-010)
+  if ((specificationOptionIds ?? []).length > 0) {
+    const wanted = [];
+    for (const optionId of specificationOptionIds) {
+      // eslint-disable-next-line no-await-in-loop
+      const option = await repository('SpecificationAttributeOption').getByIdAsync(Number(optionId));
+      wanted.push({ optionId: Number(optionId), attributeId: Number(option?.specificationAttributeId ?? 0) });
+    }
+    const byAttribute = new Map();
+    for (const row of wanted) {
+      byAttribute.set(row.attributeId, [...(byAttribute.get(row.attributeId) ?? []), row.optionId]);
+    }
+    const kept = [];
+    for (const product of query) {
+      // eslint-disable-next-line no-await-in-loop
+      const mappings = await repository('ProductSpecificationAttribute')
+        .getAllAsync((m) => Number(m.productId) === Number(product.id));
+      const held = mappings.map((m) => Number(m.specificationAttributeOptionId));
+      const all = [...byAttribute.values()].every((options) => options.some((o) => held.includes(o)));
+      if (all) kept.push(product);
+    }
+    query = kept;
+  }
   const nativeCount = query.length;
   const contributors = showHidden === true ? [] : providersOfKind(PROVIDER_KIND.searchContributor);
   const applied = [];

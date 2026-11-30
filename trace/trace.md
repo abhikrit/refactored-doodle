@@ -1,6 +1,6 @@
 # Trace report
 
-Generated 2026-11-30T19:17:20.089Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
+Generated 2026-11-30T21:56:15.209Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
 
 ## 1. Reconciliation
 
@@ -11,15 +11,15 @@ its criteria tested and the rest not is partial, and is never counted as built.
 
 | State | Features | Meaning |
 |---|---|---|
-| Built and passing | 170 | Every AC of the feature has a passing test named by the AC ID |
+| Built and passing | 198 | Every AC of the feature has a passing test named by the AC ID |
 | Partly covered | 3 | Some ACs have passing tests, the rest have none yet |
-| Held, prototype default | 64 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
+| Held, prototype default | 59 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
 | Mocked externally | 23 | External-system feature standing behind a mock adapter (P-3) |
-| Not built | 174 | Scaffolded in Session 0, built in its own session |
+| Not built | 151 | Scaffolded in Session 0, built in its own session |
 | **Total** | **434** | reconciles: yes |
 
 Acceptance criteria in the product: 2850. Criteria with a test in this repository:
-1169 (1169 passing, 0 failing).
+1328 (1328 passing, 0 failing).
 
 ## 2. Coverage by area and wave
 
@@ -29,7 +29,7 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 | 1 Foundation | IAM | Identity, access and accounts | 27 | 27 | 0 | 0 | 0 | 0 |
 | 1 Foundation | PLT | Platform foundation and multi-client configuration | 27 | 9 | 0 | 2 | 4 | 12 |
 | 1 Foundation | SEC | Security, audit and compliance | 15 | 15 | 0 | 0 | 0 | 0 |
-| 2 Catalogue | CAT | Catalogue and listings | 43 | 15 | 0 | 5 | 0 | 23 |
+| 2 Catalogue | CAT | Catalogue and listings | 43 | 43 | 0 | 0 | 0 | 0 |
 | 2 Catalogue | INV | Inventory and warehouses | 13 | 0 | 0 | 1 | 0 | 12 |
 | 2 Catalogue | SEL | Sellers and marketplace onboarding | 25 | 25 | 0 | 0 | 0 | 0 |
 | 2 Catalogue | SRC | Search, discovery and merchandising | 27 | 0 | 0 | 4 | 1 | 22 |
@@ -54,8 +54,8 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 
 | Client | Requirements | Mapped to a feature | Demonstrated in the prototype | Project service |
 |---|---|---|---|---|
-| KTDA | 95 | 80 | 42 | 17 |
-| Malawi Post | 411 | 374 | 159 | 38 |
+| KTDA | 95 | 80 | 44 | 17 |
+| Malawi Post | 411 | 374 | 178 | 38 |
 
 "Demonstrated in the prototype" means at least one feature that delivers the requirement has a
 passing AC-named test here. It is not a compliance statement: the compliance status of each
@@ -207,14 +207,55 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-CAT-005-03-01 | PRD-CAT-005 | node (API and rules) | pass |
 | AC-CAT-005-03-02 | PRD-CAT-005 | node (API and rules) | pass |
 | AC-CAT-005-03-03 | PRD-CAT-005 | node (API and rules) | pass |
+| AC-CAT-006-01-01 | PRD-CAT-006 | node (API and rules) | pass |
+| AC-CAT-006-01-02 | PRD-CAT-006 | node (API and rules) | pass |
+| AC-CAT-006-01-03 | PRD-CAT-006 | node (API and rules) | pass |
+| AC-CAT-006-01-04 | PRD-CAT-006 | node (API and rules) | pass |
+| AC-CAT-007-01-01 | PRD-CAT-007 | node (API and rules) | pass |
+| AC-CAT-007-01-02 | PRD-CAT-007 | node (API and rules) | pass |
+| AC-CAT-007-01-03 | PRD-CAT-007 | node (API and rules) | pass |
+| AC-CAT-007-01-04 | PRD-CAT-007 | node (API and rules) | pass |
+| AC-CAT-007-02-01 | PRD-CAT-007 | node (API and rules) | pass |
+| AC-CAT-008-01-01 | PRD-CAT-008 | node (API and rules) | pass |
+| AC-CAT-008-01-02 | PRD-CAT-008 | node (API and rules) | pass |
+| AC-CAT-008-02-01 | PRD-CAT-008 | node (API and rules) | pass |
+| AC-CAT-008-02-02 | PRD-CAT-008 | node (API and rules) | pass |
+| AC-CAT-009-01-01 | PRD-CAT-009 | node (API and rules) | pass |
+| AC-CAT-009-01-02 | PRD-CAT-009 | node (API and rules) | pass |
+| AC-CAT-009-01-03 | PRD-CAT-009 | node (API and rules) | pass |
+| AC-CAT-009-01-04 | PRD-CAT-009 | node (API and rules) | pass |
+| AC-CAT-009-02-01 | PRD-CAT-009 | node (API and rules) | pass |
+| AC-CAT-009-02-02 | PRD-CAT-009 | node (API and rules) | pass |
+| AC-CAT-009-03-01 | PRD-CAT-009 | node (API and rules) | pass |
+| AC-CAT-009-03-02 | PRD-CAT-009 | node (API and rules) | pass |
+| AC-CAT-010-01-01 | PRD-CAT-010 | node (API and rules) | pass |
+| AC-CAT-010-01-02 | PRD-CAT-010 | node (API and rules) | pass |
+| AC-CAT-010-01-03 | PRD-CAT-010 | node (API and rules) | pass |
+| AC-CAT-010-02-01 | PRD-CAT-010 | node (API and rules) | pass |
+| AC-CAT-011-01-01 | PRD-CAT-011 | node (API and rules) | pass |
+| AC-CAT-011-01-02 | PRD-CAT-011 | node (API and rules) | pass |
+| AC-CAT-011-01-03 | PRD-CAT-011 | node (API and rules) | pass |
+| AC-CAT-011-01-04 | PRD-CAT-011 | node (API and rules) | pass |
+| AC-CAT-011-02-01 | PRD-CAT-011 | node (API and rules) | pass |
 | AC-CAT-012-01-01 | PRD-CAT-012 | node (API and rules) | pass |
 | AC-CAT-012-01-02 | PRD-CAT-012 | node (API and rules) | pass |
 | AC-CAT-012-01-03 | PRD-CAT-012 | node (API and rules) | pass |
 | AC-CAT-012-02-01 | PRD-CAT-012 | node (API and rules) | pass |
 | AC-CAT-012-02-02 | PRD-CAT-012 | node (API and rules) | pass |
+| AC-CAT-013-01-01 | PRD-CAT-013 | node (API and rules) | pass |
+| AC-CAT-013-01-02 | PRD-CAT-013 | node (API and rules) | pass |
+| AC-CAT-013-02-01 | PRD-CAT-013 | node (API and rules) | pass |
+| AC-CAT-013-02-02 | PRD-CAT-013 | node (API and rules) | pass |
+| AC-CAT-013-02-03 | PRD-CAT-013 | node (API and rules) | pass |
+| AC-CAT-013-02-04 | PRD-CAT-013 | node (API and rules) | pass |
 | AC-CAT-014-01-01 | PRD-CAT-014 | node (API and rules) | pass |
 | AC-CAT-014-01-02 | PRD-CAT-014 | node (API and rules) | pass |
 | AC-CAT-014-01-03 | PRD-CAT-014 | node (API and rules) | pass |
+| AC-CAT-015-01-01 | PRD-CAT-015 | node (API and rules) | pass |
+| AC-CAT-015-01-02 | PRD-CAT-015 | node (API and rules) | pass |
+| AC-CAT-015-01-03 | PRD-CAT-015 | node (API and rules) | pass |
+| AC-CAT-015-01-04 | PRD-CAT-015 | node (API and rules) | pass |
+| AC-CAT-015-02-01 | PRD-CAT-015 | node (API and rules) | pass |
 | AC-CAT-016-01-01 | PRD-CAT-016 | node (API and rules) | pass |
 | AC-CAT-016-01-02 | PRD-CAT-016 | node (API and rules) | pass |
 | AC-CAT-016-01-03 | PRD-CAT-016 | node (API and rules) | pass |
@@ -227,6 +268,29 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-CAT-017-01-02 | PRD-CAT-017 | node (API and rules) | pass |
 | AC-CAT-017-02-01 | PRD-CAT-017 | node (API and rules) | pass |
 | AC-CAT-017-02-02 | PRD-CAT-017 | node (API and rules) | pass |
+| AC-CAT-018-01-01 | PRD-CAT-018 | node (API and rules) | pass |
+| AC-CAT-018-01-02 | PRD-CAT-018 | node (API and rules) | pass |
+| AC-CAT-018-01-03 | PRD-CAT-018 | node (API and rules) | pass |
+| AC-CAT-018-02-01 | PRD-CAT-018 | node (API and rules) | pass |
+| AC-CAT-018-03-01 | PRD-CAT-018 | node (API and rules) | pass |
+| AC-CAT-019-01-01 | PRD-CAT-019 | node (API and rules) | pass |
+| AC-CAT-019-01-02 | PRD-CAT-019 | node (API and rules) | pass |
+| AC-CAT-019-02-01 | PRD-CAT-019 | node (API and rules) | pass |
+| AC-CAT-019-02-02 | PRD-CAT-019 | node (API and rules) | pass |
+| AC-CAT-019-03-01 | PRD-CAT-019 | node (API and rules) | pass |
+| AC-CAT-020-01-01 | PRD-CAT-020 | node (API and rules) | pass |
+| AC-CAT-020-01-02 | PRD-CAT-020 | node (API and rules) | pass |
+| AC-CAT-020-02-01 | PRD-CAT-020 | node (API and rules) | pass |
+| AC-CAT-020-02-02 | PRD-CAT-020 | node (API and rules) | pass |
+| AC-CAT-021-01-01 | PRD-CAT-021 | node (API and rules) | pass |
+| AC-CAT-021-01-02 | PRD-CAT-021 | node (API and rules) | pass |
+| AC-CAT-021-01-03 | PRD-CAT-021 | node (API and rules) | pass |
+| AC-CAT-021-01-04 | PRD-CAT-021 | node (API and rules) | pass |
+| AC-CAT-021-02-01 | PRD-CAT-021 | node (API and rules) | pass |
+| AC-CAT-021-02-02 | PRD-CAT-021 | node (API and rules) | pass |
+| AC-CAT-021-03-01 | PRD-CAT-021 | node (API and rules) | pass |
+| AC-CAT-021-03-02 | PRD-CAT-021 | node (API and rules) | pass |
+| AC-CAT-021-03-03 | PRD-CAT-021 | node (API and rules) | pass |
 | AC-CAT-022-01-01 | PRD-CAT-022 | node (API and rules) | pass |
 | AC-CAT-022-01-02 | PRD-CAT-022 | node (API and rules) | pass |
 | AC-CAT-022-01-03 | PRD-CAT-022 | node (API and rules) | pass |
@@ -253,9 +317,85 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-CAT-023-02-01 | PRD-CAT-023 | node (API and rules) | pass |
 | AC-CAT-023-02-02 | PRD-CAT-023 | node (API and rules) | pass |
 | AC-CAT-023-02-03 | PRD-CAT-023 | node (API and rules) | pass |
+| AC-CAT-024-01-01 | PRD-CAT-024 | node (API and rules) | pass |
+| AC-CAT-024-01-02 | PRD-CAT-024 | node (API and rules) | pass |
+| AC-CAT-024-02-01 | PRD-CAT-024 | node (API and rules) | pass |
+| AC-CAT-024-02-02 | PRD-CAT-024 | node (API and rules) | pass |
+| AC-CAT-024-02-03 | PRD-CAT-024 | node (API and rules) | pass |
+| AC-CAT-024-02-04 | PRD-CAT-024 | node (API and rules) | pass |
+| AC-CAT-025-01-01 | PRD-CAT-025 | node (API and rules) | pass |
+| AC-CAT-025-01-02 | PRD-CAT-025 | node (API and rules) | pass |
+| AC-CAT-025-01-03 | PRD-CAT-025 | node (API and rules) | pass |
+| AC-CAT-026-01-01 | PRD-CAT-026 | node (API and rules) | pass |
+| AC-CAT-026-01-02 | PRD-CAT-026 | node (API and rules) | pass |
+| AC-CAT-026-01-03 | PRD-CAT-026 | node (API and rules) | pass |
+| AC-CAT-026-01-04 | PRD-CAT-026 | node (API and rules) | pass |
+| AC-CAT-026-01-05 | PRD-CAT-026 | node (API and rules) | pass |
+| AC-CAT-026-02-01 | PRD-CAT-026 | node (API and rules) | pass |
+| AC-CAT-027-01-01 | PRD-CAT-027 | node (API and rules) | pass |
+| AC-CAT-027-01-02 | PRD-CAT-027 | node (API and rules) | pass |
+| AC-CAT-027-01-03 | PRD-CAT-027 | node (API and rules) | pass |
+| AC-CAT-027-01-04 | PRD-CAT-027 | node (API and rules) | pass |
+| AC-CAT-027-01-05 | PRD-CAT-027 | node (API and rules) | pass |
+| AC-CAT-027-02-01 | PRD-CAT-027 | node (API and rules) | pass |
+| AC-CAT-027-02-02 | PRD-CAT-027 | node (API and rules) | pass |
+| AC-CAT-027-02-03 | PRD-CAT-027 | node (API and rules) | pass |
+| AC-CAT-027-02-04 | PRD-CAT-027 | node (API and rules) | pass |
+| AC-CAT-027-03-01 | PRD-CAT-027 | node (API and rules) | pass |
+| AC-CAT-027-03-02 | PRD-CAT-027 | node (API and rules) | pass |
+| AC-CAT-027-04-01 | PRD-CAT-027 | node (API and rules) | pass |
+| AC-CAT-027-04-02 | PRD-CAT-027 | node (API and rules) | pass |
+| AC-CAT-027-04-03 | PRD-CAT-027 | node (API and rules) | pass |
+| AC-CAT-027-04-04 | PRD-CAT-027 | node (API and rules) | pass |
+| AC-CAT-028-01-01 | PRD-CAT-028 | node (API and rules) | pass |
+| AC-CAT-028-01-02 | PRD-CAT-028 | node (API and rules) | pass |
+| AC-CAT-028-01-03 | PRD-CAT-028 | node (API and rules) | pass |
+| AC-CAT-029-01-01 | PRD-CAT-029 | node (API and rules) | pass |
+| AC-CAT-029-01-02 | PRD-CAT-029 | node (API and rules) | pass |
+| AC-CAT-029-01-03 | PRD-CAT-029 | node (API and rules) | pass |
+| AC-CAT-029-01-04 | PRD-CAT-029 | node (API and rules) | pass |
+| AC-CAT-029-01-05 | PRD-CAT-029 | node (API and rules) | pass |
+| AC-CAT-029-02-01 | PRD-CAT-029 | node (API and rules) | pass |
+| AC-CAT-029-02-02 | PRD-CAT-029 | node (API and rules) | pass |
+| AC-CAT-030-01-01 | PRD-CAT-030 | node (API and rules) | pass |
+| AC-CAT-030-01-02 | PRD-CAT-030 | node (API and rules) | pass |
+| AC-CAT-030-01-03 | PRD-CAT-030 | node (API and rules) | pass |
+| AC-CAT-031-01-01 | PRD-CAT-031 | node (API and rules) | pass |
+| AC-CAT-031-01-02 | PRD-CAT-031 | node (API and rules) | pass |
+| AC-CAT-031-02-01 | PRD-CAT-031 | node (API and rules) | pass |
+| AC-CAT-031-02-02 | PRD-CAT-031 | node (API and rules) | pass |
+| AC-CAT-031-03-01 | PRD-CAT-031 | node (API and rules) | pass |
+| AC-CAT-031-03-02 | PRD-CAT-031 | node (API and rules) | pass |
+| AC-CAT-031-03-03 | PRD-CAT-031 | node (API and rules) | pass |
 | AC-CAT-032-01-01 | PRD-CAT-032 | node (API and rules) | pass |
 | AC-CAT-032-01-02 | PRD-CAT-032 | node (API and rules) | pass |
 | AC-CAT-032-01-03 | PRD-CAT-032 | node (API and rules) | pass |
+| AC-CAT-033-01-01 | PRD-CAT-033 | node (API and rules) | pass |
+| AC-CAT-033-01-02 | PRD-CAT-033 | node (API and rules) | pass |
+| AC-CAT-033-02-01 | PRD-CAT-033 | node (API and rules) | pass |
+| AC-CAT-033-02-02 | PRD-CAT-033 | node (API and rules) | pass |
+| AC-CAT-033-02-03 | PRD-CAT-033 | node (API and rules) | pass |
+| AC-CAT-034-01-01 | PRD-CAT-034 | node (API and rules) | pass |
+| AC-CAT-034-02-01 | PRD-CAT-034 | node (API and rules) | pass |
+| AC-CAT-034-02-02 | PRD-CAT-034 | node (API and rules) | pass |
+| AC-CAT-034-02-03 | PRD-CAT-034 | node (API and rules) | pass |
+| AC-CAT-034-02-04 | PRD-CAT-034 | node (API and rules) | pass |
+| AC-CAT-034-02-05 | PRD-CAT-034 | node (API and rules) | pass |
+| AC-CAT-034-02-06 | PRD-CAT-034 | node (API and rules) | pass |
+| AC-CAT-035-01-01 | PRD-CAT-035 | node (API and rules) | pass |
+| AC-CAT-035-01-02 | PRD-CAT-035 | node (API and rules) | pass |
+| AC-CAT-035-01-03 | PRD-CAT-035 | node (API and rules) | pass |
+| AC-CAT-036-01-01 | PRD-CAT-036 | node (API and rules) | pass |
+| AC-CAT-036-01-02 | PRD-CAT-036 | node (API and rules) | pass |
+| AC-CAT-036-02-01 | PRD-CAT-036 | node (API and rules) | pass |
+| AC-CAT-037-01-01 | PRD-CAT-037 | node (API and rules) | pass |
+| AC-CAT-037-01-02 | PRD-CAT-037 | node (API and rules) | pass |
+| AC-CAT-037-02-01 | PRD-CAT-037 | node (API and rules) | pass |
+| AC-CAT-037-02-02 | PRD-CAT-037 | node (API and rules) | pass |
+| AC-CAT-038-01-01 | PRD-CAT-038 | node (API and rules) | pass |
+| AC-CAT-038-01-02 | PRD-CAT-038 | node (API and rules) | pass |
+| AC-CAT-038-01-03 | PRD-CAT-038 | node (API and rules) | pass |
+| AC-CAT-038-01-04 | PRD-CAT-038 | node (API and rules) | pass |
 | AC-CAT-039-01-01 | PRD-CAT-039 | node (API and rules) | pass |
 | AC-CAT-039-01-02 | PRD-CAT-039 | node (API and rules) | pass |
 | AC-CAT-039-01-03 | PRD-CAT-039 | node (API and rules) | pass |
@@ -269,9 +409,28 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-CAT-039-01-11 | PRD-CAT-039 | node (API and rules) | pass |
 | AC-CAT-039-01-12 | PRD-CAT-039 | node (API and rules) | pass |
 | AC-CAT-039-01-13 | PRD-CAT-039 | node (API and rules) | pass |
+| AC-CAT-040-01-01 | PRD-CAT-040 | node (API and rules) | pass |
+| AC-CAT-040-01-02 | PRD-CAT-040 | node (API and rules) | pass |
+| AC-CAT-040-01-03 | PRD-CAT-040 | node (API and rules) | pass |
+| AC-CAT-040-01-04 | PRD-CAT-040 | node (API and rules) | pass |
 | AC-CAT-041-01-01 | PRD-CAT-041 | node (API and rules) | pass |
 | AC-CAT-041-01-02 | PRD-CAT-041 | node (API and rules) | pass |
 | AC-CAT-041-01-03 | PRD-CAT-041 | node (API and rules) | pass |
+| AC-CAT-042-01-01 | PRD-CAT-042 | node (API and rules) | pass |
+| AC-CAT-042-01-02 | PRD-CAT-042 | node (API and rules) | pass |
+| AC-CAT-042-01-03 | PRD-CAT-042 | node (API and rules) | pass |
+| AC-CAT-042-01-04 | PRD-CAT-042 | node (API and rules) | pass |
+| AC-CAT-042-01-05 | PRD-CAT-042 | node (API and rules) | pass |
+| AC-CAT-042-01-06 | PRD-CAT-042 | node (API and rules) | pass |
+| AC-CAT-042-02-01 | PRD-CAT-042 | node (API and rules) | pass |
+| AC-CAT-042-02-02 | PRD-CAT-042 | node (API and rules) | pass |
+| AC-CAT-042-02-03 | PRD-CAT-042 | node (API and rules) | pass |
+| AC-CAT-042-02-04 | PRD-CAT-042 | node (API and rules) | pass |
+| AC-CAT-042-02-05 | PRD-CAT-042 | node (API and rules) | pass |
+| AC-CAT-042-02-06 | PRD-CAT-042 | node (API and rules) | pass |
+| AC-CAT-042-02-07 | PRD-CAT-042 | node (API and rules) | pass |
+| AC-CAT-042-02-08 | PRD-CAT-042 | node (API and rules) | pass |
+| AC-CAT-042-02-09 | PRD-CAT-042 | node (API and rules) | pass |
 | AC-CAT-043-01-01 | PRD-CAT-043 | node (API and rules) | pass |
 | AC-CAT-043-01-02 | PRD-CAT-043 | node (API and rules) | pass |
 | AC-CAT-043-01-03 | PRD-CAT-043 | node (API and rules) | pass |
@@ -1235,7 +1394,7 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-TRK-012-04-01 | PRD-TRK-012 | node (API and rules) | pass |
 | AC-TRK-012-04-02 | PRD-TRK-012 | node (API and rules) | pass |
 
-## 5. Features held by an open decision (64)
+## 5. Features held by an open decision (59)
 
 Each is built as the PRD's Proposed option and labelled "Prototype default - decision <ID> pending"
 in the user interface and here.
@@ -1355,43 +1514,43 @@ in the user interface and here.
 | PRD-CAT-003 | Identifier patterns | CAT | P1 | 2 | built | 5 | 5 | - |
 | PRD-CAT-004 | Product and specification attributes | CAT | P1 | 2 | built | 4 | 4 | - |
 | PRD-CAT-005 | Category attribute schema and listing quality rules | CAT | P1 | 2 | built | 8 | 8 | - |
-| PRD-CAT-006 | Variants and attribute combinations | CAT | P1 | 2 | not-built | 4 | 0 | - |
-| PRD-CAT-007 | Bundles and kits | CAT | P1 | 2 | not-built | 5 | 0 | - |
-| PRD-CAT-008 | Product cloning and listing templates | CAT | P2 | 2 | not-built | 4 | 0 | - |
-| PRD-CAT-009 | Bulk import/export and PDF catalogue | CAT | P1 | 2 | not-built | 8 | 0 | - |
-| PRD-CAT-010 | Import validation report | CAT | P1 | 2 | not-built | 4 | 0 | - |
-| PRD-CAT-011 | Catalogue API | CAT | P1 | 2 | held-default | 5 | 0 | API-01 / PAID-STUB / API-GW |
+| PRD-CAT-006 | Variants and attribute combinations | CAT | P1 | 2 | built | 4 | 4 | - |
+| PRD-CAT-007 | Bundles and kits | CAT | P1 | 2 | built | 5 | 5 | - |
+| PRD-CAT-008 | Product cloning and listing templates | CAT | P2 | 2 | built | 4 | 4 | - |
+| PRD-CAT-009 | Bulk import/export and PDF catalogue | CAT | P1 | 2 | built | 8 | 8 | - |
+| PRD-CAT-010 | Import validation report | CAT | P1 | 2 | built | 4 | 4 | - |
+| PRD-CAT-011 | Catalogue API | CAT | P1 | 2 | built | 5 | 5 | API-01 / PAID-STUB / API-GW |
 | PRD-CAT-012 | Price tiers by customer group and quantity | CAT | P1 | 2 | built | 5 | 5 | - |
-| PRD-CAT-013 | Call-for-price / negotiable flag | CAT | P1 | 2 | not-built | 6 | 0 | - |
+| PRD-CAT-013 | Call-for-price / negotiable flag | CAT | P1 | 2 | built | 6 | 6 | - |
 | PRD-CAT-014 | Product tax category | CAT | P1 | 2 | built | 3 | 3 | - |
-| PRD-CAT-015 | Cross-border trade fields | CAT | P1 | 2 | not-built | 5 | 0 | - |
+| PRD-CAT-015 | Cross-border trade fields | CAT | P1 | 2 | built | 5 | 5 | - |
 | PRD-CAT-016 | Product media | CAT | P1 | 2 | built | 8 | 8 | - |
 | PRD-CAT-017 | Localised product content | CAT | P1 | 2 | built | 4 | 4 | - |
-| PRD-CAT-018 | Product questions and answers | CAT | P2 | 2 | not-built | 5 | 0 | - |
-| PRD-CAT-019 | Regulatory metadata and certificates | CAT | P2 | 2 | not-built | 5 | 0 | - |
-| PRD-CAT-020 | Origin and provenance content | CAT | P1 | 2 | not-built | 4 | 0 | - |
-| PRD-CAT-021 | Listing policy enforcement | CAT | P1 | 2 | not-built | 9 | 0 | - |
+| PRD-CAT-018 | Product questions and answers | CAT | P2 | 2 | built | 5 | 5 | - |
+| PRD-CAT-019 | Regulatory metadata and certificates | CAT | P2 | 2 | built | 5 | 5 | - |
+| PRD-CAT-020 | Origin and provenance content | CAT | P1 | 2 | built | 4 | 4 | - |
+| PRD-CAT-021 | Listing policy enforcement | CAT | P1 | 2 | built | 9 | 9 | - |
 | PRD-CAT-022 | Listing lifecycle and operator approval | CAT | P1 | 2 | built | 20 | 20 | WF-ENG |
 | PRD-CAT-023 | Listing version history and autosave | CAT | P1 | 2 | built | 6 | 6 | - |
-| PRD-CAT-024 | Listing availability and withdrawal | CAT | P1 | 2 | not-built | 6 | 0 | - |
-| PRD-CAT-025 | Stale listing detection | CAT | P2 | 2 | not-built | 3 | 0 | - |
-| PRD-CAT-026 | Service listings | CAT | P1 | 2 | not-built | 6 | 0 | - |
-| PRD-CAT-027 | Service booking | CAT | P1 | 2 | held-default | 15 | 0 | FG-06 |
-| PRD-CAT-028 | Listing geo-location | CAT | P2 | 2 | not-built | 3 | 0 | - |
-| PRD-CAT-029 | Product reviews and ratings | CAT | P1 | 2 | not-built | 7 | 0 | - |
-| PRD-CAT-030 | Product returnability flag | CAT | P1 | 2 | not-built | 3 | 0 | - |
-| PRD-CAT-031 | Product page delivery promise | CAT | P1 | 2 | not-built | 7 | 0 | - |
+| PRD-CAT-024 | Listing availability and withdrawal | CAT | P1 | 2 | built | 6 | 6 | - |
+| PRD-CAT-025 | Stale listing detection | CAT | P2 | 2 | built | 3 | 3 | - |
+| PRD-CAT-026 | Service listings | CAT | P1 | 2 | built | 6 | 6 | - |
+| PRD-CAT-027 | Service booking | CAT | P1 | 2 | built | 15 | 15 | FG-06 |
+| PRD-CAT-028 | Listing geo-location | CAT | P2 | 2 | built | 3 | 3 | - |
+| PRD-CAT-029 | Product reviews and ratings | CAT | P1 | 2 | built | 7 | 7 | - |
+| PRD-CAT-030 | Product returnability flag | CAT | P1 | 2 | built | 3 | 3 | - |
+| PRD-CAT-031 | Product page delivery promise | CAT | P1 | 2 | built | 7 | 7 | - |
 | PRD-CAT-032 | Catalogue audit log | CAT | P2 | 2 | built | 3 | 3 | - |
-| PRD-CAT-033 | Promoted listings with fees | CAT | P1 | 2 | not-built | 5 | 0 | - |
-| PRD-CAT-034 | Catalogue analytics | CAT | P1 | 2 | held-default | 7 | 0 | PAID-STUB |
-| PRD-CAT-035 | Listing syndication and product feeds | CAT | P2 | 2 | not-built | 3 | 0 | - |
-| PRD-CAT-036 | Catalogue segmentation by buyer channel | CAT | P1 | 2 | not-built | 3 | 0 | - |
-| PRD-CAT-037 | Order quantity rules | CAT | P2 | 2 | not-built | 4 | 0 | - |
-| PRD-CAT-038 | Guided seller listing wizard | CAT | P1 | 2 | not-built | 4 | 0 | - |
+| PRD-CAT-033 | Promoted listings with fees | CAT | P1 | 2 | built | 5 | 5 | - |
+| PRD-CAT-034 | Catalogue analytics | CAT | P1 | 2 | built | 7 | 7 | PAID-STUB |
+| PRD-CAT-035 | Listing syndication and product feeds | CAT | P2 | 2 | built | 3 | 3 | - |
+| PRD-CAT-036 | Catalogue segmentation by buyer channel | CAT | P1 | 2 | built | 3 | 3 | - |
+| PRD-CAT-037 | Order quantity rules | CAT | P2 | 2 | built | 4 | 4 | - |
+| PRD-CAT-038 | Guided seller listing wizard | CAT | P1 | 2 | built | 4 | 4 | - |
 | PRD-CAT-039 | Customer and company price lists | CAT | P1 | 2 | built | 13 | 13 | PH-INF |
-| PRD-CAT-040 | Company-specific assortment | CAT | P2 | 2 | held-default | 4 | 0 | PH-INF |
+| PRD-CAT-040 | Company-specific assortment | CAT | P2 | 2 | built | 4 | 4 | PH-INF |
 | PRD-CAT-041 | Units of measure and pack selling | CAT | P1 | 2 | built | 3 | 3 | PH-INF / UOM-01 |
-| PRD-CAT-042 | Fixed prices per currency | CAT | P1 | 2 | held-default | 15 | 0 | PH-INF |
+| PRD-CAT-042 | Fixed prices per currency | CAT | P1 | 2 | built | 15 | 15 | PH-INF |
 | PRD-CAT-043 | Seller listing moderation | CAT | P1 | 2 | built | 5 | 5 | WF-ENG |
 | PRD-INV-001 | Stock tracking | INV | P1 | 2 | not-built | 10 | 0 | - |
 | PRD-INV-002 | Multi-warehouse stock | INV | P1 | 2 | not-built | 8 | 0 | - |

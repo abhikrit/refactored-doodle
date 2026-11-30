@@ -334,6 +334,14 @@ export function ProductDetails() {
   const [chosenSlot, setChosenSlot] = useState('');
   const [promise, setPromise] = useState(null);
   const [report, setReport] = useState({ open: false, reasonCode: 'Counterfeit', text: '' });
+  // CAT-018 the questions, CAT-029 the reviews and CAT-020 where the product comes from
+  const [questions, setQuestions] = useState(null);
+  const [question, setQuestion] = useState('');
+  const [questionNotice, setQuestionNotice] = useState(null);
+  const [reviews, setReviews] = useState(null);
+  const [review, setReview] = useState({ title: '', reviewText: '', rating: 5 });
+  const [reviewNotice, setReviewNotice] = useState(null);
+  const [provenance, setProvenance] = useState(null);
   const currency = useCurrency();
 
   useEffect(() => {
@@ -355,6 +363,9 @@ export function ProductDetails() {
       api.get(`/catalogue/products/${id}/returnability`).catch(() => null),
       api.get(`/catalogue/products/${id}/availability`).catch(() => null),
     ]).then(([returnability, availability]) => setPolicy({ returnability, availability }));
+    api.get(`/catalogue/products/${id}/questions`).then(setQuestions).catch(() => setQuestions(null));
+    api.get(`/catalogue/products/${id}/reviews`).then(setReviews).catch(() => setReviews(null));
+    api.get(`/catalogue/products/${id}/provenance`).then(setProvenance).catch(() => setProvenance(null));
     api.get(`/catalogue/products/${id}/slots`).then(setSlots).catch(() => setSlots(null));
     api.get(`/catalogue/products/${id}/delivery-promise`).then(setPromise).catch(() => setPromise(null));
   }, [id]);
@@ -427,6 +438,44 @@ export function ProductDetails() {
     else setNotice(res.warnings.join(' '));
   };
 
+  const askQuestion = async () => {
+    const res = await api.post(`/catalogue/products/${id}/questions`, { text: question })
+      .catch((err) => ({ ok: false, message: err.message }));
+    setQuestionNotice(res.ok === true
+      ? { tone: 'success', text: res.message }
+      : { tone: 'warning', text: res.message ?? 'The question was not sent.' });
+    if (res.ok === true) {
+      setQuestion('');
+      api.get(`/catalogue/products/${id}/questions`).then(setQuestions).catch(() => {});
+    }
+  };
+
+  const writeReview = async () => {
+    const res = await api.post(`/catalogue/products/${id}/reviews`, review)
+      .catch((err) => ({ ok: false, message: err.message }));
+    setReviewNotice(res.ok === true
+      ? {
+        tone: 'success',
+        text: res.waitsForApproval === true
+          ? 'Thank you. Your review will appear once it has been read.'
+          : 'Thank you for your review.',
+      }
+      : { tone: 'warning', text: res.message ?? 'The review was not saved.' });
+    if (res.ok === true) {
+      setReview({ title: '', reviewText: '', rating: 5 });
+      api.get(`/catalogue/products/${id}/reviews`).then(setReviews).catch(() => {});
+    }
+  };
+
+  const markHelpful = async (reviewId, helpful) => {
+    const res = await api.post(`/catalogue/reviews/${reviewId}/helpful`, { helpful })
+      .catch((err) => ({ ok: false, message: err.message }));
+    setReviewNotice(res.ok === true
+      ? { tone: 'info', text: 'Thank you.' }
+      : { tone: 'warning', text: res.message ?? 'That was not counted.' });
+    api.get(`/catalogue/products/${id}/reviews`).then(setReviews).catch(() => {});
+  };
+
   const tabs = [
     { id: 'description', label: 'Description' },
     {
@@ -435,7 +484,11 @@ export function ProductDetails() {
       count: (specs?.specifications ?? []).length || Object.keys(product.specifications ?? {}).length,
     },
     { id: 'delivery', label: 'Delivery' },
-    { id: 'reviews', label: 'Reviews' },
+    { id: 'reviews', label: 'Reviews', count: (reviews?.reviews ?? []).length },
+    { id: 'questions', label: 'Questions', count: (questions?.questions ?? []).length },
+    ...(provenance?.producer || provenance?.story || (provenance?.documents ?? []).length > 0
+      ? [{ id: 'origin', label: 'Where it comes from' }]
+      : []),
   ];
 
   return (
@@ -829,12 +882,223 @@ export function ProductDetails() {
             </div>
           )}
           {tab === 'reviews' && (
-            <div className="space-y-2">
-              <p className="text-nop-muted">No reviews yet.</p>
-</div>
+            <div className="space-y-4">
+              {reviewNotice && <Alert tone={reviewNotice.tone}>{reviewNotice.text}</Alert>}
+              {(reviews?.reviews ?? []).length === 0 ? (
+                <p className="text-nop-muted">No reviews yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {reviews.reviews.map((row) => (
+                    <div key={row.id} className="border border-nop-border p-3 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-amber-500" aria-label={`${row.rating} of 5`}>
+                          {'\u2605'.repeat(Number(row.rating))}
+                          <span className="text-gray-300">{'\u2605'.repeat(5 - Number(row.rating))}</span>
+                        </span>
+                        <strong className="text-[13px]">{row.title}</strong>
+                      </div>
+                      <p className="text-[13px] text-gray-700">{row.reviewText}</p>
+                      {row.replyText && (
+                        <p className="text-[12.5px] text-nop-muted border-l-2 border-nop-border pl-2">
+                          {row.replyText}
+                        </p>
+                      )}
+                      <div className="flex items-center gap-3 text-[12px] text-nop-muted">
+                        <span>Was this helpful?</span>
+                        <button type="button" className="underline hover:brand-text" onClick={() => markHelpful(row.id, true)}>
+                          {`Yes (${row.helpfulYesTotal ?? 0})`}
+                        </button>
+                        <button type="button" className="underline hover:brand-text" onClick={() => markHelpful(row.id, false)}>
+                          {`No (${row.helpfulNoTotal ?? 0})`}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="border-t border-nop-border pt-3 space-y-2">
+                <h3 className="text-[14px] font-semibold">Write your own review</h3>
+                <label className="block text-[13px]">
+                  Rating
+                  <select
+                    aria-label="Rating"
+                    className="ml-2 border border-nop-border px-2 py-1 text-[13px]"
+                    value={review.rating}
+                    onChange={(e) => setReview({ ...review, rating: Number(e.target.value) })}
+                  >
+                    {[5, 4, 3, 2, 1].map((r) => <option key={r} value={r}>{`${r} of 5`}</option>)}
+                  </select>
+                </label>
+                <input
+                  className="w-full border border-nop-border px-2 py-1 text-[13px]"
+                  placeholder="Review title"
+                  value={review.title}
+                  onChange={(e) => setReview({ ...review, title: e.target.value })}
+                />
+                <textarea
+                  className="w-full border border-nop-border px-2 py-1 text-[13px]"
+                  rows={3}
+                  placeholder="What did you think of it?"
+                  value={review.reviewText}
+                  onChange={(e) => setReview({ ...review, reviewText: e.target.value })}
+                />
+                <Button onClick={writeReview} disabled={!review.title || !review.reviewText}>
+                  Submit review
+                </Button>
+              </div>
+            </div>
+          )}
+          {tab === 'questions' && (
+            <div className="space-y-4">
+              {questionNotice && <Alert tone={questionNotice.tone}>{questionNotice.text}</Alert>}
+              {(questions?.questions ?? []).length === 0 ? (
+                <p className="text-nop-muted">No questions have been answered yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {questions.questions.map((row) => (
+                    <div key={row.id} className="border border-nop-border p-3 space-y-1">
+                      <p className="text-[13px] font-semibold">{row.text}</p>
+                      {(row.answers ?? []).length === 0 ? (
+                        <p className="text-[12.5px] text-nop-muted">Not answered yet.</p>
+                      ) : row.answers.map((answer) => (
+                        <p key={answer.id} className="text-[13px] text-gray-700 border-l-2 border-nop-border pl-2">
+                          {answer.text}
+                        </p>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="border-t border-nop-border pt-3 space-y-2">
+                <h3 className="text-[14px] font-semibold">Ask a question</h3>
+                <textarea
+                  className="w-full border border-nop-border px-2 py-1 text-[13px]"
+                  rows={3}
+                  placeholder="What would you like to know?"
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                />
+                <Button onClick={askQuestion} disabled={!question}>Send question</Button>
+                <p className="text-[12px] text-nop-muted">
+                  Questions and answers are read before they appear here.
+                </p>
+              </div>
+            </div>
+          )}
+          {tab === 'origin' && (
+            <div className="space-y-3 text-[13px]">
+              {provenance?.producer && (
+                <div className="space-y-1">
+                  <h3 className="text-[14px] font-semibold">
+                    <Link className="underline hover:brand-text" to={provenance.producer.link}>
+                      {provenance.producer.name}
+                    </Link>
+                  </h3>
+                  {provenance.producer.description && <p className="text-gray-700">{provenance.producer.description}</p>}
+                  {(provenance.producer.products ?? []).length > 0 && (
+                    <p className="text-nop-muted">
+                      {'Also from this producer: '}
+                      {provenance.producer.products.map((other, index) => (
+                        <React.Fragment key={other.id}>
+                          {index > 0 ? ', ' : ''}
+                          <Link className="underline hover:brand-text" to={`/product/${other.id}`}>{other.name}</Link>
+                        </React.Fragment>
+                      ))}
+                    </p>
+                  )}
+                </div>
+              )}
+              {provenance?.origin && <p>{`Made in ${provenance.origin}.`}</p>}
+              {provenance?.story && (
+                <p>
+                  <a className="underline hover:brand-text" href={provenance.story.url}>
+                    {provenance.story.title}
+                  </a>
+                </p>
+              )}
+              {(provenance?.documents ?? []).length > 0 && (
+                <div>
+                  <h3 className="text-[14px] font-semibold">Proof of origin</h3>
+                  <ul className="list-disc pl-5">
+                    {provenance.documents.map((doc) => (
+                      <li key={doc.id}>
+                        <a className="underline hover:brand-text" href={`/api/downloads/${doc.downloadId}`}>
+                          {doc.title}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------------------------- */
+/* PRD-CAT-020: the producer page and the story page the product links to. Both are the
+   native DefaultClean pages - Manufacturer and Topic.                                   */
+
+export function ProducerPage() {
+  const { id } = useParams();
+  const [data, setData] = useState(null);
+  const currency = useCurrency();
+  useEffect(() => {
+    setData(null);
+    api.get(`/catalogue/manufacturers/${id}`).then(setData).catch(() => setData({ ok: false }));
+  }, [id]);
+
+  if (data === null) return <Spinner />;
+  if (data.ok !== true) return <Alert tone="warning">This producer page is not available.</Alert>;
+  return (
+    <div className="space-y-6">
+      <div className="text-[12.5px] text-nop-muted flex items-center gap-1.5">
+        <Link to="/" className="hover:brand-text">Home</Link>
+        <span className="text-gray-300">/</span>
+        <span className="text-gray-700">{data.producer.name}</span>
+      </div>
+      <h1 className="text-[22px] font-semibold">{data.producer.name}</h1>
+      {data.producer.description && <p className="text-[13.5px] text-gray-700 max-w-3xl">{data.producer.description}</p>}
+      {data.story && (
+        <p className="text-[13px]">
+          <Link className="underline hover:brand-text" to={data.story.url}>{data.story.title}</Link>
+        </p>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {data.products.map((product) => (
+          <ProductBox key={product.id} product={{ ...product, currency }} />
+        ))}
+      </div>
+      {data.products.length === 0 && <p className="text-nop-muted">Nothing from this producer is on sale just now.</p>}
+    </div>
+  );
+}
+
+export function TopicPage() {
+  const { systemName } = useParams();
+  const [data, setData] = useState(null);
+  useEffect(() => {
+    setData(null);
+    api.get(`/catalogue/topics/${systemName}`).then(setData).catch(() => setData({ ok: false }));
+  }, [systemName]);
+
+  if (data === null) return <Spinner />;
+  if (data.ok !== true) return <Alert tone="warning">This page is not available.</Alert>;
+  return (
+    <div className="space-y-4">
+      <div className="text-[12.5px] text-nop-muted flex items-center gap-1.5">
+        <Link to="/" className="hover:brand-text">Home</Link>
+        <span className="text-gray-300">/</span>
+        <span className="text-gray-700">{data.topic.title}</span>
+      </div>
+      <h1 className="text-[22px] font-semibold">{data.topic.title}</h1>
+      <p className="text-[13.5px] text-gray-700 max-w-3xl whitespace-pre-line">{data.topic.body}</p>
+      {data.topic.placeholder && (
+        <Alert tone="info">The client has not supplied the text for this page yet.</Alert>
+      )}
     </div>
   );
 }

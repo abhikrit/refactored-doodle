@@ -5,7 +5,17 @@
 
 import { Router } from 'express';
 import { definePlugin } from '../../core/plugin-host.js';
-import { searchAsync, suggestAsync } from './services/search.js';
+import { searchAsync as legacySearchAsync } from './services/search.js';
+import {
+  searchAsync, suggestAsync, productsByTagAsync, productTagsAsync, searchFormAsync,
+  sortOptionsAsync, registerSearchContributor, activeSearchProviderAsync, activeAiProviderAsync,
+} from './services/engine.js';
+import {
+  registerSrcSearchProvider, registerGoogleAiProvider, searchProvidersAsync,
+  selectSearchProviderAsync, googleSyncAsync, syncedCatalogueAsync,
+} from './services/providers.js';
+import { eligibleAsync, filterEligibleAsync, lowStockActivityAsync, sellableAsync } from './services/eligibility.js';
+import { sortBasisAsync } from './services/sorting.js';
 import { currentCustomerAsync } from '../product-iam/services/identity.js';
 
 export default definePlugin({
@@ -42,6 +52,13 @@ export default definePlugin({
       },
     });
 
+    // BR-SRC-012: the seller, in-stock and location filters and the two SRC sort values are one
+    // IC-SRC-02 provider registered as an IC-CAT-04 search contributor of the CAT-002 override
+    registerSearchContributor();
+    // the relevance engine the shop may select, and the AI search 5.00 asks first (BR-SRC-150)
+    registerSrcSearchProvider();
+    registerGoogleAiProvider();
+
     ctx.providers.claimOverride('ISearchProvider', {
       owner: 'Product.SRC',
       feature: 'PRD-SRC-001',
@@ -56,29 +73,139 @@ export default definePlugin({
         for (const [k, v] of Object.entries(req.query)) {
           if (k.startsWith('spec.')) specs[k.slice(5)] = v;
         }
-        res.json(await searchAsync({
+        const answer = await searchAsync({
           q: req.query.q ?? '',
           categoryId: req.query.categoryId ?? null,
+          includeSubcategories: req.query.includeSubcategories !== 'false',
           vendorId: req.query.vendorId ?? null,
+          manufacturerId: req.query.manufacturerId ?? null,
           minPrice: req.query.minPrice ?? null,
           maxPrice: req.query.maxPrice ?? null,
           inStockOnly: req.query.inStockOnly === 'true',
           pickupOnly: req.query.pickupOnly === 'true',
-          sort: req.query.sort ?? 'relevance',
+          district: req.query.district ?? null,
+          deliveryOption: req.query.deliveryOption ?? null,
+          searchDescriptions: req.query.searchDescriptions === 'true',
+          searchTags: req.query.searchTags === 'true',
+          specs,
+          specificationOptionIds: String(req.query.specificationOptionIds ?? '')
+            .split(',').map((x) => x.trim()).filter(Boolean),
+          sort: req.query.sort ?? 'position',
           page: Number(req.query.page ?? 1),
           pageSize: Number(req.query.pageSize ?? 12),
-          specs,
+          searchPage: req.query.searchPage === 'true' || Boolean(req.query.q),
           customer,
+          languageId: req.query.languageId ?? null,
           storeId: Number(req.query.storeId ?? req.storeId),
-        }));
+        });
+        // the native CategoryModel / SearchModel is prepared here, so this is where the
+        // model-prepared event belongs; PRD-CAT-034 consumes it to count the list impressions
+        await ctx.events.publishAsync('ModelPreparedEvent<CatalogProductsModel>', {
+          model: req.query.categoryId ? 'CategoryModel' : 'SearchModel',
+          categoryId: req.query.categoryId ?? null,
+          products: (answer.products ?? answer.items ?? []).map((p) => p.id),
+          storeId: Number(req.query.storeId ?? req.storeId),
+        });
+        res.json(answer);
       } catch (err) { next(err); }
     });
     r.get('/suggest', async (req, res, next) => {
       try {
-        res.json(await suggestAsync(req.query.q ?? '', Number(req.query.limit ?? 6), Number(req.query.storeId ?? req.storeId)));
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await suggestAsync({
+          q: req.query.q ?? '',
+          categoryId: req.query.categoryId ?? null,
+          customer,
+          languageId: req.query.languageId ?? null,
+          storeId: Number(req.query.storeId ?? req.storeId),
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/form', async (req, res, next) => {
+      try { res.json(await searchFormAsync({ storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.get('/sort-options', async (req, res, next) => {
+      try {
+        res.json({
+          options: await sortOptionsAsync({
+            storeId: req.storeId, searchPage: req.query.searchPage === 'true',
+          }),
+          basis: await sortBasisAsync({ storeId: req.storeId }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.get('/tags', async (req, res, next) => {
+      try { res.json(await productTagsAsync({ storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.get('/tags/:id', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await productsByTagAsync({
+          tagId: /^[0-9]+$/.test(req.params.id) ? req.params.id : null,
+          tagName: /^[0-9]+$/.test(req.params.id) ? null : req.params.id,
+          page: Number(req.query.page ?? 1),
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 404).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/providers', async (req, res, next) => {
+      try {
+        res.json({
+          ...await searchProvidersAsync({ storeId: req.storeId }),
+          aiProvider: (await activeAiProviderAsync(req.storeId))?.systemName ?? null,
+          searchProvider: (await activeSearchProviderAsync(req.storeId))?.systemName ?? null,
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/providers/select', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const { authorizeAsync } = await import('../../core/permissions.js');
+        if (!await authorizeAsync('Configuration.ManageSettings', customer)) {
+          return res.status(403).json({ denied: true, permission: 'Configuration.ManageSettings' });
+        }
+        const out = await selectSearchProviderAsync({
+          systemName: req.body?.systemName ?? null, storeId: req.storeId,
+        });
+        return res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { return next(err); }
+    });
+    r.get('/google/catalogue', async (req, res, next) => {
+      try {
+        res.json({
+          ...await googleSyncAsync({ storeId: req.storeId }),
+          rows: (await syncedCatalogueAsync({ storeId: req.storeId })).rows.length,
+        });
+      } catch (err) { next(err); }
+    });
+    r.get('/eligibility/:productId', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const product = await ctx.repository('Product').getByIdAsync(Number(req.params.productId));
+        if (!product) return res.status(404).json({ ok: false, message: 'no such product' });
+        return res.json(await eligibleAsync({
+          product,
+          customer,
+          storeId: req.storeId,
+          showHidden: req.query.showHidden === 'true',
+          surface: req.query.surface ?? 'search',
+        }));
+      } catch (err) { return next(err); }
+    });
+    r.post('/low-stock-activity/:productId', async (req, res, next) => {
+      try {
+        res.json(await lowStockActivityAsync({ productId: req.params.productId, storeId: req.storeId }));
       } catch (err) { next(err); }
     });
     ctx.addRouter('/api/search', r);
-    ctx.declare({ built: true, owns: ['PRD-SRC-001', 'PRD-SRC-002', 'PRD-SRC-003', 'PRD-SRC-005'], note: 'keyword search, suggestions, facets and sorting are built in Session 0' });
+    ctx.declare({
+      built: true,
+      owns: [
+        'PRD-SRC-001', 'PRD-SRC-002', 'PRD-SRC-003', 'PRD-SRC-005', 'PRD-SRC-019',
+      ],
+      note: 'Batch A of PRD-SRC: the keyword search through the one IProductService host with the native predicate (the name as a substring, the product code and the manufacturer part number only when equal, the descriptions and the tags only when the advanced options are ticked, the localized names of the working language and the product code of an attribute combination), the minimum term length, the tag pages, the advanced form, the search-as-you-type suggestions with their native settings, the faceted filters with OR inside an attribute and AND across attributes through the IC-SRC-02 contributor of the CAT-002 override, the sort list with the two SRC values, and the eligibility rules. The relevance engine behind the ISearchProvider seam is the in-house substitute decision P-2 allows (Search.Lucene cannot be selected, PAID-STUB) and the Google AI Commerce Search path of 5.00 is the mock of P-3 (BR-SRC-150).',
+    });
   },
 });

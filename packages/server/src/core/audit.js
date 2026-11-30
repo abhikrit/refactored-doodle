@@ -42,6 +42,7 @@ export const AUDITED_ENTITIES = [
   'Company', 'CompanyMember', 'CostCentre', 'TradeApplication', 'PolicyAcceptance',
   'PrivacyRequest', 'VerificationCase', 'FraudRule', 'ApprovalItem', 'Delegation',
   'PermissionScope', 'StoreMapping', 'AclRecord', 'GdprConsent', 'CustomerConsent',
+  'ProductCertificate', 'ComplianceStatus', 'PromotedPlacement',
 ];
 
 export const SECRET_SETTING_KEYS = [

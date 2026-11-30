@@ -409,6 +409,13 @@ async function setStateAsync({
   await publishAsync('Listing.StateChanged', {
     productId: Number(productId), from: before.state, to, reason,
   });
+  // AC-CAT-033-02-03: a listing that leaves Published suspends its active placements and the
+  // native flag is cleared. CAT-033 is the same module, so this is a direct call, not an event
+  // consumer, which may only notify or enqueue.
+  if (before.state === LISTING_STATE.Published && to !== LISTING_STATE.Published) {
+    const { suspendPlacementsOfAsync } = await import('./content.js');
+    await suspendPlacementsOfAsync({ productId: Number(productId), storeId });
+  }
   return saved;
 }
 
@@ -1185,6 +1192,50 @@ export async function withdrawSubmissionOnEditAsync({
     message: resource('Cat.SubmissionWithdrawn'),
     stepClosed: true,
     rule: 'BR-CAT-008',
+  };
+}
+
+/**
+ * The other half of the native low-stock activity (ProductService.ApplyLowStockActivityAsync): a
+ * product whose activity is Unpublish and whose stock has reached its minimum is taken off sale.
+ * Only the lifecycle changes Published (BR-CAT-005), so the host does it here and the search of
+ * PRD-SRC-019 asks for it rather than writing the product itself (AC-SRC-019-01-06).
+ */
+export async function lowStockUnpublishAsync({
+  productId, actor = 'system (low stock)', storeId = 1,
+}) {
+  const product = await productRepo().getByIdAsync(Number(productId));
+  if (!product) return { ok: false, message: 'no such product' };
+  const manages = Number(product.manageInventoryMethod ?? 0) === 1
+    || product.manageInventoryMethod === 'ManageStock';
+  if (!manages || product.lowStockActivity !== 'Unpublish') {
+    return {
+      ok: false,
+      applied: false,
+      lowStockActivity: product.lowStockActivity ?? 'Nothing',
+      message: 'this product does not unpublish itself on low stock',
+    };
+  }
+  if (Number(product.stockQuantity ?? 0) > Number(product.minStockQuantity ?? 0)) {
+    return { ok: false, applied: false, aboveMinimum: true };
+  }
+  const paused = await pauseListingAsync({
+    productId,
+    // the pause reasons of SM-CAT-01 are Manual, Stale, CertificateExpired, NotEligible and
+    // VendorPause (AC-CAT-022-04-03); a listing the native low-stock rule takes off sale is not
+    // eligible to be on sale, so that is the reason it carries
+    reason: LISTING_PAUSE_REASON.NotEligible,
+    actor,
+    storeId,
+    system: true,
+  });
+  return {
+    ok: paused.ok === true,
+    applied: paused.ok === true,
+    state: paused.state ?? null,
+    published: false,
+    path: 'ProductService.ApplyLowStockActivityAsync',
+    pauseReason: LISTING_PAUSE_REASON.NotEligible,
   };
 }
 

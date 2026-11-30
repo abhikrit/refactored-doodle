@@ -4,7 +4,9 @@ import { ProductProvider, useProduct } from './lib/store.jsx';
 import { StorefrontShell } from './ui/nop/shells.jsx';
 import { Alert, Spinner } from './ui/nop/kit.jsx';
 
-import { Home, ProductList, ProductDetails } from './surfaces/storefront/catalog.jsx';
+import {
+  Home, ProductList, ProductDetails, ProducerPage, TopicPage,
+} from './surfaces/storefront/catalog.jsx';
 import { Cart, Checkout, OrderCompleted } from './surfaces/storefront/checkout.jsx';
 import {
   ApplyToSell, AccountSellerApplication, AccountSellerTerms,
@@ -93,6 +95,12 @@ import { AdminPriceLists, AdminMeasureUnits } from './surfaces/admin/cat-pricing
 import { AdminAssortments } from './surfaces/admin/cat-assortments.jsx';
 import { AdminImport, AdminBundles } from './surfaces/admin/cat-build.jsx';
 import { AdminListingPolicy } from './surfaces/admin/cat-policy.jsx';
+import {
+  AdminQuestions, AdminCompliance, AdminProductReviews, AdminPlacements, AdminFeeds,
+} from './surfaces/admin/cat-engagement.jsx';
+import {
+  AdminCatalogueAnalytics, AdminCatalogueApi,
+} from './surfaces/admin/cat-analytics.jsx';
 import { SellerListingWizard } from './surfaces/admin/cat-wizard.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
@@ -144,6 +152,8 @@ export default function App() {
               <Route path="/search" element={store(<ProductList mode="search" />)} />
               <Route path="/category/:categoryId" element={store(<ProductList mode="category" />)} />
               <Route path="/product/:id" element={store(<ProductDetails />)} />
+              <Route path="/manufacturer/:id" element={store(<ProducerPage />)} />
+              <Route path="/t/:systemName" element={store(<TopicPage />)} />
               <Route path="/cart" element={store(<Cart />)} />
               <Route path="/checkout" element={store(<Checkout />)} />
               <Route path="/account/quick-order" element={store(<QuickOrder />)} />
@@ -273,6 +283,13 @@ export default function App() {
               <Route path="/admin/catalog/import-export" element={<AdminImport />} />
               <Route path="/admin/catalog/bundles" element={<AdminBundles />} />
               <Route path="/admin/catalog/listing-policy" element={<AdminListingPolicy />} />
+              <Route path="/admin/catalog/questions" element={<AdminQuestions />} />
+              <Route path="/admin/catalog/product-reviews" element={<AdminProductReviews />} />
+              <Route path="/admin/catalog/compliance" element={<AdminCompliance />} />
+              <Route path="/admin/promotions/placements" element={<AdminPlacements />} />
+              <Route path="/admin/configuration/feeds" element={<AdminFeeds />} />
+              <Route path="/admin/configuration/catalogue-api" element={<AdminCatalogueApi />} />
+              <Route path="/admin/reports/catalogue-analytics" element={<AdminCatalogueAnalytics />} />
               <Route path="/admin/catalog/new-listing" element={<SellerListingWizard />} />
               <Route path="/admin/configuration/sku-patterns" element={<AdminSkuPatterns />} />
               <Route path="/admin/catalog/price-lists" element={<AdminPriceLists />} />

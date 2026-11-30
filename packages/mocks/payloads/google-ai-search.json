@@ -1,0 +1,39 @@
+{
+  "_source": "Shaped like a Google Cloud Retail Search SearchResponse (projects.locations.catalogs.placements.search). Recorded by hand from the API reference, because no client has a Google Cloud Retail account in this prototype (decision: client acceptance of the data transfer is Not stated in source).",
+  "searchResponse": {
+    "results": [
+      {
+        "id": "1001",
+        "product": {
+          "name": "projects/p/locations/global/catalogs/default_catalog/branches/0/products/1001",
+          "title": "Kangaita Black Tea BP1 - 500 g retail pack",
+          "availability": "IN_STOCK"
+        }
+      },
+      {
+        "id": "1003",
+        "product": {
+          "name": "projects/p/locations/global/catalogs/default_catalog/branches/0/products/1003",
+          "title": "Kangaita Black Tea PD - 1 kg catering pack",
+          "availability": "IN_STOCK"
+        }
+      }
+    ],
+    "totalSize": 2,
+    "attributionToken": "mock-attribution-token",
+    "correctedQuery": "",
+    "appliedControls": []
+  },
+  "errors": {
+    "unavailable": {
+      "code": 503,
+      "status": "UNAVAILABLE",
+      "message": "The service is currently unavailable."
+    },
+    "permissionDenied": {
+      "code": 403,
+      "status": "PERMISSION_DENIED",
+      "message": "The caller does not have permission."
+    }
+  }
+}

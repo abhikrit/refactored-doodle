@@ -151,6 +151,20 @@ async function seedSecurityAsync() {
     try { await grantAsync('Administration.Core.Approvals.Act', role); } catch { /* role not seeded */ }
   }
 
+  // "Misc.Catalogue.Promotions.CreateEditDelete / Misc.Catalogue.Feeds.CreateEditDelete:
+  // Administrators" (CAT chapter section 4), while section 13 and US-CAT-033-02 put the work with
+  // marketing staff. The grant below is the IAM-007 configuration for this prototype, the same
+  // pattern as the Catalogue grant beneath it; the chapter's default role is unchanged.
+  for (const p3 of ['Misc.Catalogue.Promotions.CreateEditDelete', 'Misc.Catalogue.Feeds.CreateEditDelete']) {
+    try { await grantAsync(p3, 'Marketing'); } catch { /* permission not in the chapter tables */ }
+  }
+  // the compliance role maintains the regulatory metadata and certificates of CAT-019; section 4
+  // gives the permission to Administrators and the role table names compliance staff as the people
+  // who do the work, so the role is granted here (IAM-007 configuration, chapter default unchanged)
+  try {
+    await grantAsync('Misc.Catalogue.Compliance.CreateEditDelete', 'Compliance');
+  } catch { /* permission not in the chapter tables */ }
+
   // the catalogue role runs the bulk edit (AC-ADM-001-02-01)
   for (const p2 of ['Catalog.ProductsView', 'Catalog.ProductsCreateEditDelete']) {
     try { await grantAsync(p2, 'Catalogue'); } catch { /* permission not in the chapter tables */ }
@@ -355,6 +369,9 @@ async function seedCustomersAsync(clientId) {
       email: 'seller@example.com', firstName: 'Seller', lastName: 'Account', roles: ['Registered', 'Vendors'], password: 'demo', vendorName: 'Chikondi Crafts',
     },
     { email: 'security@example.com', firstName: 'Security', lastName: 'Officer', roles: ['SecurityOfficer'], password: 'demo' },
+    // the CAT chapter's marketing staff: they decide promoted placements and run the feeds
+    // (section 13 names them as the recipient of a failed feed run)
+    { email: 'marketing@example.com', firstName: 'Marketing', lastName: 'Officer', roles: ['Marketing'], password: 'demo' },
   ];
   const clientSpecific = clientId === 'MPC'
     ? [{
@@ -518,12 +535,35 @@ async function seedInnerAsync({ clientId, report }) {
     const vendor = vendorRows.find((v) => v.name === staff.vendorName) ?? vendorRows[0];
     if (vendor) await repository('Customer').updateAsync({ ...staff, vendorId: vendor.id });
   }
+  // PRD-CAT-020: the producer records and their story pages, and the product mapped to its producer
+  for (const producer of catalogue.producers ?? []) {
+    await repository('Manufacturer').insertAsync({
+      id: producer.id,
+      name: producer.name,
+      description: producer.description,
+      storyTopicSystemName: producer.storyTopicSystemName,
+      published: true,
+      displayOrder: 1,
+      synthetic: true,
+    });
+    await repository('Topic').insertAsync({
+      systemName: producer.storyTopicSystemName,
+      title: producer.storyTitle,
+      body: `${producer.storyTitle}: the client text has not been supplied, so this page is a placeholder.`,
+      published: true,
+      placeholder: true,
+      storeId: 1,
+    });
+  }
   for (const category of catalogue.categories) {
     await repository('Category').insertAsync({ ...category, published: true, synthetic: true });
   }
   for (const product of catalogue.products) {
+    const producer = (catalogue.producers ?? [])
+      .find((pr) => Number(pr.forVendorId) === Number(product.vendorId));
     await repository('Product').insertAsync({
       ...product,
+      manufacturerId: product.manufacturerId ?? producer?.id ?? null,
       published: true,
       synthetic: true,
       stockQuantity: product.stockQuantity ?? 120,

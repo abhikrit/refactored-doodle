@@ -46,7 +46,9 @@
     "store.sslenabled": true,
     "pay.bulkbuyer.role": "BulkBuyer",
     "sel.marketplace.enabled": false,
-    "shippingsettings.allowcustomertochoosedeliverydate": false
+    "shippingsettings.allowcustomertochoosedeliverydate": false,
+    "cat.questions.enabled": true,
+    "cat.crossborder.enabled": true
   },
   "content": {
     "clientName": "Kenya Tea Development Agency",
@@ -166,7 +168,12 @@
     "Tax regimes not stated (KG-06); exchange-rate settlement currency open (C-FX)",
     "Shipping method prices and rules not stated (KG-13)",
     "Pickup points, factories and depots here are synthetic (P-5)",
-    "Whether shoppers may choose a delivery date is not stated: the pack sets it off explicitly because the native install default is on and this client has no delivery windows"
+    "Whether shoppers may choose a delivery date is not stated: the pack sets it off explicitly because the native install default is on and this client has no delivery windows",
+    "Whether product questions and answers are switched on is not stated (CAT-018); the prototype switches them on so the feature can be seen",
+    "The shape of a customs (HS) code is not stated (CAT-015); no format is set, so any code is accepted",
+    "How long before a certificate expires the shop warns is not stated (CAT-019); the warning period is unset, so the daily task warns nobody and says so",
+    "Placement types, their fees and how many places there are are not stated (CAT-033); none is set up",
+    "Feed targets are not stated (CAT-035); none is set up"
   ],
   "_heldDecisionsVisibleToUsers": [
     "PH-INF",

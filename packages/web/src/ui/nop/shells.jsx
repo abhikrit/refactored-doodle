@@ -560,9 +560,18 @@ const ADMIN_NAV = [
       { label: 'Company assortments', to: '/admin/catalog/company-assortments' },
       { label: 'Bundles and templates', to: '/admin/catalog/bundles' },
       { label: 'Listing policy', to: '/admin/catalog/listing-policy' },
+      { label: 'Questions and answers', to: '/admin/catalog/questions' },
+      { label: 'Product reviews', to: '/admin/catalog/product-reviews' },
+      { label: 'Compliance and certificates', to: '/admin/catalog/compliance' },
       { label: 'Import and export', to: '/admin/catalog/import-export' },
       { label: 'New listing (guided)', to: '/admin/catalog/new-listing' },
       { label: 'Bulk edit', to: '/admin/catalog/bulk-edit' },
+    ],
+  },
+  {
+    label: 'Promotions',
+    children: [
+      { label: 'Promoted placements', to: '/admin/promotions/placements' },
     ],
   },
   {
@@ -618,6 +627,8 @@ const ADMIN_NAV = [
       { label: 'Configuration packs', to: '/admin/configuration/packs' },
       { label: 'Change sets', to: '/admin/configuration/change-sets' },
       { label: 'Feature registry', to: '/admin/configuration/feature-registry' },
+      { label: 'Product feeds', to: '/admin/configuration/feeds' },
+      { label: 'Catalogue API', to: '/admin/configuration/catalogue-api' },
       { label: 'Product codes', to: '/admin/configuration/sku-patterns' },
       { label: 'Seller requirements', to: '/admin/configuration/seller-requirements' },
       { label: 'Seller tiers and types', to: '/admin/configuration/seller-tiers' },
@@ -680,6 +691,12 @@ const ADMIN_NAV = [
       { label: 'Data protection', to: '/admin/system/data-protection' },
       { label: 'Breach cases', to: '/admin/system/breaches' },
       { label: 'Security operations', to: '/admin/system/security-operations' },
+    ],
+  },
+  {
+    label: 'Reports',
+    children: [
+      { label: 'Catalogue analytics', to: '/admin/reports/catalogue-analytics' },
     ],
   },
   { label: 'Plugins', to: '/admin/plugins' },

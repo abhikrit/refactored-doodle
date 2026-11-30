@@ -23,6 +23,7 @@ import { PricesTab } from './cat-pricing.jsx';
 import { CurrencyPricesTab } from './cat-assortments.jsx';
 import { VariantsTab } from './cat-build.jsx';
 import { AvailabilityTab } from './cat-policy.jsx';
+import { TradeFieldsTab, RegulatoryTab } from './cat-analytics.jsx';
 import { ServiceTab } from './cat-services.jsx';
 
 const catalogCrumb = (...items) => (
@@ -474,6 +475,8 @@ function AdminProductEdit({ productId }) {
     { id: 'media', label: 'Pictures and media' },
     { id: 'languages', label: 'Languages' },
     { id: 'shipping', label: 'Shipping' },
+    { id: 'trade', label: 'Customs and trade' },
+    { id: 'regulatory', label: 'Regulatory and certificates' },
     { id: 'availability', label: 'Availability and rules' },
     { id: 'service', label: 'Service and booking' },
     { id: 'quality', label: 'Quality check' },
@@ -582,6 +585,8 @@ function AdminProductEdit({ productId }) {
             </div>
           )}
           {tab === 'languages' && <LanguagesTab productId={id} />}
+          {tab === 'trade' && <TradeFieldsTab productId={id} onChanged={load} />}
+          {tab === 'regulatory' && <RegulatoryTab productId={id} onChanged={load} />}
           {tab === 'availability' && (
             <AvailabilityTab productId={id} product={state.product} onChanged={load} />
           )}

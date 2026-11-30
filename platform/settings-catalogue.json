@@ -43,7 +43,35 @@
       "cacheproductprices": "boolean",
       "exportimportsplitproductsfile": "boolean",
       "exportimportproductscountinonefile": "number",
-      "ignoreacl": "boolean"
+      "ignoreacl": "boolean",
+      "productsearchautocompletenumberofproducts": "string",
+      "showproductimagesinsearchautocomplete": "string",
+      "showlinktoallresultinsearchautocomplete": "string",
+      "productsearchtermminimumlength": "string",
+      "showsearchboxcategories": "string",
+      "allowcustomerstosearchwithcategoryname": "string",
+      "allowcustomerstosearchwithmanufacturername": "string",
+      "activesearchprovidersystemname": "string",
+      "usestandardsearchwhennoresults": "string",
+      "enablemanufacturerfiltering": "string",
+      "searchpagepricerangefiltering": "string",
+      "productsbytagpagesize": "string",
+      "productsbytagpricerangefiltering": "string",
+      "productsortingenumdisabled": "string",
+      "productsortingenumdisplayorder": "string",
+      "categorybreadcrumbenabled": "string",
+      "showproductsfromsubcategories": "string",
+      "includefeaturedproductsinnormallists": "string",
+      "allowproductviewmodechanging": "string",
+      "defaultviewmode": "string",
+      "defaultcategorypagesizeoptions": "string",
+      "showsearchtermhistory": "string",
+      "numberofsearchtermhistoryitems": "string",
+      "newproductsenabled": "string",
+      "recentlyviewedproductsnumber": "string",
+      "productsalsopurchasednumber": "string",
+      "includeshortdescriptionincompareproducts": "string",
+      "includefulldescriptionincompareproducts": "string"
     },
     "currencysettings": {
       "primarystorecurrencyid": "number"
@@ -158,8 +186,16 @@
       "phonenumbervalidationenabled": "boolean"
     },
     "srcsettings": {
+      "applyeligibilitytocategorylists": "boolean",
+      "hideoutofstockinsearch": "boolean",
+      "instockfacetenabled": "boolean",
+      "locationfacetenabled": "boolean",
+      "lowconnectivityretries": "number",
       "lowconnectivitytimeoutseconds": "number",
-      "lowconnectivityretries": "number"
+      "originattributename": "string",
+      "popularityperioddays": "number",
+      "sellerfacetenabled": "boolean",
+      "typingdistance": "number"
     },
     "multifactorauthenticationsettings": {
       "activeauthenticationmethodsystemnames": "string",
@@ -229,7 +265,18 @@
     },
     "artificialintelligencesettings": {
       "allowproductdescriptiongeneration": "boolean",
-      "logrequests": "boolean"
+      "logrequests": "boolean",
+      "activeairecommendationprovidersystemname": "string",
+      "usestandardsearchwhennoresults": "boolean"
+    },
+    "googleaisettings": {
+      "enabled": "boolean",
+      "searchallowed": "boolean",
+      "enableforregisteredusersonly": "boolean",
+      "projectid": "string",
+      "locationid": "string",
+      "catalogid": "string",
+      "branchid": "string"
     }
   },
   "productKeys": {
@@ -386,6 +433,13 @@
     "cat.returns.notreturnablecategories": "array",
     "cat.booking.holdminutes": "number",
     "cat.maps.provider": "string",
+    "cat.questions.enabled": "boolean",
+    "cat.certificates.warningdays": "number",
+    "cat.maps.providerkey": "string",
+    "cat.feeds.credentials": "object",
+    "cat.crossborder.enabled": "boolean",
+    "cat.crossborder.hscodeformat": "string",
+    "cat.api.v1.retirementdate": "string",
     "ret.returnspolicytopicsystemname": "string",
     "ret.disputeprocesstopicsystemname": "string"
   },
