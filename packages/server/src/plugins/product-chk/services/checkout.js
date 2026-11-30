@@ -356,8 +356,18 @@ export async function totalsAsync({
     storeId,
   });
   const tax = taxed.total;
-  const total = money(subtotal + deliveryFee + paymentFee + checkoutAttributeFee + tax);
+  const nativeTotal = money(subtotal + deliveryFee + paymentFee + checkoutAttributeFee + tax);
+  // CAT-042 owns IOrderTotalCalculationService (OVR-REG): the adjustment providers of IC-CAT-06
+  // are asked after the native total, in their declared order (BR-CAT-033)
+  const { totalsWithAdjustmentsAsync } = await import('../../product-cat/services/order-totals.js');
+  const adjusted = await totalsWithAdjustmentsAsync({
+    total: nativeTotal, cart, customer, storeId, reference: sessionId,
+  });
+  const total = adjusted.total;
   return {
+    nativeTotal,
+    adjustments: adjusted.adjustments,
+    adjustmentLines: adjusted.lines,
     subtotal,
     deliveryFee,
     paymentFee,

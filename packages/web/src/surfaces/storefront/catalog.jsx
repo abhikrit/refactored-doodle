@@ -328,6 +328,7 @@ export function ProductDetails() {
   const [adjusted, setAdjusted] = useState(null);
   const [frame, setFrame] = useState(0);
   const [specs, setSpecs] = useState(null);
+  const [quoteView, setQuoteView] = useState(null);
   const currency = useCurrency();
 
   useEffect(() => {
@@ -344,6 +345,7 @@ export function ProductDetails() {
     api.get(`/catalogue/products/${id}/media`).then(setMedia).catch(() => {});
     api.get(`/catalogue/product-attributes/${id}`).then(setOptions).catch(() => {});
     api.get(`/catalogue/products/${id}/specifications`).then(setSpecs).catch(() => {});
+    api.get(`/catalogue/products/${id}/call-for-price`).then(setQuoteView).catch(() => {});
   }, [id]);
 
   // the turnable view: the pictures rotate in sequence
@@ -364,6 +366,19 @@ export function ProductDetails() {
   }, [product?.vendor?.id]);
 
   if (!product) return <Spinner />;
+
+  // CAT-013: what a call-for-price page offers, and the request itself
+  const askForQuote = async () => {
+    if (quoteView?.requestQuoteButton?.asksToSignIn) {
+      navigate(`/login?returnUrl=/product/${id}`);
+      return;
+    }
+    const res = await api.post(`/catalogue/products/${id}/request-quote`, { quantity })
+      .catch((err) => ({ ok: false, message: err.message }));
+    setNotice(res.ok === true
+      ? res.message
+      : res.message ?? 'A quote cannot be requested for this product.');
+  };
 
   // SEC-002 owns who may have a file: the link asks it, and the answer is what the shopper is told
   const download = async (brochure) => {
@@ -536,7 +551,21 @@ export function ProductDetails() {
             {product.callForPrice ? (
               <div>
                 <div className="text-[20px] font-semibold">Call for price</div>
-<Button variant="brand" size="lg" className="mt-3" disabled title="Requesting a quote is not switched on in this shop">Request a quote</Button>
+                {/* widget zone productdetails_add_info */}
+                <Button
+                  variant="brand"
+                  size="lg"
+                  className="mt-3"
+                  onClick={askForQuote}
+                  disabled={quoteView !== null && quoteView.requestQuoteButton === null}
+                >
+                  {quoteView?.requestQuoteButton?.asksToSignIn
+                    ? 'Sign in to request a quote'
+                    : (quoteView?.requestQuoteButton?.label ?? 'Request a quote')}
+                </Button>
+                <p className="text-[11.5px] text-nop-muted mt-2">
+                  This product has no price on the page: tell us how much you need and we answer with a price.
+                </p>
               </div>
             ) : (
               <>

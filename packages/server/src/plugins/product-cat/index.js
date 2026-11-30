@@ -19,7 +19,7 @@ import {
   validateSeNameAsync,
 } from './services/categories.js';
 import {
-  insertProductAsync, updateProductAsync, mandatoryFieldsAsync, getTotalStockQuantityAsync,
+  insertProductAsync, updateProductAsync, searchProductsAsync as searchHostProductsAsync, mandatoryFieldsAsync, getTotalStockQuantityAsync,
   searchProductsAsync as hostSearchProductsAsync, addProductPictureAsync, addProductDocumentAsync,
   productEditorFieldsAsync, measurementsAsync, overrideStateAsync, productStateViewAsync,
   listingStateAsync, LISTING_STATE,
@@ -47,6 +47,18 @@ import {
   versionListAsync, compareVersionsAsync, restoreVersionAsync, autosaveAsync, draftBufferAsync,
   resolveDraftBufferAsync,
 } from './services/versions.js';
+import {
+  saveFixedPriceAsync, fixedPricesAsync, fixedPriceForAsync, orderLineAmountAsync,
+  registerFixedPriceProvider, registerOrderTotalProvider, orderTotalProviders,
+  applyAdjustmentsAsync, totalsWithAdjustmentsAsync, reserveAdjustmentsAsync,
+  confirmAdjustmentsAsync, releaseAdjustmentsAsync, updateOrderTotalAsync, orderAdjustmentsAsync,
+  registerAdjustmentParticipantAsync, registerAdjustmentTokenAsync, ADJUSTMENT_KIND,
+} from './services/order-totals.js';
+import {
+  saveAssortmentAsync, assortmentsAsync, assortmentCatalogueAsync, visibleToAsync as assortmentVisibleToAsync,
+  registerMembershipProvider, callForPriceViewAsync, requestQuoteAsync, quoteCartLineAsync,
+  assortmentRoleName,
+} from './services/assortments.js';
 import {
   savePriceListAsync, deletePriceListAsync, priceListsAsync, priceListPriceAsync,
   preferredTierPriceAsync, finalPriceAsync as pricedAsync, pricingConflictsAsync,
@@ -114,6 +126,13 @@ export default definePlugin({
     // AC-CAT-039-01-10: a pack that switches the native price cache on while customer-level price
     // lists exist is refused, because the cache is keyed by roles and store, not by customer
     registerPriceListPackRule();
+    // PRD-CAT-042: the fixed-price provider of the price host, the order-total adjustment host
+    // with its placement participant, and the document token that renders the adjustments
+    registerFixedPriceProvider();
+    await registerAdjustmentParticipantAsync();
+    await registerAdjustmentTokenAsync();
+    // PRD-CAT-040: CAT keeps the company assortment role, so IAM tells it about membership
+    registerMembershipProvider();
 
     const r = Router();
 
@@ -841,6 +860,124 @@ export default definePlugin({
       try { res.json(await quantityAcceptedAsync({ quantity: req.query.quantity })); } catch (err) { next(err); }
     });
 
+    /* -- PRD-CAT-042 the fixed prices and the order-total adjustments ------------------- */
+    r.get('/products/:id/fixed-prices', async (req, res, next) => {
+      try {
+        res.json({ ok: true, fixedPrices: await fixedPricesAsync({ productId: req.params.id }) });
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/fixed-prices', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const saved = await saveFixedPriceAsync({
+          productId: req.params.id,
+          currencyCode: req.body?.currencyCode,
+          price: req.body?.price,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(saved.denied === true ? 403 : 200).json(saved);
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/price-in/:currencyCode', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const product = await repository('Product').getByIdAsync(Number(req.params.id));
+        if (!product) return res.status(404).json({ ok: false, message: 'no such product' });
+        return res.json({
+          ok: true,
+          fixed: await fixedPriceForAsync({
+            product, currencyCode: req.params.currencyCode, customer, storeId: req.storeId,
+          }),
+          orderLine: await orderLineAmountAsync({
+            product,
+            currencyCode: req.params.currencyCode,
+            currencyRate: Number(req.query.rate ?? 1),
+            customer,
+            storeId: req.storeId,
+          }),
+        });
+      } catch (err) { return next(err); }
+    });
+    r.get('/order-totals/providers', async (req, res, next) => {
+      try {
+        res.json({ ok: true, providers: orderTotalProviders(), kinds: Object.values(ADJUSTMENT_KIND) });
+      } catch (err) { next(err); }
+    });
+    r.post('/order-totals/adjust', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await totalsWithAdjustmentsAsync({
+          total: Number(req.body?.total ?? 0),
+          customer,
+          storeId: req.storeId,
+          reference: req.body?.reference ?? null,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/orders/:id/adjustments', async (req, res, next) => {
+      try {
+        const read = await orderAdjustmentsAsync({ orderId: req.params.id });
+        res.status(read.ok === true ? 200 : 404).json(read);
+      } catch (err) { next(err); }
+    });
+    r.post('/orders/:id/recalculate', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const allowed = await authorizeAsync('Orders.OrdersEdit', customer);
+        if (allowed !== true) return res.status(403).json({ ok: false, message: 'Access denied.' });
+        return res.json(await updateOrderTotalAsync({
+          orderId: req.params.id, nativeTotal: Number(req.body?.nativeTotal ?? 0), storeId: req.storeId,
+        }));
+      } catch (err) { return next(err); }
+    });
+
+    /* -- PRD-CAT-040 the assortments and PRD-CAT-013 the call for price ----------------- */
+    r.get('/assortments', async (req, res, next) => {
+      try {
+        res.json({ ok: true, assortments: await assortmentsAsync({ storeId: req.storeId }) });
+      } catch (err) { next(err); }
+    });
+    r.post('/assortments', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const saved = await saveAssortmentAsync({
+          companyId: req.body?.companyId,
+          productIds: req.body?.productIds ?? [],
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(saved.denied === true ? 403 : 200).json(saved);
+      } catch (err) { next(err); }
+    });
+    r.get('/assortments/catalogue', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await assortmentCatalogueAsync({ customer, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+    r.get('/products/:id/call-for-price', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await callForPriceViewAsync({
+          productId: req.params.id, customer, storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/products/:id/request-quote', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await requestQuoteAsync({
+          productId: req.params.id,
+          quantity: req.body?.quantity ?? 1,
+          attributesXml: req.body?.attributesXml ?? null,
+          notes: req.body?.notes ?? null,
+          customer,
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+
     /* -- PRD-CAT-003 the identifier patterns -------------------------------------------- */
     r.get('/sku-patterns', async (req, res, next) => {
       try { res.json(await identifierViewAsync({ storeId: req.storeId })); } catch (err) { next(err); }
@@ -933,6 +1070,34 @@ export default definePlugin({
         res.json(out);
       } catch (err) { next(err); }
     });
+    // the admin product list: staff see drafts and paused listings too (native showHidden)
+    r.get('/products/all', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const allowed = await authorizeAsync('Catalog.ProductsView', customer)
+          || await authorizeAsync('Catalog.ProductsCreateEditDelete', customer);
+        if (allowed !== true) {
+          return res.status(403).json({ ok: false, message: 'Access denied: Catalog.ProductsView is required.' });
+        }
+        const found = await searchHostProductsAsync({
+          keywords: req.query.q ?? null,
+          showHidden: true,
+          pageSize: Number(req.query.pageSize ?? 200),
+          storeId: req.storeId,
+        });
+        return res.json({
+          ok: true,
+          products: (found.items ?? []).map((p) => ({
+            id: p.id,
+            name: p.name,
+            sku: p.sku ?? null,
+            price: p.price ?? null,
+            published: p.published === true,
+            vendorId: p.vendorId ?? null,
+          })),
+        });
+      } catch (err) { return next(err); }
+    });
     r.get('/products/:id', async (req, res, next) => {
       try {
         const customer = await currentCustomerAsync(req.sessionId);
@@ -970,9 +1135,9 @@ export default definePlugin({
       owns: [
         'PRD-CAT-001', 'PRD-CAT-002', 'PRD-CAT-003', 'PRD-CAT-004', 'PRD-CAT-005', 'PRD-CAT-012',
         'PRD-CAT-013', 'PRD-CAT-014', 'PRD-CAT-016', 'PRD-CAT-017', 'PRD-CAT-022', 'PRD-CAT-023',
-        'PRD-CAT-032', 'PRD-CAT-039', 'PRD-CAT-041', 'PRD-CAT-043',
+        'PRD-CAT-032', 'PRD-CAT-039', 'PRD-CAT-040', 'PRD-CAT-041', 'PRD-CAT-042', 'PRD-CAT-043',
       ],
-      note: 'Batches A to D of PRD-CAT: the category taxonomy with its ACL, store mapping and slugs (BR-CAT-001); the product master record as the one IProductService host with its IC-CAT-04 providers - publish gate, save guards, sellable stock, search contributors and the category-schema required set (OVR-REG, BR-CAT-031); the identifier patterns with their locked sequence (BR-CAT-004); the product and specification attributes with their adjustments and filter values; the category schemas with their maker-checker versions and the listing quality check (BR-CAT-009, BR-CAT-010); the product media (several pictures with the native resize, videos, a 360-degree set, brochures and one 3D model); the localized product content with pre-translation; the catalogue audit log; the listing lifecycle, approval queues, assignment rules and seller moderation, with the ADM-006 route where the shop asks for it (BR-CAT-005 to BR-CAT-008, BR-CAT-030, held by WF-ENG and built as the Proposed option); the version snapshots, compare, restore and autosave buffer (BR-CAT-014, BR-CAT-019); the native customer and company price lists with their strategy, conflicts list, company binding, import and export (PRICE-500, BR-CAT-034); the tier prices; the tax category the PAY-020 provider reads; and the units of measure and pack selling in whole base units (held by UOM-01, built as the option the register names). The rest of the chapter is later batches.',
+      note: 'Batches A to D of PRD-CAT: the category taxonomy with its ACL, store mapping and slugs (BR-CAT-001); the product master record as the one IProductService host with its IC-CAT-04 providers - publish gate, save guards, sellable stock, search contributors and the category-schema required set (OVR-REG, BR-CAT-031); the identifier patterns with their locked sequence (BR-CAT-004); the product and specification attributes with their adjustments and filter values; the category schemas with their maker-checker versions and the listing quality check (BR-CAT-009, BR-CAT-010); the product media (several pictures with the native resize, videos, a 360-degree set, brochures and one 3D model); the localized product content with pre-translation; the catalogue audit log; the listing lifecycle, approval queues, assignment rules and seller moderation, with the ADM-006 route where the shop asks for it (BR-CAT-005 to BR-CAT-008, BR-CAT-030, held by WF-ENG and built as the Proposed option); the version snapshots, compare, restore and autosave buffer (BR-CAT-014, BR-CAT-019); the native customer and company price lists with their strategy, conflicts list, company binding, import and export (PRICE-500, BR-CAT-034); the tier prices; the tax category the PAY-020 provider reads; the units of measure and pack selling in whole base units (held by UOM-01, built as the option the register names); the fixed prices per currency and the order-total adjustment host with its placement participant and document token (OVR-REG, BR-CAT-025, BR-CAT-033); the company assortments through the native access control list with their membership provider; and the call-for-price flag with its request for a quote through IC-ORD-08 (BR-CAT-017). The rest of the chapter is later batches.',
     });
   },
 });

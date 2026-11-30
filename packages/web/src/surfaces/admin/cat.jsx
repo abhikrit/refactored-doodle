@@ -20,6 +20,7 @@ import {
 } from './cat-content.jsx';
 import { LifecycleTab, VersionsTab } from './cat-lifecycle.jsx';
 import { PricesTab } from './cat-pricing.jsx';
+import { CurrencyPricesTab } from './cat-assortments.jsx';
 
 const catalogCrumb = (...items) => (
   <Breadcrumb items={[{ label: 'Dashboard', to: '/admin' }, { label: 'Catalog' }, ...items]} />
@@ -462,6 +463,7 @@ function AdminProductEdit({ productId }) {
   const tabs = [
     { id: 'info', label: 'Product info' },
     { id: 'prices', label: 'Prices' },
+    { id: 'currencies', label: 'Currency prices' },
     { id: 'inventory', label: 'Inventory' },
     { id: 'specifications', label: 'Specifications' },
     { id: 'attributes', label: 'Attributes' },
@@ -540,6 +542,7 @@ function AdminProductEdit({ productId }) {
           {tab === 'prices' && (
             <PricesTab productId={id} product={state.product} onChanged={load} />
           )}
+          {tab === 'currencies' && <CurrencyPricesTab productId={id} onChanged={load} />}
           {tab === 'inventory' && form && (
             <>
               <Field label="Stock quantity">

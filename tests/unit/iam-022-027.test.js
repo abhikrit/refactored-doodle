@@ -142,19 +142,22 @@ describe('PRD-IAM-022 company accounts and members', () => {
   test('AC-IAM-022-02-03', async () => {
     // "IAM calls the provider (IC-IAM-07 OnMembershipChanged) inside the same save ... if the
     //  provider fails the membership change is not saved"
-    const noProvider = await api.get('/api/identity/companies/membership-providers', SESSIONS.admin);
-    assert.deepEqual(noProvider, [], 'before CAT-040 no provider is registered');
-    const withoutProvider = await api.post(`/api/identity/companies/${company.id}/members`, {
+    // CAT-040 is delivered in this wave, so its membership provider is registered and IAM calls
+    // it inside the save; a company with no assortment has no role to change
+    const registered = await api.get('/api/identity/companies/membership-providers', SESSIONS.admin);
+    assert.ok(registered.some((p) => p.feature === 'PRD-CAT-040'),
+      'the catalogue keeps the per-company role, so it is a membership provider');
+    const withCatOnly = await api.post(`/api/identity/companies/${company.id}/members`, {
       email: 'company.outsider@example.com', companyRole: 'CompanyBuyer',
     }, SESSIONS.admin);
-    assert.deepEqual(withoutProvider.providersCalled, [], 'and membership changes call none');
+    assert.deepEqual(withCatOnly.providersCalled, ['PRD-CAT-040'], 'and the change calls it');
     await api.del(`/api/identity/companies/${company.id}/members/${(await byEmail('company.outsider@example.com')).id}`, SESSIONS.admin);
 
-    // CAT-040 registers its provider and creates the per-company system customer role
+    // a second provider stands in for one that refuses, to show what IAM does then
     registerProvider('IC-IAM-07', {
-      name: 'per-company customer role',
+      name: 'per-company customer role (stand-in for this test)',
       area: 'CAT',
-      feature: 'PRD-CAT-040',
+      feature: 'PRD-CAT-040 (stand-in)',
       fn: async ({ change, companyId, customerId }) => {
         catCalls.push({ change, companyId, customerId });
         if (catFails) return { ok: false, message: 'ICustomerService refused the mapping' };
@@ -165,7 +168,8 @@ describe('PRD-IAM-022 company accounts and members', () => {
       email: 'company.outsider@example.com', companyRole: 'CompanyBuyer',
     }, SESSIONS.admin);
     assert.equal(added.ok, true);
-    assert.deepEqual(added.providersCalled, ['PRD-CAT-040'], 'the provider is called inside the save');
+    assert.deepEqual(added.providersCalled, ['PRD-CAT-040', 'PRD-CAT-040 (stand-in)'],
+      'both providers are called inside the save');
     assert.equal(catCalls[catCalls.length - 1].change, 'added');
 
     const outsider = await byEmail('company.outsider@example.com');
@@ -181,7 +185,7 @@ describe('PRD-IAM-022 company accounts and members', () => {
     catFails = false;
     assert.equal(failed.ok, false);
     assert.equal(failed.saved, false);
-    assert.equal(failed.providerFailed, 'PRD-CAT-040');
+    assert.equal(failed.providerFailed, 'PRD-CAT-040 (stand-in)');
     const membership = await repository('CompanyMember').getOneAsync((m) => m.companyId === company.id
       && m.email === 'company.outsider@example.com' && m.active !== false);
     assert.equal(membership, null, 'the membership change is not saved');

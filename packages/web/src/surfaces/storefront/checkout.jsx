@@ -948,6 +948,13 @@ export function Checkout() {
                     <Row label="Delivery / collection" value={money(summary.deliveryFee, summary.currency)} />
                     {summary.paymentFee > 0 && <Row label="Payment fee" value={money(summary.paymentFee, summary.currency)} />}
                     <Row label="Tax" value={money(summary.tax, summary.currency)} />
+                    {(summary.adjustmentLines ?? []).map((line) => (
+                      <Row
+                        key={`${line.provider}-${line.label}`}
+                        label={line.label}
+                        value={`${line.amount < 0 ? '- ' : ''}${money(Math.abs(line.amount), summary.currency)}`}
+                      />
+                    ))}
                     <div className="border-t border-nop-border mt-2 pt-2">
                       <Row label="Total to pay" value={money(summary.total, summary.currency)} strong />
                     </div>
@@ -1051,6 +1058,13 @@ export function Checkout() {
                 <Row label="Delivery / pickup" value={money(totals.deliveryFee, currency)} />
                 {totals.paymentFee > 0 && <Row label="Payment fee" value={money(totals.paymentFee, currency)} />}
                 <Row label={`Tax (${(totals.taxRate * 100).toFixed(0)}%)`} value={money(totals.tax, currency)} />
+                {(totals.adjustmentLines ?? []).map((line) => (
+                  <Row
+                    key={`${line.provider}-${line.label}`}
+                    label={line.label}
+                    value={`${line.amount < 0 ? '- ' : ''}${money(Math.abs(line.amount), currency)}`}
+                  />
+                ))}
                 <div className="border-t border-nop-border mt-2 pt-2">
                   <Row label="Total" value={money(totals.total, currency)} strong />
                 </div>

@@ -42,7 +42,7 @@ export function AdminPriceLists() {
   const load = useCallback(() => {
     api.get('/catalogue/price-lists').then(setView).catch((err) => setView({ ok: false, message: err.message }));
     api.get('/catalogue/price-lists/conflicts').then(setConflicts).catch(() => setConflicts(null));
-    api.get('/catalogue/products').then((d) => setProducts(Array.isArray(d) ? d : [])).catch(() => setProducts([]));
+    api.get('/catalogue/products/all').then((d) => setProducts(d.products ?? [])).catch(() => setProducts([]));
     api.get('/identity/roles').then((d) => setRoles(Array.isArray(d) ? d : (d.roles ?? []))).catch(() => setRoles([]));
   }, []);
   useEffect(load, [load]);
