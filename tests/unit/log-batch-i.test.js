@@ -867,8 +867,8 @@ describe('PRD-LOG-018 the logistics KPI dashboard', () => {
     assert.ok(board.byCarrier.some((r) => r.value === `KPI-${m}`), 'the figure is shown by carrier');
     assert.ok(Array.isArray(board.byServiceLevel), 'by service level');
     assert.ok(board.byArea.some((r) => r.value === 'Lilongwe'), 'and by area');
-    assert.equal(board.catalogueHostInstalled, false);
-    assert.match(board.definitionsFrom, /PRD-RPT-002 is not installed/);
+    // PRD-RPT-002 hosts the catalogue and is delivered, so the dashboard reads its definitions
+    assert.equal(board.catalogueHostInstalled, true, 'the PRD-RPT-002 catalogue is installed');
     assert.equal(board.sameFiguresAs, 'PRD-RPT-010');
     assert.match(board.label, /decision PAID-STUB pending/);
     assert.ok(good.order.id);
@@ -936,7 +936,7 @@ describe('PRD-LOG-018 the logistics KPI dashboard', () => {
     assert.equal(installed.status, 'Draft', 'the entries are Draft');
     assert.equal(installed.owner, 'PRD-LOG-018', 'and owned by the dashboard');
     assert.equal(installed.loadedBy, 'PRD-RPT-002', 'the catalogue that loads them');
-    assert.equal(installed.catalogueHostInstalled, false, 'which is not installed in this wave');
+    assert.equal(installed.catalogueHostInstalled, true, 'and that catalogue is installed, so it adopted them');
     const codes = (await kpiDefinitionsAsync({ storeId: 1 })).map((d) => d.code);
     for (const code of ['LOG.OnTimeRate', 'LOG.DeliverySuccessRate', 'LOG.AverageTransitTime']) {
       assert.ok(codes.includes(code), `${code} is in the catalogue`);

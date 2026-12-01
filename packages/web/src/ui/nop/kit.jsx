@@ -297,9 +297,14 @@ export function Breadcrumb({ items }) {
 }
 
 export function KeyValue({ rows, className = '' }) {
+  // a row reads naturally either way, so both are accepted: ['Label', value] and
+  // { label: 'Label', value }. A screen that passed the object shape used to crash the page.
+  const pairs = (rows ?? [])
+    .filter((r) => r)
+    .map((r) => (Array.isArray(r) ? r : [r.label, r.value]));
   return (
     <dl className={`grid grid-cols-[minmax(9rem,auto)_1fr] gap-x-4 gap-y-1.5 text-[13px] ${className}`}>
-      {rows.filter((r) => r).map(([k, v]) => (
+      {pairs.map(([k, v]) => (
         <React.Fragment key={k}>
           <dt className="text-nop-muted">{k}</dt>
           <dd className="text-gray-800 break-words">{v ?? <span className="text-gray-400">-</span>}</dd>

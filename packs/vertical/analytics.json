@@ -4,7 +4,16 @@
   "name": "Analytics pack",
   "version": "0.1.0",
   "description": "Data warehouse sources, BI connection, dashboard sets, public metrics (RPT-010, RPT-011, RPT-007, RPT-008).",
-  "settings": {},
+  "settings": {
+    "analyticssettings.extractschedulecron": "0 2 * * *",
+    "analyticssettings.extractretrycount": 3,
+    "analyticssettings.offpeakwindow": "01:00-05:00",
+    "analyticssettings.readreplicaconfigured": false,
+    "analyticssettings.publicdashboardrefreshcron": "0 3 * * *",
+    "analyticssettings.minimumgroupsize": 10,
+    "analyticssettings.operationsrefreshseconds": 300,
+    "analyticssettings.abandonedcartidleminutes": 1440
+  },
   "features": {
     "PRD-CAT-034": true,
     "PRD-SRC-009": true,
@@ -29,5 +38,8 @@
       "P2": 2,
       "P3": 1
     }
-  }
+  },
+  "_notStatedInSource": [
+    "Every PRD-RPT setting is \"not stated\" in RPT section 10: the extract schedule and retry count (AC-RPT-003-01-01 and 01-03), the off-peak window and whether the hosting gives a read replica (AC-RPT-003-01-04), the public refresh schedule and the smallest group a public figure may come from (AC-RPT-007-01-01 and 01-02), the operations refresh interval (AC-RPT-010-05-01) and the abandoned-cart idle time (AC-RPT-011-04-01). The eight values here are prototype values with no hidden fallback: unset, each function that reads one reports the gap and does nothing rather than guessing. analyticssettings.reworkdefinition and .disputedefinition stay unset on purpose, because AC-RPT-009-01-03 says the definitions are not stated; until a client writes them, those two rates are shown as not defined rather than as a number. analyticssettings.pseudonymisationkey, .biconnectionsecret and .consumerapitoken are secrets (BR-RPT-060), so none is a pack value and a pack that states one fails validation."
+  ]
 }

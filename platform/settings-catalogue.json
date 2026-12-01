@@ -582,6 +582,18 @@
       "servicessettings.balanceoverdueaction",
       "servicessettings.serviceprovidersellertype",
       "servicessettings.vouchercodelength"
+    ],
+    "rpt": [
+      "analyticssettings.extractschedulecron",
+      "analyticssettings.extractretrycount",
+      "analyticssettings.offpeakwindow",
+      "analyticssettings.readreplicaconfigured",
+      "analyticssettings.publicdashboardrefreshcron",
+      "analyticssettings.minimumgroupsize",
+      "analyticssettings.operationsrefreshseconds",
+      "analyticssettings.abandonedcartidleminutes",
+      "analyticssettings.reworkdefinition",
+      "analyticssettings.disputedefinition"
     ]
   },
   "removedIn500": {

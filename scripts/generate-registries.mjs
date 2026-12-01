@@ -343,17 +343,32 @@ function buildRules() {
       if (t.headers.some((h) => /^Permission/.test(h))) {
         const permHeader = t.headers.find((h) => /^Permission/.test(h));
         for (const r of t.rows) {
-          const systemName = (r[permHeader] || '').trim();
-          if (!systemName) continue;
-          permissions.push({
-            area,
-            systemName: systemName.replace(/\s*\(native\)\s*/g, '').trim(),
-            raw: systemName,
-            native: /\(native\)/.test(systemName),
-            category: r.Category || '',
-            allows: r.Allows || '',
-            defaultRoles: splitList((r['Default roles'] || '').replace(/\([^)]*\)/g, '')),
-          });
+          const cell = (r[permHeader] || '').trim();
+          if (!cell) continue;
+          // One cell can list several permission names: a module chapter groups the eight native
+          // report permissions in one row, and some rows write "A / B" for a view and an edit
+          // permission. Each name is its own permission, so the cell is split on the separators
+          // and only where every part reads as a permission name.
+          const parts = cell
+            .replace(/\s*\(native\)\s*/g, '')
+            .split(/\s*(?:,|\/)\s*/)
+            .map((n) => n.trim())
+            .filter(Boolean);
+          const allArePermissionNames = parts.length > 1
+            && parts.every((n) => /^[A-Za-z][\w.]*\.[A-Za-z][\w.]*$/.test(n));
+          const names = allArePermissionNames ? parts : [cell.replace(/\s*\(native\)\s*/g, '').trim()];
+          for (const systemName of names) {
+            permissions.push({
+              area,
+              systemName,
+              raw: cell,
+              native: /\(native\)/.test(cell),
+              category: r.Category || '',
+              allows: r.Allows || '',
+              defaultRoles: splitList((r['Default roles'] || '').replace(/\([^)]*\)/g, '')),
+              listedWith: names.length > 1 ? names.filter((n) => n !== systemName) : undefined,
+            });
+          }
         }
       }
     }

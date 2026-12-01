@@ -117,6 +117,17 @@ export function checkKitProps() {
       }
     }
 
+    // KeyValue reads each row as ['label', value] or { label, value }: an object row with other
+    // field names renders nothing useful, and used to crash the page.
+    for (const m of src.matchAll(/<KeyValue\s+rows=\{\[(.*?)\]\}/gs)) {
+      const body = m[1];
+      const objectRows = [...body.matchAll(/\{\s*([a-zA-Z]\w*)\s*:/g)].map((o) => o[1]);
+      const named = objectRows.filter((f) => f !== 'label' && f !== 'value');
+      if (objectRows.length > 0 && named.length > 0 && !objectRows.includes('label')) {
+        problems.push(`${rel}:${src.slice(0, m.index).split('\n').length} <KeyValue> rows use ${[...new Set(named)].join(', ')}; a row is ['label', value] or { label, value }`);
+      }
+    }
+
     // Tabs reads tabs[].id; Grid reads columns[].key. A "key:" inside tabs={[...]} means the strip
     // renders but onChange gets undefined, so no tab ever switches.
     for (const m of src.matchAll(/tabs=\{\[(.*?)\]\}/gs)) {

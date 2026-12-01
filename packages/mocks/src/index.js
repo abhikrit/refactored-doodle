@@ -497,6 +497,239 @@ function provisioningPipelineAdapter({ systemName, name, feature }) {
   };
 }
 
+/**
+ * The data warehouse PRD-RPT-003 extracts into. The source names no product (MG-12), so this is a
+ * mock behind IC-RPT-01: it keeps the files and manifests a run writes, serves the views a
+ * consumer reads, and hands out read-only accounts.
+ */
+function dataWarehouseAdapter({ systemName, name, feature }) {
+  const staging = [];
+  const views = {};
+  const accounts = [];
+  const checksum = (rows) => {
+    const text = JSON.stringify(rows);
+    let hash = 0;
+    for (let i = 0; i < text.length; i += 1) {
+      hash = ((hash * 31) + text.charCodeAt(i)) % 2147483647;
+    }
+    return `crc-${hash.toString(16)}`;
+  };
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'analytics',
+    interfaceName: 'IDataWarehouse (IC-RPT-01)',
+    operations: ['WriteStaging', 'ReadView', 'GrantReadOnlyAccount', 'LoadView'],
+    writeStagingAsync: async (request) => guarded(systemName, 'WriteStaging', request, async () => {
+      const manifest = {
+        dataset: request?.dataset ?? null,
+        runId: request?.runId ?? null,
+        rowCount: (request?.rows ?? []).length,
+        checksum: checksum(request?.rows ?? []),
+        treatedFields: request?.treatedFields ?? [],
+        dataDictionaryFields: (request?.dataDictionary ?? []).length,
+        writtenOnUtc: new Date().toISOString(),
+      };
+      staging.push({ manifest, rows: request?.rows ?? [] });
+      views[request?.dataset] = request?.rows ?? [];
+      return { status: 'accepted', manifest };
+    }),
+    /** A view a BI tool or another consumer reads; a view that was never loaded is absent. */
+    readViewAsync: async (request) => guarded(systemName, 'ReadView', request, async () => {
+      const rows = views[request?.view];
+      if (rows === undefined) return { found: false, rows: null };
+      return { found: true, rows };
+    }),
+    /** A dataset another system loads straight into the warehouse (GA4 visits, for example). */
+    loadViewAsync: async (request) => guarded(systemName, 'LoadView', request, async () => {
+      views[request?.view] = request?.rows ?? [];
+      return { status: 'loaded', view: request?.view, rowCount: (request?.rows ?? []).length };
+    }),
+    grantReadOnlyAccountAsync: async (request) => guarded(systemName, 'GrantReadOnlyAccount', request, async () => {
+      const account = {
+        consumer: request?.consumer ?? null,
+        username: `ro_${String(request?.consumer ?? 'consumer').toLowerCase().replace(/\W+/g, '_')}`,
+        readOnly: true,
+        writeAccessToShopDatabase: false,
+        viewsOnly: true,
+      };
+      accounts.push(account);
+      return { account };
+    }),
+    stagingWritten: () => staging.slice(),
+    accountsGranted: () => accounts.slice(),
+  };
+}
+
+/**
+ * The BI platform PRD-RPT-002, 004, 005, 006, 010, 011 and 012 build their dashboards in. The
+ * source names no product (KG-17) and it is licensed (PAID-STUB), so this is a mock behind
+ * IC-RPT-03: it takes the KPI catalogue, keeps groups and their rights, schedules deliveries and
+ * records what it sent.
+ */
+function biPlatformAdapter({ systemName, name, feature }) {
+  let catalogue = [];
+  const groups = [];
+  const dashboards = [];
+  const schedules = [];
+  const deliveries = [];
+  const savedQueries = [];
+  const log = [];
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'analytics',
+    interfaceName: 'IBiPlatform (IC-RPT-03)',
+    operations: [
+      'ImportKpiCatalogue', 'GetMonthlyTemplate', 'SaveGroup', 'MapRoleToGroup', 'SaveDashboard',
+      'OpenDashboard', 'SaveSchedule', 'Deliver', 'RunQuery', 'SaveQuery', 'CommentOnQuery', 'Export',
+    ],
+    importKpiCatalogueAsync: async (request) => guarded(systemName, 'ImportKpiCatalogue', request, async () => {
+      catalogue = request?.definitions ?? [];
+      return { status: 'imported', definitions: catalogue.length, format: 'the semantic-layer payload of this BI platform (the product is not named in the source)' };
+    }),
+    /** The monthly template's sections and KPIs are configured here; the source states neither. */
+    getMonthlyTemplateAsync: async (request) => guarded(systemName, 'GetMonthlyTemplate', request, async () => ({
+      sections: null, note: 'the monthly template is configured in the BI platform; its content is not stated in the source',
+    })),
+    saveGroupAsync: async (request) => guarded(systemName, 'SaveGroup', request, async () => {
+      const existing = groups.find((g) => g.name === request?.name);
+      const row = {
+        name: request?.name ?? null,
+        roles: request?.roles ?? [],
+        sensitiveData: request?.sensitiveData === true,
+        rowScope: request?.rowScope ?? null,
+      };
+      if (existing) Object.assign(existing, row);
+      else groups.push(row);
+      log.push({ event: 'group saved', ...row, at: new Date().toISOString() });
+      return { status: 'saved', group: row };
+    }),
+    mapRoleToGroupAsync: async (request) => guarded(systemName, 'MapRoleToGroup', request, async () => {
+      const group = groups.find((g) => g.name === request?.group);
+      if (!group) return { status: 'refused', reason: 'no such group' };
+      const before = [...group.roles];
+      group.roles = request?.roles ?? [];
+      log.push({
+        event: 'role mapping changed', group: group.name, before, after: group.roles, at: new Date().toISOString(),
+      });
+      return { status: 'saved', group: group.name, roles: group.roles };
+    }),
+    saveDashboardAsync: async (request) => guarded(systemName, 'SaveDashboard', request, async () => {
+      const unknown = (request?.kpiCodes ?? []).filter((c) => !catalogue.some((k) => k.code === c));
+      if (unknown.length > 0) return { status: 'refused', reason: 'those KPI codes are not in the imported catalogue', unknown };
+      const row = {
+        name: request?.name ?? null,
+        kpiCodes: request?.kpiCodes ?? [],
+        sharedWithGroup: request?.sharedWithGroup ?? null,
+        author: request?.author ?? null,
+      };
+      dashboards.push(row);
+      return { status: 'saved', dashboard: row };
+    }),
+    /** Group membership, field-level security and row-level scope, as PRD-RPT-005 describes them. */
+    openDashboardAsync: async (request) => guarded(systemName, 'OpenDashboard', request, async () => {
+      const dashboard = dashboards.find((d) => d.name === request?.dashboard);
+      if (!dashboard) return { allowed: false, reason: 'no such dashboard' };
+      const memberGroups = groups.filter((g) => (g.roles ?? [])
+        .some((r) => (request?.roles ?? []).includes(r)));
+      if (dashboard.sharedWithGroup
+        && !memberGroups.some((g) => g.name === dashboard.sharedWithGroup)) {
+        return { allowed: false, reason: 'the user is in no group this dashboard is shared with', rows: null };
+      }
+      const sensitiveAllowed = memberGroups.some((g) => g.sensitiveData === true);
+      const scopes = memberGroups.map((g) => g.rowScope).filter(Boolean);
+      const rows = (request?.rows ?? []).filter((row) => scopes.length === 0
+        || scopes.some((scope) => Object.entries(scope).every(([k, v]) => String(row[k]) === String(v))));
+      const fields = request?.fields ?? [];
+      const masked = fields
+        .filter((f) => f.dataClass && f.dataClass !== 'None' && !sensitiveAllowed)
+        .map((f) => f.name);
+      return {
+        allowed: true,
+        rows: rows.map((row) => {
+          const out = { ...row };
+          for (const field of masked) out[field] = '***';
+          return out;
+        }),
+        maskedFields: masked,
+        sensitiveDataAllowed: sensitiveAllowed,
+        rowScopes: scopes,
+      };
+    }),
+    saveScheduleAsync: async (request) => guarded(systemName, 'SaveSchedule', request, async () => {
+      const row = {
+        report: request?.report ?? null,
+        frequency: request?.frequency ?? null,
+        recipients: request?.recipients ?? [],
+        format: request?.format ?? null,
+      };
+      schedules.push(row);
+      return { status: 'saved', schedule: row };
+    }),
+    deliverAsync: async (request) => guarded(systemName, 'Deliver', request, async () => {
+      const row = {
+        report: request?.report ?? null,
+        to: request?.to ?? null,
+        format: request?.format ?? null,
+        asAttachment: request?.asAttachment !== false,
+        failed: request?.failRecipient === request?.to,
+        at: new Date().toISOString(),
+      };
+      deliveries.push(row);
+      return row.failed
+        ? { status: 'failed', reason: 'the recipient mailbox refused the message', delivery: row }
+        : { status: 'sent', delivery: row };
+    }),
+    /** An analyst queries the warehouse views only, never the shop database. */
+    runQueryAsync: async (request) => guarded(systemName, 'RunQuery', request, async () => {
+      const onViews = /^\s*select/i.test(String(request?.sql ?? ''))
+        && !/\b(dbo\.)?(Order|Customer|Product)\b/.test(String(request?.sql ?? ''));
+      if (!onViews) {
+        return { status: 'refused', reason: 'an analyst query runs on the warehouse views only', ranOnShopDatabase: false };
+      }
+      return { status: 'ran', rows: request?.rows ?? [], ranOnShopDatabase: false, exportFormats: ['xlsx', 'csv'] };
+    }),
+    saveQueryAsync: async (request) => guarded(systemName, 'SaveQuery', request, async () => {
+      const existing = savedQueries.find((q) => q.name === request?.name);
+      if (existing) {
+        existing.versions.push({ sql: request?.sql ?? null, at: new Date().toISOString(), by: request?.author ?? null });
+        return { status: 'saved', query: existing.name, versions: existing.versions.length };
+      }
+      const row = {
+        name: request?.name ?? null,
+        versions: [{ sql: request?.sql ?? null, at: new Date().toISOString(), by: request?.author ?? null }],
+        comments: [],
+        sharedWith: request?.sharedWith ?? [],
+      };
+      savedQueries.push(row);
+      return { status: 'saved', query: row.name, versions: 1 };
+    }),
+    commentOnQueryAsync: async (request) => guarded(systemName, 'CommentOnQuery', request, async () => {
+      const query = savedQueries.find((q) => q.name === request?.query);
+      if (!query) return { status: 'refused', reason: 'no such saved query' };
+      query.comments.push({ by: request?.by ?? null, text: request?.text ?? null, at: new Date().toISOString() });
+      return {
+        status: 'saved', comments: query.comments.length, versions: query.versions.length, query: query.name,
+      };
+    }),
+    /** What a report open in the BI platform offers (AC-RPT-004-03-01). */
+    exportAsync: async (request) => guarded(systemName, 'Export', request, async () => ({
+      formats: ['pdf', 'xlsx', 'csv'],
+      imageExportForCharts: true,
+      chosen: request?.format ?? 'pdf',
+    })),
+    catalogueImported: () => catalogue.slice(),
+    groupsConfigured: () => groups.slice(),
+    deliveriesSent: () => deliveries.slice(),
+    schedulesConfigured: () => schedules.slice(),
+    platformLog: () => log.slice(),
+    savedQueriesHeld: () => savedQueries.slice(),
+  };
+}
+
 function monitoringPlatformAdapter({ systemName, name, feature }) {
   const telemetry = [];
   const alerts = [];
@@ -1289,6 +1522,17 @@ const adapters = [
     systemName: 'Platform.ProvisioningPipeline',
     name: 'Provisioning pipeline (CI/CD and infrastructure tooling, not named)',
     feature: 'PRD-PLT-001',
+  }),
+  // The analytics external systems (PRD-RPT section 12.1); the source names neither product.
+  dataWarehouseAdapter({
+    systemName: 'Analytics.DataWarehouse',
+    name: 'Data warehouse and ETL pipeline (not named, MG-12)',
+    feature: 'PRD-RPT-003',
+  }),
+  biPlatformAdapter({
+    systemName: 'Analytics.BiPlatform',
+    name: 'BI platform (licensed, not named, KG-17)',
+    feature: 'PRD-RPT-002',
   }),
   monitoringPlatformAdapter({
     systemName: 'Platform.MonitoringPlatform',

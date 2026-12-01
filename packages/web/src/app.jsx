@@ -177,6 +177,11 @@ import {
 import { AdminFinancePartners, AdminSubsidySchemes } from './surfaces/admin/fin.jsx';
 import { AdminServicePolicies, AdminServiceOrders, AdminServiceReports } from './surfaces/admin/svc.jsx';
 import {
+  AdminMoversReport, AdminExtracts, AdminKpiCatalogue, AdminAdSpend, AdminBiConnections,
+  AdminOperatorMetrics, AdminPublicMetrics,
+} from './surfaces/admin/rpt.jsx';
+import { PublicTransparency } from './surfaces/storefront/transparency.jsx';
+import {
   AccountServiceOrders, AccountBookings, AccountVouchers, AccountDownloads,
   AccountSellerResources, AccountSellerServiceOrders, VoucherRedemption, OutletVoucherRedemption,
 } from './surfaces/storefront/svc.jsx';
@@ -382,6 +387,16 @@ export default function App() {
               <Route path="/admin/customers/egov-agency" element={<AdminEgovAgency />} />
               <Route path="/admin/reports/egov-remittance" element={<AdminEgovRemittance />} />
               <Route path="/admin/sales/egov-counter" element={<AdminEgovOutlet />} />
+              {/* PRD-RPT section 11.1: the analytics screens */}
+              <Route path="/admin/reports/movers" element={<AdminMoversReport />} />
+              <Route path="/admin/configuration/extracts" element={<AdminExtracts />} />
+              <Route path="/admin/reports/kpi-catalogue" element={<AdminKpiCatalogue />} />
+              <Route path="/admin/reports/ad-spend" element={<AdminAdSpend />} />
+              <Route path="/admin/configuration/reporting-connections" element={<AdminBiConnections />} />
+              <Route path="/admin/reports/operator-metrics" element={<AdminOperatorMetrics />} />
+              <Route path="/admin/content/public-figures" element={<AdminPublicMetrics />} />
+              <Route path="/in-numbers" element={<PublicTransparency />} />
+
               {/* PRD-SVC section 11.1: the services screens */}
               <Route path="/admin/configuration/service-policies" element={<AdminServicePolicies />} />
               <Route path="/admin/sales/service-orders" element={<AdminServiceOrders />} />

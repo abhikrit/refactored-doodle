@@ -719,6 +719,8 @@ const ADMIN_NAV = [
       { label: 'Translation management', to: '/admin/configuration/translation' },
       { label: 'Financial partners', to: '/admin/configuration/finance-partners' },
       { label: 'Service policies', to: '/admin/configuration/service-policies' },
+      { label: 'Data extracts', to: '/admin/configuration/extracts' },
+      { label: 'Reporting connections', to: '/admin/configuration/reporting-connections' },
       { label: 'Payment methods', to: '/admin/configuration/payment-methods' },
       { label: 'Payment methods and routing rules', to: '/admin/configuration/payment-routing' },
       { label: 'Fee schedules', to: '/admin/configuration/fee-schedules' },
@@ -749,6 +751,7 @@ const ADMIN_NAV = [
     label: 'Content management',
     children: [
       { label: 'Help tips and tours', to: '/admin/content/help' },
+      { label: 'Public figures', to: '/admin/content/public-figures' },
       { label: 'Message templates', to: '/admin/content/message-templates' },
       { label: 'Notification definitions', to: '/admin/content/notifications' },
       { label: 'Locale resources', to: '/admin/content/locale-resources' },
@@ -795,6 +798,10 @@ const ADMIN_NAV = [
     label: 'Reports',
     children: [
       { label: 'Service reports', to: '/admin/reports/service-reports' },
+      { label: 'Fast and slow movers', to: '/admin/reports/movers' },
+      { label: 'KPI catalogue', to: '/admin/reports/kpi-catalogue' },
+      { label: 'Advertising spend', to: '/admin/reports/ad-spend' },
+      { label: 'Operator metrics', to: '/admin/reports/operator-metrics' },
       { label: 'Catalogue analytics', to: '/admin/reports/catalogue-analytics' },
       { label: 'Popular search terms', to: '/admin/reports/search-terms' },
       { label: 'Delivery performance', to: '/admin/reports/delivery-performance' },

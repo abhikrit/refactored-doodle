@@ -319,7 +319,7 @@
   },
   {
     "area": "CAT",
-    "systemName": "Catalog.ProductsView / Catalog.ProductsCreateEditDelete",
+    "systemName": "Catalog.ProductsView",
     "raw": "Catalog.ProductsView / Catalog.ProductsCreateEditDelete (native)",
     "native": true,
     "category": "Catalog",
@@ -327,6 +327,24 @@
     "defaultRoles": [
       "Administrators",
       "Vendors"
+    ],
+    "listedWith": [
+      "Catalog.ProductsCreateEditDelete"
+    ]
+  },
+  {
+    "area": "CAT",
+    "systemName": "Catalog.ProductsCreateEditDelete",
+    "raw": "Catalog.ProductsView / Catalog.ProductsCreateEditDelete (native)",
+    "native": true,
+    "category": "Catalog",
+    "allows": "View; create, edit, delete products (vendors: own products only, native)",
+    "defaultRoles": [
+      "Administrators",
+      "Vendors"
+    ],
+    "listedWith": [
+      "Catalog.ProductsView"
     ]
   },
   {
@@ -532,13 +550,30 @@
   },
   {
     "area": "CHK",
-    "systemName": "Catalog.CheckoutAttributesView / Catalog.CheckoutAttributesCreateEditDelete",
+    "systemName": "Catalog.CheckoutAttributesView",
     "raw": "Catalog.CheckoutAttributesView / Catalog.CheckoutAttributesCreateEditDelete (native)",
     "native": true,
     "category": "Catalog",
     "allows": "View and edit checkout attributes (CHK-006 instructions, CHK-015)",
     "defaultRoles": [
       "Administrators"
+    ],
+    "listedWith": [
+      "Catalog.CheckoutAttributesCreateEditDelete"
+    ]
+  },
+  {
+    "area": "CHK",
+    "systemName": "Catalog.CheckoutAttributesCreateEditDelete",
+    "raw": "Catalog.CheckoutAttributesView / Catalog.CheckoutAttributesCreateEditDelete (native)",
+    "native": true,
+    "category": "Catalog",
+    "allows": "View and edit checkout attributes (CHK-006 instructions, CHK-015)",
+    "defaultRoles": [
+      "Administrators"
+    ],
+    "listedWith": [
+      "Catalog.CheckoutAttributesView"
     ]
   },
   {
@@ -1849,7 +1884,7 @@
   },
   {
     "area": "MKT",
-    "systemName": "Promotions.DiscountsView / Promotions.DiscountsCreateEditDelete",
+    "systemName": "Promotions.DiscountsView",
     "raw": "Promotions.DiscountsView / Promotions.DiscountsCreateEditDelete (native)",
     "native": true,
     "category": "Promotions",
@@ -1858,11 +1893,30 @@
       "Administrators",
       "Vendors",
       "Marketing"
+    ],
+    "listedWith": [
+      "Promotions.DiscountsCreateEditDelete"
     ]
   },
   {
     "area": "MKT",
-    "systemName": "Orders.GiftCardsView / Orders.GiftCardsCreateEditDelete",
+    "systemName": "Promotions.DiscountsCreateEditDelete",
+    "raw": "Promotions.DiscountsView / Promotions.DiscountsCreateEditDelete (native)",
+    "native": true,
+    "category": "Promotions",
+    "allows": "Discounts, coupons, requirement rules (incl. MKT-002 rules); vendors see only their own",
+    "defaultRoles": [
+      "Administrators",
+      "Vendors",
+      "Marketing"
+    ],
+    "listedWith": [
+      "Promotions.DiscountsView"
+    ]
+  },
+  {
+    "area": "MKT",
+    "systemName": "Orders.GiftCardsView",
     "raw": "Orders.GiftCardsView / Orders.GiftCardsCreateEditDelete (native)",
     "native": true,
     "category": "Orders",
@@ -1870,6 +1924,24 @@
     "defaultRoles": [
       "Administrators",
       "Marketing"
+    ],
+    "listedWith": [
+      "Orders.GiftCardsCreateEditDelete"
+    ]
+  },
+  {
+    "area": "MKT",
+    "systemName": "Orders.GiftCardsCreateEditDelete",
+    "raw": "Orders.GiftCardsView / Orders.GiftCardsCreateEditDelete (native)",
+    "native": true,
+    "category": "Orders",
+    "allows": "Gift cards and vouchers",
+    "defaultRoles": [
+      "Administrators",
+      "Marketing"
+    ],
+    "listedWith": [
+      "Orders.GiftCardsView"
     ]
   },
   {
@@ -2035,7 +2107,7 @@
   },
   {
     "area": "ORD",
-    "systemName": "Orders.OrdersView / Orders.OrdersCreateEditDelete / Orders.OrdersImportExport",
+    "systemName": "Orders.OrdersView",
     "raw": "Orders.OrdersView / Orders.OrdersCreateEditDelete / Orders.OrdersImportExport (native)",
     "native": true,
     "category": "Orders",
@@ -2043,6 +2115,42 @@
     "defaultRoles": [
       "Administrators",
       "client order-staff roles through the configuration pack"
+    ],
+    "listedWith": [
+      "Orders.OrdersCreateEditDelete",
+      "Orders.OrdersImportExport"
+    ]
+  },
+  {
+    "area": "ORD",
+    "systemName": "Orders.OrdersCreateEditDelete",
+    "raw": "Orders.OrdersView / Orders.OrdersCreateEditDelete / Orders.OrdersImportExport (native)",
+    "native": true,
+    "category": "Orders",
+    "allows": "View, edit (with ORD-003 reason capture) and export or import orders",
+    "defaultRoles": [
+      "Administrators",
+      "client order-staff roles through the configuration pack"
+    ],
+    "listedWith": [
+      "Orders.OrdersView",
+      "Orders.OrdersImportExport"
+    ]
+  },
+  {
+    "area": "ORD",
+    "systemName": "Orders.OrdersImportExport",
+    "raw": "Orders.OrdersView / Orders.OrdersCreateEditDelete / Orders.OrdersImportExport (native)",
+    "native": true,
+    "category": "Orders",
+    "allows": "View, edit (with ORD-003 reason capture) and export or import orders",
+    "defaultRoles": [
+      "Administrators",
+      "client order-staff roles through the configuration pack"
+    ],
+    "listedWith": [
+      "Orders.OrdersView",
+      "Orders.OrdersCreateEditDelete"
     ]
   },
   {
@@ -2058,7 +2166,7 @@
   },
   {
     "area": "ORD",
-    "systemName": "Orders.ShipmentsView / Orders.ShipmentsCreateEditDelete",
+    "systemName": "Orders.ShipmentsView",
     "raw": "Orders.ShipmentsView / Orders.ShipmentsCreateEditDelete (native)",
     "native": true,
     "category": "Orders",
@@ -2066,6 +2174,24 @@
     "defaultRoles": [
       "Administrators",
       "Vendors"
+    ],
+    "listedWith": [
+      "Orders.ShipmentsCreateEditDelete"
+    ]
+  },
+  {
+    "area": "ORD",
+    "systemName": "Orders.ShipmentsCreateEditDelete",
+    "raw": "Orders.ShipmentsView / Orders.ShipmentsCreateEditDelete (native)",
+    "native": true,
+    "category": "Orders",
+    "allows": "View and create shipments (blocked by holds, ORD-010)",
+    "defaultRoles": [
+      "Administrators",
+      "Vendors"
+    ],
+    "listedWith": [
+      "Orders.ShipmentsView"
     ]
   },
   {
@@ -2661,7 +2787,7 @@
   },
   {
     "area": "RPT",
-    "systemName": "Reports.SalesSummary, Reports.CountrySales, Reports.LowStock, Reports.Bestsellers, Reports.ProductsNeverPurchased, Reports.RegisteredCustomers, Reports.CustomersByOrderTotal, Reports.CustomersByNumberOfOrders",
+    "systemName": "Reports.SalesSummary",
     "raw": "Reports.SalesSummary, Reports.CountrySales, Reports.LowStock, Reports.Bestsellers, Reports.ProductsNeverPurchased, Reports.RegisteredCustomers, Reports.CustomersByOrderTotal, Reports.CustomersByNumberOfOrders (native)",
     "native": true,
     "category": "Reports",
@@ -2669,6 +2795,162 @@
     "defaultRoles": [
       "Administrators",
       "others per client"
+    ],
+    "listedWith": [
+      "Reports.CountrySales",
+      "Reports.LowStock",
+      "Reports.Bestsellers",
+      "Reports.ProductsNeverPurchased",
+      "Reports.RegisteredCustomers",
+      "Reports.CustomersByOrderTotal",
+      "Reports.CustomersByNumberOfOrders"
+    ]
+  },
+  {
+    "area": "RPT",
+    "systemName": "Reports.CountrySales",
+    "raw": "Reports.SalesSummary, Reports.CountrySales, Reports.LowStock, Reports.Bestsellers, Reports.ProductsNeverPurchased, Reports.RegisteredCustomers, Reports.CustomersByOrderTotal, Reports.CustomersByNumberOfOrders (native)",
+    "native": true,
+    "category": "Reports",
+    "allows": "Each native report (together with Orders.OrdersView, Catalog.ProductsView or Customers.CustomersView as the native action requires)",
+    "defaultRoles": [
+      "Administrators",
+      "others per client"
+    ],
+    "listedWith": [
+      "Reports.SalesSummary",
+      "Reports.LowStock",
+      "Reports.Bestsellers",
+      "Reports.ProductsNeverPurchased",
+      "Reports.RegisteredCustomers",
+      "Reports.CustomersByOrderTotal",
+      "Reports.CustomersByNumberOfOrders"
+    ]
+  },
+  {
+    "area": "RPT",
+    "systemName": "Reports.LowStock",
+    "raw": "Reports.SalesSummary, Reports.CountrySales, Reports.LowStock, Reports.Bestsellers, Reports.ProductsNeverPurchased, Reports.RegisteredCustomers, Reports.CustomersByOrderTotal, Reports.CustomersByNumberOfOrders (native)",
+    "native": true,
+    "category": "Reports",
+    "allows": "Each native report (together with Orders.OrdersView, Catalog.ProductsView or Customers.CustomersView as the native action requires)",
+    "defaultRoles": [
+      "Administrators",
+      "others per client"
+    ],
+    "listedWith": [
+      "Reports.SalesSummary",
+      "Reports.CountrySales",
+      "Reports.Bestsellers",
+      "Reports.ProductsNeverPurchased",
+      "Reports.RegisteredCustomers",
+      "Reports.CustomersByOrderTotal",
+      "Reports.CustomersByNumberOfOrders"
+    ]
+  },
+  {
+    "area": "RPT",
+    "systemName": "Reports.Bestsellers",
+    "raw": "Reports.SalesSummary, Reports.CountrySales, Reports.LowStock, Reports.Bestsellers, Reports.ProductsNeverPurchased, Reports.RegisteredCustomers, Reports.CustomersByOrderTotal, Reports.CustomersByNumberOfOrders (native)",
+    "native": true,
+    "category": "Reports",
+    "allows": "Each native report (together with Orders.OrdersView, Catalog.ProductsView or Customers.CustomersView as the native action requires)",
+    "defaultRoles": [
+      "Administrators",
+      "others per client"
+    ],
+    "listedWith": [
+      "Reports.SalesSummary",
+      "Reports.CountrySales",
+      "Reports.LowStock",
+      "Reports.ProductsNeverPurchased",
+      "Reports.RegisteredCustomers",
+      "Reports.CustomersByOrderTotal",
+      "Reports.CustomersByNumberOfOrders"
+    ]
+  },
+  {
+    "area": "RPT",
+    "systemName": "Reports.ProductsNeverPurchased",
+    "raw": "Reports.SalesSummary, Reports.CountrySales, Reports.LowStock, Reports.Bestsellers, Reports.ProductsNeverPurchased, Reports.RegisteredCustomers, Reports.CustomersByOrderTotal, Reports.CustomersByNumberOfOrders (native)",
+    "native": true,
+    "category": "Reports",
+    "allows": "Each native report (together with Orders.OrdersView, Catalog.ProductsView or Customers.CustomersView as the native action requires)",
+    "defaultRoles": [
+      "Administrators",
+      "others per client"
+    ],
+    "listedWith": [
+      "Reports.SalesSummary",
+      "Reports.CountrySales",
+      "Reports.LowStock",
+      "Reports.Bestsellers",
+      "Reports.RegisteredCustomers",
+      "Reports.CustomersByOrderTotal",
+      "Reports.CustomersByNumberOfOrders"
+    ]
+  },
+  {
+    "area": "RPT",
+    "systemName": "Reports.RegisteredCustomers",
+    "raw": "Reports.SalesSummary, Reports.CountrySales, Reports.LowStock, Reports.Bestsellers, Reports.ProductsNeverPurchased, Reports.RegisteredCustomers, Reports.CustomersByOrderTotal, Reports.CustomersByNumberOfOrders (native)",
+    "native": true,
+    "category": "Reports",
+    "allows": "Each native report (together with Orders.OrdersView, Catalog.ProductsView or Customers.CustomersView as the native action requires)",
+    "defaultRoles": [
+      "Administrators",
+      "others per client"
+    ],
+    "listedWith": [
+      "Reports.SalesSummary",
+      "Reports.CountrySales",
+      "Reports.LowStock",
+      "Reports.Bestsellers",
+      "Reports.ProductsNeverPurchased",
+      "Reports.CustomersByOrderTotal",
+      "Reports.CustomersByNumberOfOrders"
+    ]
+  },
+  {
+    "area": "RPT",
+    "systemName": "Reports.CustomersByOrderTotal",
+    "raw": "Reports.SalesSummary, Reports.CountrySales, Reports.LowStock, Reports.Bestsellers, Reports.ProductsNeverPurchased, Reports.RegisteredCustomers, Reports.CustomersByOrderTotal, Reports.CustomersByNumberOfOrders (native)",
+    "native": true,
+    "category": "Reports",
+    "allows": "Each native report (together with Orders.OrdersView, Catalog.ProductsView or Customers.CustomersView as the native action requires)",
+    "defaultRoles": [
+      "Administrators",
+      "others per client"
+    ],
+    "listedWith": [
+      "Reports.SalesSummary",
+      "Reports.CountrySales",
+      "Reports.LowStock",
+      "Reports.Bestsellers",
+      "Reports.ProductsNeverPurchased",
+      "Reports.RegisteredCustomers",
+      "Reports.CustomersByNumberOfOrders"
+    ]
+  },
+  {
+    "area": "RPT",
+    "systemName": "Reports.CustomersByNumberOfOrders",
+    "raw": "Reports.SalesSummary, Reports.CountrySales, Reports.LowStock, Reports.Bestsellers, Reports.ProductsNeverPurchased, Reports.RegisteredCustomers, Reports.CustomersByOrderTotal, Reports.CustomersByNumberOfOrders (native)",
+    "native": true,
+    "category": "Reports",
+    "allows": "Each native report (together with Orders.OrdersView, Catalog.ProductsView or Customers.CustomersView as the native action requires)",
+    "defaultRoles": [
+      "Administrators",
+      "others per client"
+    ],
+    "listedWith": [
+      "Reports.SalesSummary",
+      "Reports.CountrySales",
+      "Reports.LowStock",
+      "Reports.Bestsellers",
+      "Reports.ProductsNeverPurchased",
+      "Reports.RegisteredCustomers",
+      "Reports.CustomersByOrderTotal"
     ]
   },
   {
@@ -2929,13 +3211,30 @@
   },
   {
     "area": "SEL",
-    "systemName": "Customers.VendorsView / Customers.VendorsCreateEditDelete",
+    "systemName": "Customers.VendorsView",
     "raw": "Customers.VendorsView / Customers.VendorsCreateEditDelete (native)",
     "native": true,
     "category": "Customers",
     "allows": "Native vendor list and edit pages; with SEL installed, activation through the edit page is gated (BR-SEL-002)",
     "defaultRoles": [
       "Administrators"
+    ],
+    "listedWith": [
+      "Customers.VendorsCreateEditDelete"
+    ]
+  },
+  {
+    "area": "SEL",
+    "systemName": "Customers.VendorsCreateEditDelete",
+    "raw": "Customers.VendorsView / Customers.VendorsCreateEditDelete (native)",
+    "native": true,
+    "category": "Customers",
+    "allows": "Native vendor list and edit pages; with SEL installed, activation through the edit page is gated (BR-SEL-002)",
+    "defaultRoles": [
+      "Administrators"
+    ],
+    "listedWith": [
+      "Customers.VendorsView"
     ]
   },
   {
