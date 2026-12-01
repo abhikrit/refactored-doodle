@@ -460,6 +460,144 @@ function governmentAdapter({
   };
 }
 
+
+/**
+ * The platform's own external systems, PRD-PLT section 12.1. None of them is named in the
+ * source, so each mock is the shape of the contract only.
+ *   - the provisioning pipeline (IC-PLT-05): creates instances, drives installation, sets status
+ *   - the monitoring platform (PLT-014): takes telemetry, raises alerts, holds the operator view
+ *   - the backup and disaster-recovery service (PLT-016): backups, restore tests, failover
+ *   - the exchange-rate source (IC-PLT-06): GetCurrencyLiveRates
+ *   - machine translation (PLT-025): the native Google Translate and DeepL options
+ */
+function provisioningPipelineAdapter({ systemName, name, feature }) {
+  const notifications = [];
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'provisioning',
+    interfaceName: 'IProvisioningPipeline (IC-PLT-05)',
+    operations: ['CreateInstance', 'ReleasePlugins', 'Notify'],
+    createInstanceAsync: async (request) => guarded(systemName, 'CreateInstance', request, async () => ({
+      status: 'created', instanceCode: request?.instanceCode ?? null, databaseCreated: true,
+    })),
+    releasePluginsAsync: async (request) => guarded(systemName, 'ReleasePlugins', request, async () => ([
+      'Product.PLT', 'Product.CAT', 'Product.CHK', 'Product.PAY', 'Product.SEC',
+      'Misc.AzureBlob', 'Misc.CloudflareImages',
+    ])),
+    notifyAsync: async (request) => guarded(systemName, 'Notify', request, async () => {
+      const entry = {
+        to: request?.to ?? [], instanceCode: request?.instanceCode ?? null, status: request?.status ?? null, sentOutsideInstance: true,
+      };
+      notifications.push(entry);
+      return { status: 'sent', ...entry };
+    }),
+    notificationsSent: () => notifications.slice(),
+  };
+}
+
+function monitoringPlatformAdapter({ systemName, name, feature }) {
+  const telemetry = [];
+  const alerts = [];
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'monitoring',
+    interfaceName: 'IMonitoringPlatform (PLT-014)',
+    operations: ['ExportTelemetry', 'RaiseAlert', 'CrossClientView'],
+    exportTelemetryAsync: async (request) => guarded(systemName, 'ExportTelemetry', request, async () => {
+      telemetry.push(request);
+      return { status: 'accepted', received: telemetry.length };
+    }),
+    raiseAlertAsync: async (request) => guarded(systemName, 'RaiseAlert', request, async () => {
+      const entry = {
+        rule: request?.rule ?? null,
+        metric: request?.metric ?? null,
+        measured: request?.measured ?? null,
+        threshold: request?.threshold ?? null,
+        recipients: request?.recipients ?? [],
+        raisedAt: new Date().toISOString(),
+      };
+      alerts.push(entry);
+      return { status: 'raised', ...entry };
+    }),
+    telemetryReceived: () => telemetry.slice(),
+    alertsRaised: () => alerts.slice(),
+  };
+}
+
+function backupServiceAdapter({ systemName, name, feature }) {
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'backup',
+    interfaceName: 'IBackupAndRecoveryService (PLT-016)',
+    operations: ['RunBackup', 'VerifyBackup', 'RestoreToRecoverySite'],
+    runBackupAsync: async (request) => guarded(systemName, 'RunBackup', request, async () => ({
+      status: 'succeeded',
+      reference: ref('BAK-'),
+      sizeBytes: 1024 * 1024 * 512,
+      startedAt: new Date().toISOString(),
+      // AC-PLT-016-01-01: the backup runs at the database or hosting layer and takes no
+      // application lock, so the storefront and admin keep working while it runs.
+      applicationLocked: false,
+      onlineBackup: true,
+    })),
+    verifyBackupAsync: async (request) => guarded(systemName, 'VerifyBackup', request, async () => ({
+      status: 'verified', reference: request?.reference ?? null,
+    })),
+    restoreToRecoverySiteAsync: async (request) => guarded(systemName, 'RestoreToRecoverySite', request, async () => ({
+      status: 'restored',
+      site: request?.site ?? null,
+      recoveryTimeMinutes: 42,
+      dataLossMinutes: 5,
+      smokeTests: 'passed',
+    })),
+  };
+}
+
+function exchangeRateAdapter({
+  systemName, name, feature, rates = {},
+}) {
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'exchange-rate',
+    interfaceName: 'IExchangeRateProvider (IC-PLT-06)',
+    operations: ['GetCurrencyLiveRates'],
+    getCurrencyLiveRatesAsync: async (request) => guarded(systemName, 'GetCurrencyLiveRates', request, async () => {
+      const table = rates[request?.primaryExchangeRateCurrencyCode] ?? null;
+      if (!table) {
+        const err = new Error(`${systemName} has no rates relative to ${request?.primaryExchangeRateCurrencyCode}`);
+        err.code = 'RATE_SOURCE_UNAVAILABLE';
+        throw err;
+      }
+      return Object.entries(table).map(([currencyCode, rate]) => ({ currencyCode, rate }));
+    }),
+  };
+}
+
+function translationServiceAdapter({ systemName, name, feature }) {
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'translation',
+    interfaceName: 'ITranslationService (PLT-025, native TranslationSettings)',
+    operations: ['Translate'],
+    translateAsync: async (request) => guarded(systemName, 'Translate', request, async () => ({
+      status: 'translated',
+      languageCode: request?.targetLanguageCode ?? null,
+      text: `[${systemName}:${request?.targetLanguageCode ?? '??'}] ${request?.text ?? ''}`,
+      machineGenerated: true,
+    })),
+  };
+}
+
 /** The master-data sources of PRD-INT-010: outlets, service catalogue and tariffs. */
 function masterDataAdapter({ systemName, name, feature }) {
   return {
@@ -1003,6 +1141,43 @@ const adapters = [
     feature: 'PRD-ORD-017',
     interfaceName: 'IESignatureAdapter (IC-ORD-06)',
     operations: ['SendForSigning', 'VerifyCallback'],
+  }),
+  // The platform's own external systems (PRD-PLT section 12.1); none is named in the source.
+  provisioningPipelineAdapter({
+    systemName: 'Platform.ProvisioningPipeline',
+    name: 'Provisioning pipeline (CI/CD and infrastructure tooling, not named)',
+    feature: 'PRD-PLT-001',
+  }),
+  monitoringPlatformAdapter({
+    systemName: 'Platform.MonitoringPlatform',
+    name: 'Monitoring platform (not named)',
+    feature: 'PRD-PLT-014',
+  }),
+  backupServiceAdapter({
+    systemName: 'Platform.BackupService',
+    name: 'Backup and disaster-recovery service (database or hosting platform, not named)',
+    feature: 'PRD-PLT-016',
+  }),
+  exchangeRateAdapter({
+    systemName: 'Platform.ExchangeRateSource',
+    name: 'Exchange-rate source (not named, KG-15)',
+    feature: 'PRD-PLT-024',
+    rates: {
+      USD: {
+        KES: 129.5, MWK: 1735.0, EUR: 0.92, GBP: 0.79, ZAR: 18.4,
+      },
+      MWK: { USD: 0.000576, KES: 0.0746 },
+    },
+  }),
+  translationServiceAdapter({
+    systemName: 'Google.Translate',
+    name: 'Google Translate (native TranslationServiceId option)',
+    feature: 'PRD-PLT-025',
+  }),
+  translationServiceAdapter({
+    systemName: 'DeepL',
+    name: 'DeepL (native TranslationServiceId option)',
+    feature: 'PRD-PLT-025',
   }),
 ];
 

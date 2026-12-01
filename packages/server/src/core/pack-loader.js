@@ -152,8 +152,19 @@ export const checksumOf = (pack) => createHash('sha256')
   .slice(0, 16);
 // A key is a secret when its LAST segment ends with a secret word: smtp.password and
 // pay.mpesa.consumersecret are secrets, customersettings.passwordminlength is a password policy.
-const SECRET_SUFFIX = /(secret|password|passkey|apikey|api_key|privatekey|accesstoken|token|credential|credentials|consumerkey)$/i;
-const isSecretKey = (key) => SECRET_SUFFIX.test(String(key).split('.').pop());
+const SECRET_SUFFIX = /(secret|password|passkey|apikey|api_key|authkey|privatekey|accesstoken|token|credential|credentials|consumerkey)$/i;
+/**
+ * BR-PLT-013 by shape: a key whose last part names a credential carries a secret. A key the
+ * native catalogue types as a boolean never does - securitysettings
+ * .allowstoreownerexportimportcustomerswithhashedpassword is a switch, not a password - so the
+ * declared type decides before the suffix does.
+ */
+const isSecretKey = (key, cat = null) => {
+  const [className, ...rest] = String(key).split('.');
+  const declaredType = cat?.nativeClasses?.[className]?.[rest.join('.')] ?? null;
+  if (declaredType === 'boolean' || declaredType === 'number') return false;
+  return SECRET_SUFFIX.test(String(key).split('.').pop());
+};
 
 function packsRoot(root) {
   return join(root ?? REPO_ROOT, 'packs');
@@ -208,7 +219,7 @@ export function validatePack(pack, { root = null, stores = null } = {}) {
       );
       continue;
     }
-    if (isSecretKey(key) || isDeclaredSecretKey(key)) {
+    if (isSecretKey(key, cat) || isDeclaredSecretKey(key)) {
       refuse(key, 'BR-PLT-013 / CFG-01', 'Plt.PackSecretRefused', `${resource('Plt.PackSecretRefused')} (${key})`);
       continue;
     }

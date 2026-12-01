@@ -121,7 +121,7 @@ export function Login() {
               <Checkbox label="Remember me?" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
               <button
                 type="button"
-                className="text-[13px] text-store-accent hover:underline"
+                className="text-[13px] text-store-accent-text hover:underline"
                 onClick={() => setError('Password recovery is not switched on for this store yet. Every demonstration account uses the password demo.')}
               >
                 Forgot password?

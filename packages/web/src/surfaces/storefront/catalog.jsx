@@ -458,7 +458,7 @@ export function ProductList({ mode = 'search' }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[250px_1fr]">
       {/* left column: category navigation + filters (DefaultClean) */}
-      <aside className="space-y-4">
+      <aside className="space-y-4 min-w-0">
         <Panel title="Categories" bodyClass="p-0">
           <ul className="divide-y divide-gray-100 text-[13px]">
             {categories.filter((c) => !c.parentCategoryId).map((c) => (
@@ -622,11 +622,11 @@ export function ProductList({ mode = 'search' }) {
         )}
       </aside>
 
-      <div>
+      <div className="min-w-0">
         {notice && <div className="mb-3"><Alert tone="success">{notice}</Alert></div>}
         <div className="nop-page-title flex flex-wrap items-end gap-3 justify-between">
           <h1 className="text-[30px] font-normal leading-tight text-store-dark">{title}</h1>
-          <div className="flex items-center gap-2 text-[12.5px]">
+          <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
             <span className="text-nop-muted">Sort by</span>
             <select
               className="border border-nop-border rounded-sm px-2 py-1.5"
@@ -636,7 +636,7 @@ export function ProductList({ mode = 'search' }) {
             >
               {(data?.sortOptions ?? []).map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </select>
-            <span className="text-nop-muted ml-2">Display</span>
+            <span className="text-nop-muted sm:ml-2">Display</span>
             <select
               className="border border-nop-border rounded-sm px-2 py-1.5"
               value={query.pageSize}
@@ -645,7 +645,7 @@ export function ProductList({ mode = 'search' }) {
             >
               {(data?.pageSizeOptions ?? [6, 12, 24]).map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
-            <div className={`ml-2 flex border border-nop-border rounded-sm overflow-hidden${data && data.mayChangeViewMode === false ? ' hidden' : ''}`}>
+            <div className={`sm:ml-2 flex border border-nop-border rounded-sm overflow-hidden${data && data.mayChangeViewMode === false ? ' hidden' : ''}`}>
               {['grid', 'list'].map((v) => (
                 <button
                   key={v}

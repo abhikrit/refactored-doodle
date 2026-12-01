@@ -167,6 +167,11 @@ import {
   AdminChangeSets, AdminCountries, AdminHelpContent, AdminRetention,
 } from './surfaces/admin/plt.jsx';
 import {
+  AdminInstanceProfile, AdminUpgradeRuns, AdminMigrationRuns, AdminMonitoring,
+  AdminHostingProfile, AdminAccessibilityAudit, AdminFiscalCalendar, AdminEmailAccounts,
+  AdminTranslation,
+} from './surfaces/admin/plt-platform.jsx';
+import {
   AdminEmailTemplates, AdminNotificationDefinitions, AdminNotificationLog,
 } from './surfaces/admin/trk.jsx';
 import {
@@ -348,6 +353,16 @@ export default function App() {
               <Route path="/admin/configuration/acl" element={<AdminAcl />} />
               <Route path="/admin/configuration/retention" element={<AdminRetention />} />
               <Route path="/admin/content/help" element={<AdminHelpContent />} />
+              {/* PRD-PLT section 11.1: the platform screens */}
+              <Route path="/admin/system/instance" element={<AdminInstanceProfile />} />
+              <Route path="/admin/system/upgrade-runs" element={<AdminUpgradeRuns />} />
+              <Route path="/admin/system/migration-runs" element={<AdminMigrationRuns />} />
+              <Route path="/admin/system/monitoring" element={<AdminMonitoring />} />
+              <Route path="/admin/system/hosting" element={<AdminHostingProfile />} />
+              <Route path="/admin/system/accessibility" element={<AdminAccessibilityAudit />} />
+              <Route path="/admin/configuration/fiscal-calendar" element={<AdminFiscalCalendar />} />
+              <Route path="/admin/configuration/email-accounts" element={<AdminEmailAccounts />} />
+              <Route path="/admin/configuration/translation" element={<AdminTranslation />} />
               <Route path="/admin/content/message-templates" element={<AdminEmailTemplates />} />
               <Route path="/admin/content/notifications" element={<AdminNotificationDefinitions />} />
               <Route path="/admin/content/locale-resources" element={<AdminMessageTemplates />} />

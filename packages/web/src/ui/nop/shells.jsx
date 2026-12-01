@@ -221,6 +221,60 @@ function MiniCart({ cart, currency }) {
   );
 }
 
+/**
+ * PRD-PLT-018 the accessibility toggle (AC-PLT-018-02-01). High contrast and larger text are the
+ * two choices the chapter names, by their locale resource keys Plt.Accessibility.HighContrast and
+ * Plt.Accessibility.LargerText.
+ */
+function AccessibilityToggle() {
+  const [state, setState] = useState(null);
+
+  const apply = (styles) => {
+    const root = document.documentElement;
+    for (const cls of ['plt-high-contrast', 'plt-larger-text']) root.classList.remove(cls);
+    for (const cls of styles ?? []) root.classList.add(cls);
+  };
+
+  useEffect(() => {
+    api.get('/platform/accessibility/toggle').then((out) => {
+      setState(out);
+      apply(out?.styles);
+    }).catch(() => {});
+  }, []);
+
+  const set = async (field, on) => {
+    const out = await api.post('/platform/accessibility/choice', { [field]: on });
+    const next = await api.get('/platform/accessibility/toggle');
+    setState(next);
+    apply(out?.styles ?? next?.styles);
+  };
+
+  const optionOf = (key) => (state?.options ?? []).find((o) => o.key === key) ?? null;
+  const contrast = optionOf('Plt.Accessibility.HighContrast');
+  const larger = optionOf('Plt.Accessibility.LargerText');
+
+  return (
+    <div className="flex items-center gap-2" role="group" aria-label="Accessibility">
+      <button
+        type="button"
+        aria-pressed={contrast?.on === true}
+        className={`border border-nop-border rounded-sm px-1.5 py-0.5 text-[12px] ${contrast?.on ? 'bg-nop-ink text-white' : ''}`}
+        onClick={() => set('highContrast', !(contrast?.on === true))}
+      >
+        {contrast?.text ?? 'High contrast'}
+      </button>
+      <button
+        type="button"
+        aria-pressed={larger?.on === true}
+        className={`border border-nop-border rounded-sm px-1.5 py-0.5 text-[12px] ${larger?.on ? 'bg-nop-ink text-white' : ''}`}
+        onClick={() => set('largerText', !(larger?.on === true))}
+      >
+        {larger?.text ?? 'Larger text'}
+      </button>
+    </div>
+  );
+}
+
 export function StorefrontShell({ children }) {
   const {
     content, cart, customer, entities, settings, refreshCustomer,
@@ -239,7 +293,11 @@ export function StorefrontShell({ children }) {
       <div className="border-b border-store-border text-[12px] text-store-text">
         <div className="mx-auto max-w-[1280px] px-4 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="hidden md:inline">{content?.tagline}</span>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1 min-w-0">
+            {/* PRD-PLT-018: the accessibility toggle. The choice is kept for the customer
+                (GenericAttribute) or for the browser session of a guest, and every page uses the
+                style until it is switched off. */}
+            <AccessibilityToggle />
             {/* PAY-023: the choice is kept for the shopper, and the payment step shows the rate
                 and the amount that will actually be charged before they pay */}
             {currency && (
@@ -651,6 +709,9 @@ const ADMIN_NAV = [
       { label: 'Languages', to: '/admin/configuration/languages' },
       { label: 'Currencies', to: '/admin/configuration/currencies' },
       { label: 'Countries', to: '/admin/configuration/countries' },
+      { label: 'E-mail accounts', to: '/admin/configuration/email-accounts' },
+      { label: 'Fiscal calendar', to: '/admin/configuration/fiscal-calendar' },
+      { label: 'Translation management', to: '/admin/configuration/translation' },
       { label: 'Payment methods', to: '/admin/configuration/payment-methods' },
       { label: 'Payment methods and routing rules', to: '/admin/configuration/payment-routing' },
       { label: 'Fee schedules', to: '/admin/configuration/fee-schedules' },
@@ -715,6 +776,12 @@ const ADMIN_NAV = [
       { label: 'Breach cases', to: '/admin/system/breaches' },
       { label: 'Security operations', to: '/admin/system/security-operations' },
       { label: 'Document review and exports', to: '/admin/system/document-review' },
+      { label: 'Instance profile', to: '/admin/system/instance' },
+      { label: 'Upgrade runs', to: '/admin/system/upgrade-runs' },
+      { label: 'Migration runs', to: '/admin/system/migration-runs' },
+      { label: 'Monitoring and backups', to: '/admin/system/monitoring' },
+      { label: 'Hosting profile', to: '/admin/system/hosting' },
+      { label: 'Accessibility audit', to: '/admin/system/accessibility' },
     ],
   },
   {

@@ -18,7 +18,7 @@ import { applyPackChainAsync, checksumOf } from '../../../core/pack-loader.js';
 import { repoRoot } from './platform.js';
 import { changeSetFromDifferencesAsync, compareSnapshots } from './change-control.js';
 
-const SECRET_SUFFIX = /(secret|password|passkey|apikey|api_key|privatekey|accesstoken|token|credential|credentials|consumerkey)$/i;
+const SECRET_SUFFIX = /(secret|password|passkey|apikey|api_key|authkey|privatekey|accesstoken|token|credential|credentials|consumerkey)$/i;
 const isSecret = (key) => SECRET_SUFFIX.test(String(key).split('.').pop());
 
 /** BR-PLT-014: what belongs to one instance and never travels. */
@@ -36,6 +36,12 @@ export const INSTANCE_BOUND_KEYS = [
   'hostingconfig.knownproxies',
   'hostingconfig.knownnetworks',
   'emailaccountsettings.defaultemailaccountid',
+  // the instance profile (BR-PLT-014) and the cache instance name, which must stay unique per
+  // instance (BR-PLT-003, AC-PLT-002-01-02)
+  'plt.instancecode',
+  'plt.instancerole',
+  'plt.distributedcache.instancename',
+  'plt.health.allowedips',
 ];
 export const INSTANCE_BOUND_PREFIXES = ['sec.adapterendpoint.', 'sec.countryprofile.', 'sec.edgeprotection', 'sec.dataresidency'];
 
@@ -86,6 +92,18 @@ export async function exportConfigurationAsync({
     (permissions[row.systemName] ||= []).push(row.roleSystemName);
   }
 
+  // AC-PLT-008-01-03 / BR-PLT-013: an e-mail account travels without its password and client
+  // secret; both are entered in each instance, and the manifest names them so nothing is lost.
+  const emailAccounts = [];
+  for (const account of await repository('EmailAccount').getAllAsync()) {
+    if (account.password !== undefined && account.password !== null) secretsToEnter.push('EmailAccount.Password');
+    if (account.clientSecret !== undefined && account.clientSecret !== null) secretsToEnter.push('EmailAccount.ClientSecret');
+    const {
+      password, clientSecret, ...rest
+    } = account;
+    emailAccounts.push(rest);
+  }
+
   const pack = {
     layer: 'client',
     id: instanceCode ?? (await getSettingAsync('plt.instancecode', storeId, 'EXPORT')),
@@ -95,6 +113,7 @@ export async function exportConfigurationAsync({
     features,
     permissions,
     stores: storeEntries,
+    ...(emailAccounts.length > 0 ? { entities: { emailAccounts } } : {}),
   };
   const manifest = {
     instanceCode: pack.id,

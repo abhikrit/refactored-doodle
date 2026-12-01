@@ -226,7 +226,48 @@
     "int.gateway.abuseblockminutes": 30,
     "int.gateway.allowedclients": [],
     "int.punchout.sessionminutes": 60,
-    "int.punchout.unitofmeasurecode": "EA"
+    "int.punchout.unitofmeasurecode": "EA",
+    "plt.instance.archiveperioddays": 365,
+    "plt.installation.disabledplugins": [
+      "Misc.AzureBlob",
+      "Misc.CloudflareImages"
+    ],
+    "plt.health.allowedips": [
+      "127.0.0.1"
+    ],
+    "plt.monitoring.alertrecipients": [
+      "admin@example.com"
+    ],
+    "plt.monitoring.threshold.errorrate": 0.05,
+    "plt.monitoring.threshold.checkoutlatencyms": 3000,
+    "plt.rateprovider.tolerance": 0.05,
+    "plt.idempotency.keyretentionhours": 24,
+    "plt.distributedcache.enabled": false,
+    "plt.distributedcache.type": "Redis",
+    "plt.dataprovider": "SqlServer",
+    "plt.hosting.application.cores": 2,
+    "plt.hosting.application.ramgb": 4,
+    "plt.hosting.application.storagegb": 20,
+    "plt.hosting.database.cores": 2,
+    "plt.hosting.database.ramgb": 4,
+    "plt.hosting.database.storagegb": 1024,
+    "plt.hosting.cache.cores": 1,
+    "plt.hosting.cache.ramgb": 2,
+    "plt.hosting.cache.storagegb": 8,
+    "plt.hosting.search-engine.cores": 2,
+    "plt.hosting.search-engine.ramgb": 4,
+    "plt.hosting.search-engine.storagegb": 100,
+    "plt.hosting.data-warehouse.cores": 2,
+    "plt.hosting.data-warehouse.ramgb": 8,
+    "plt.hosting.data-warehouse.storagegb": 512,
+    "plt.hosting.api-gateway.cores": 1,
+    "plt.hosting.api-gateway.ramgb": 2,
+    "plt.hosting.api-gateway.storagegb": 10,
+    "fiscalcalendarsettings.fiscalyearstartmonth": 7,
+    "fiscalcalendarsettings.fiscalyearstartday": 1,
+    "datetimesettings.allowcustomerstosettimezone": false,
+    "translationsettings.allowpretranslate": false,
+    "securitysettings.allowstoreownerexportimportcustomerswithhashedpassword": false
   },
   "features": {
     "PRD-PLT-001": true,
@@ -478,7 +519,8 @@
     "crm.acknowledgementwindowminutes, crm.autoclosedays, crm.attachmentlimitperticket, crm.defaultdepartment, crm.defaultpriority, crm.duplicatewindowhours, crm.contactattributemapping, crm.sensitivefields, crm.complaintformfields, crm.complaintsteps, crm.ratingscale, crm.ratingwindowdays, crm.feedbackinvitationdays and crm.waittimewindowdays - the CRM chapter says \"value not stated\" or \"default not stated\" for each of these; the values here are prototype values so the behaviour can be demonstrated, and nothing in the code falls back to a hidden default.",
     "mkt.contentapprovaltypes and mkt.policytopics - PRD-MKT-008 names Topic, NewsItem and BlogPost as the types with a revision handler and gives examples of policy topics, but states no configured list; both are pack values here.",
     "inv.cartholdenabled, inv.cartholdwindowminutes, inv.checkoutholdwindowminutes, inv.paymentwindows, inv.adjustmentapprovalthreshold, inv.receiptwithoutpoallowed, inv.overreceipttolerance, inv.inspectionrequiredcategories, inv.blindcounting, inv.recountthreshold, inv.capturewindowminutes, inv.lotinspectionrequired, inv.nearexpirywindowdays, the inv.sync.* keys, inv.analyticsperioddays, inv.analyticsmaxperioddays, inv.deadstockwindowdays, inv.abccutoffs and entities.inventory.adjustmentReasons - the INV chapter section 10 says \"Not stated\" for every one of these for both clients; the values here are prototype values so the behaviour can be demonstrated, and no code falls back to a hidden default.",
-    "Every PRD-INT setting is 'Not stated' in INT section 10.2 (API page size and deprecation window, webhook timeout/retry/auto-pause, health thresholds and alert recipients, ERP posting mode and period, gateway abuse rule and allowed clients, punch-out session length and unit of measure). The 21 int.* values here are prototype defaults with no hidden fallback: with the key unset each function reports that the value is not configured instead of inventing one. Connector credentials and webhook secrets are never pack values (CFG-01, BR-INT-005): the four int.* keys flagged secret in the INT key catalogue make a pack that states one fail validation."
+    "Every PRD-INT setting is 'Not stated' in INT section 10.2 (API page size and deprecation window, webhook timeout/retry/auto-pause, health thresholds and alert recipients, ERP posting mode and period, gateway abuse rule and allowed clients, punch-out session length and unit of measure). The 21 int.* values here are prototype defaults with no hidden fallback: with the key unset each function reports that the value is not configured instead of inventing one. Connector credentials and webhook secrets are never pack values (CFG-01, BR-INT-005): the four int.* keys flagged secret in the INT key catalogue make a pack that states one fail validation.",
+    "Every PRD-PLT setting is \"Not stated\" in PLT section 10.2: the archive period of an archived instance, the health-endpoint allow-list, the alert thresholds and recipients, the rate tolerance (BR-PLT-070), the idempotency key retention (BR-PLT-080), the distributed-cache settings, the data provider, the fiscal-year start (PLT-012) and the resource need of each hosted component (PLT-026). The values here are prototype values with no hidden fallback: with a key unset the function that reads it says the value is not configured. plt.installation.disabledplugins is the one stated value (section 10.2 names Misc.AzureBlob and Misc.CloudflareImages). plt.health.token is a secret (BR-PLT-013) and plt.distributedcache.instancename, plt.instancerole and plt.instancecode are instance-bound (BR-PLT-014), so none of the four is a pack value and a pack that states one fails validation. The plt.hosting.* figures total 10 cores, 24 GB RAM and 1.6 TB storage, which does NOT fit the Malawi Post figures of 4 cores / 8 GB / 2 TB: that is the open question decision C-SIZE asks (floor or ceiling, given the data warehouse, search engine and API gateway are co-hosted), and the hosting profile reports the shortfall rather than hiding it."
   ],
   "_packAssignment": {
     "note": "generated by scripts/build-packs.mjs from the workbook pack column (L1 section 6.6) - do not edit by hand",

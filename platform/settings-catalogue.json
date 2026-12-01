@@ -92,7 +92,8 @@
       "ignorertlpropertyforadminarea": "boolean"
     },
     "datetimesettings": {
-      "defaultstoretimezoneid": "string"
+      "defaultstoretimezoneid": "string",
+      "allowcustomerstosettimezone": "boolean"
     },
     "paymentsettings": {
       "activepaymentmethodsystemnames": "array",
@@ -178,7 +179,8 @@
       "honeypotinputname": "string",
       "loghoneypotdetection": "boolean",
       "encryptionkey": "string",
-      "encryptionkey.layer": "string"
+      "encryptionkey.layer": "string",
+      "allowstoreownerexportimportcustomerswithhashedpassword": "boolean"
     },
     "customersettings": {
       "passwordminlength": "number",
@@ -300,7 +302,9 @@
     },
     "translationsettings": {
       "allowpretranslate": "boolean",
-      "servicekeyentered": "boolean"
+      "translationserviceid": "string",
+      "googleapikey": "string",
+      "deeplauthkey": "string"
     },
     "artificialintelligencesettings": {
       "allowproductdescriptiongeneration": "boolean",
@@ -323,6 +327,10 @@
     },
     "publicstoresettings": {
       "enablewishlist": "boolean"
+    },
+    "fiscalcalendarsettings": {
+      "fiscalyearstartmonth": "number",
+      "fiscalyearstartday": "number"
     }
   },
   "productKeys": {
@@ -539,6 +547,22 @@
       "gateway.allowedclients": "array",
       "punchout.sessionminutes": "number",
       "punchout.unitofmeasurecode": "string"
+    },
+    "plt": {
+      "instance.archiveperioddays": "number",
+      "installation.disabledplugins": "array",
+      "health.token": "string",
+      "health.allowedips": "array",
+      "monitoring.alertrecipients": "array",
+      "rateprovider.tolerance": "number",
+      "idempotency.keyretentionhours": "number",
+      "distributedcache.enabled": "boolean",
+      "distributedcache.type": "string",
+      "distributedcache.instancename": "string",
+      "dataprovider": "string",
+      "controlleditems": "array",
+      "instancerole": "string",
+      "instancecode": "string"
     }
   },
   "removedIn500": {

@@ -21,12 +21,16 @@
   --color-nop-amber: #f39c12;
   --color-nop-red: #dd4b39;
   --color-nop-ink: #333333;
-  --color-nop-muted: #6b7280;
+  /* PRD-PLT-018: 4.5:1 against the store panel #f6f6f6 (WCAG 2.1 AA, 1.4.3) */
+  --color-nop-muted: #5c6370;
 
   /* Storefront palette, measured from Themes/DefaultClean/Content/css/styles.css :root
      in release-5.00.1. See docs/platform/ui-reference.md. */
   --color-store-accent: #4ab2f1;
   --color-store-accent-active: #248ece;
+  /* the DefaultClean accent darkened for text: #4ab2f1 is 2.35:1 on white, which fails
+     WCAG 2.1 AA 1.4.3. Borders and outlines keep the theme accent; text uses this one. */
+  --color-store-accent-text: #0b5f94;
   --color-store-text: #6B6B6B;
   --color-store-dark: #444444;
   --color-store-border: #dddddd;
@@ -155,3 +159,31 @@ body {
 @media print {
   .no-print { display: none !important; }
 }
+
+/* PRD-PLT-018 accessibility (AC-PLT-018-02-01): the two storefront choices, kept per customer in
+   a GenericAttribute or for the browser session. The classes sit on <html>, so every page uses the
+   style until it is switched off. */
+.plt-larger-text { font-size: 125%; }
+.plt-high-contrast {
+  --color-nop-ink: #000000;
+  --color-nop-border: #000000;
+  --color-store-border: #000000;
+  --color-store-text: #000000;
+  --color-nop-head: #ffffff;
+}
+.plt-high-contrast body,
+.plt-high-contrast .brand-bg { background: #ffffff; color: #000000; }
+.plt-high-contrast a,
+.plt-high-contrast button,
+.plt-high-contrast .text-nop-blue { color: #00308f; }
+.plt-high-contrast a:focus-visible,
+.plt-high-contrast button:focus-visible,
+.plt-high-contrast [tabindex]:focus-visible,
+.plt-high-contrast input:focus-visible,
+.plt-high-contrast select:focus-visible,
+.plt-high-contrast textarea:focus-visible { outline: 3px solid #000000; outline-offset: 2px; }
+.plt-high-contrast .brand-bg { background: #000000; color: #ffffff; }
+.plt-high-contrast .text-nop-muted,
+.plt-high-contrast .text-gray-500,
+.plt-high-contrast .text-gray-400,
+.plt-high-contrast .text-slate-500 { color: #1f1f1f; }
