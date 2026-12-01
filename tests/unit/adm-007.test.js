@@ -87,9 +87,18 @@ describe('US-ADM-007-02 the operational order view', () => {
     assert.match(row.logAction, /\/admin\/sales\//, 'a link to the owning action');
     assert.equal(view.derivedByAdm, false);
 
-    // the stage of an open shipment is the one LOG supplies through IC-LOG-07
-    await repository('Shipment').insertAsync({
+    // the stage of an open shipment is the one LOG supplies through IC-LOG-07. LOG places a
+    // parcel out for last-mile delivery on its courier round or its out-for-delivery event
+    // (BR-LOG-170), so the parcel here carries that event.
+    const onTheRoad = await repository('Shipment').insertAsync({
       orderNumber: 'OP-2', trackingNumber: 'TRK-OP2', shippedDateUtc: new Date().toISOString(), deliveredDateUtc: null,
+    });
+    await repository('TrackingEvent').insertAsync({
+      shipmentId: onTheRoad.id,
+      reference: 'TRK-OP2',
+      eventCode: 'OUT_FOR_DELIVERY',
+      status: 'Applied',
+      occurredOnUtc: new Date().toISOString(),
     });
     const withShipment = await api.get('/api/admin-console/operations/orders', SESSIONS.operations);
     const moved = withShipment.groups.find((g) => g.stage === 'OutForLastMile').orders.find((o) => o.orderNumber === 'OP-2');

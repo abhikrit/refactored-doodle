@@ -275,7 +275,7 @@ async function deviceHitAsync({ rule, deviceId }) {
 async function modelScoreHitAsync({
   rule, customer, transactionId, storeId,
 }) {
-  const scorer = providers('IC-AI-06')[0] ?? null;
+  const scorer = providers('PRD-AI-006 fraud scoring')[0] ?? null;
   if (!scorer) {
     await repository('Log').insertAsync({
       level: 'Information',
@@ -521,6 +521,6 @@ export async function riskViewAsync({ storeId = 1 } = {}) {
     actions: Object.values(RULE_ACTION),
     controlledConfiguration: CONTROLLED_CONFIGURATION,
     listOwner: 'PRD-SEL-013 (PAY keeps no copy of the block list)',
-    scoringService: providers('IC-AI-06').length ? 'registered' : 'not registered (AI-006)',
+    scoringService: providers('PRD-AI-006 fraud scoring').length ? 'registered' : 'not registered (AI-006)',
   };
 }

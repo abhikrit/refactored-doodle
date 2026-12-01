@@ -113,6 +113,7 @@ import { AdminCoverageAndOutlets } from './surfaces/admin/log-network.jsx';
 import { AdminDeliveryFees } from './surfaces/admin/log-fees.jsx';
 import { AdminFulfilment } from './surfaces/admin/log-fulfilment.jsx';
 import { AdminLogisticsOperations } from './surfaces/admin/log-operations.jsx';
+import { AdminLogisticsTasks, AdminLogisticsKpis, FieldRound } from './surfaces/admin/log-field.jsx';
 import { SellerListingWizard } from './surfaces/admin/cat-wizard.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
@@ -314,6 +315,9 @@ export default function App() {
               <Route path="/admin/configuration/delivery-fees" element={<AdminDeliveryFees />} />
               <Route path="/admin/fulfilment" element={<AdminFulfilment />} />
               <Route path="/admin/delivery-operations" element={<AdminLogisticsOperations />} />
+              <Route path="/admin/logistics-tasks" element={<AdminLogisticsTasks />} />
+              <Route path="/admin/reports/delivery-performance" element={<AdminLogisticsKpis />} />
+              <Route path="/field/round" element={<FieldRound />} />
               <Route path="/admin/configuration/feeds" element={<AdminFeeds />} />
               <Route path="/admin/configuration/catalogue-api" element={<AdminCatalogueApi />} />
               <Route path="/admin/reports/catalogue-analytics" element={<AdminCatalogueAnalytics />} />

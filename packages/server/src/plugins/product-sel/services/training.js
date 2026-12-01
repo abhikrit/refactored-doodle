@@ -83,7 +83,7 @@ export async function saveTrainingTopicAsync({
 
 /** What MKT-008 would say about this topic; it is not built in this wave. */
 export async function approvalForTopicAsync({ systemName, storeId = 1 }) {
-  const asked = providers('IC-MKT-08');
+  const asked = providers('PRD-MKT-008 content approval');
   if (asked.length === 0) {
     return {
       approvalRequired: false,

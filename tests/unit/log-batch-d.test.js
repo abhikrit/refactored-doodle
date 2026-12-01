@@ -700,7 +700,11 @@ describe('PRD-LOG-009 warehouse pick, pack and dispatch', () => {
       // the console reads the shipment as it stands now, after the dispatch
       shipment: await repository('Shipment').getByIdAsync(dispatched.shipment.id),
     });
-    assert.equal(stage.stage, 'OutForLastMile', 'and the console reads the stage from here');
+    // BR-LOG-170: a parcel that has left the warehouse but is not yet on a courier round, and has
+    // no out-for-delivery event, is in none of the four operational stages, so the console keeps
+    // the order stage PRD-ORD-002 supplies. The stage is read from here either way.
+    assert.equal(stage.inNoStage, true, 'and the console reads the stage from here');
+    assert.equal(stage.rule, 'BR-LOG-170');
   });
 });
 

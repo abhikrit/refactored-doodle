@@ -89,8 +89,8 @@ export async function addLocationAsync({
     location: { ...location, address: saved },
     sellerOnly: true,
     readBy: {
-      pickup: 'PRD-LOG-011 (seller pickups) - not built in this wave',
-      dropOff: 'PRD-LOG-022 (drop-off at an outlet) - not built in this wave',
+      pickup: 'PRD-LOG-011 (seller pickups)',
+      dropOff: 'PRD-LOG-022 (drop-off at an outlet)',
     },
     isPickupOriginFor: preference === PREFERENCE.Pickup ? 'PRD-LOG-011' : null,
   };

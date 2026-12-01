@@ -1175,7 +1175,7 @@ describe('PRD-PAY-018 the checks that flag what looks wrong', () => {
   // one AI-006 probe for the suite: each test says what the scoring service answers
   let scorerAnswer = null;
   before(() => {
-    registerProvider('IC-AI-06', {
+    registerProvider('PRD-AI-006 fraud scoring', {
       area: 'AI',
       feature: 'PRD-AI-006',
       name: 'fraud scoring (probe)',

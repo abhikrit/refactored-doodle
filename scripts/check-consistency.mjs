@@ -23,6 +23,7 @@ const { holds, readiness } = load('holds.json');
 const { decisions, gaps } = load('decisions.json');
 const packs = load('packs.json');
 const external = load('external-systems.json');
+const contracts = load('contracts.json');
 const licensed = load('licensed-plugins.json');
 const coreMods = load('core-modifications.json');
 
@@ -135,6 +136,31 @@ const testNames = testFiles(join(ROOT, 'tests'))
 
 expectEmpty('test name -> AC ID', testNames.filter((t) => !criterionIds.has(t)), 'CLAUDE.md: test name = AC ID');
 ok.push(`tests named by an AC ID: ${new Set(testNames).size}`);
+
+// ---- every contract a plugin registers or asks for exists in the kit -------
+// A provider key that looks like a contract id must be one the module chapters state (the
+// contract register of section 11 / IC-...). A seam the kit does not name is registered under
+// its feature or its rule instead, never under an id of our own invention.
+function jsFiles(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) return jsFiles(full);
+    return /\.(m|c)?jsx?$/.test(entry.name) ? [full] : [];
+  });
+}
+
+const contractIds = new Set(contracts.map((c) => c.id ?? c.Contract));
+const PROVIDER_KEY = /\b(?:registerProvider|providers)\s*\(\s*['"`](IC-[A-Z]{2,4}-\d{2})['"`]/g;
+const invented = [];
+for (const file of [...jsFiles(join(ROOT, 'packages')), ...jsFiles(join(ROOT, 'tests'))]) {
+  const text = readFileSync(file, 'utf8');
+  for (const match of text.matchAll(PROVIDER_KEY)) {
+    if (!contractIds.has(match[1])) invented.push(`${file.replace(`${ROOT}/`, '')} -> ${match[1]}`);
+  }
+}
+expectEmpty('provider key -> contract register', invented, 'module chapters: the IC contract tables');
+ok.push(`contract ids used by providers: ${contractIds.size} known`);
 
 // ---- no PRD identifier reaches a screen (the user asked for none) ----------
 // Feature, story, criterion, rule, contract, state and audit ids belong in the code and in

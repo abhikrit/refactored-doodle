@@ -76,6 +76,20 @@ import {
   registerHoldingChargeProvider,
 } from './services/holding.js';
 import {
+  createLegTasksAsync, scheduleTaskAsync, completeTaskOnEventAsync, taskNotDoneAsync,
+  tasksAsync as logisticsTasksAsync,
+  scheduleSellerPickupAsync, recordSellerPickupAsync, missSellerPickupAsync,
+  rescheduleSellerPickupAsync, sellerPickupsAsync, operationalStageAsync, dropOffListAsync,
+  acceptDropOffAsync, dropOffAttemptsAsync, saveHubRouteAsync, hubRoutesAsync,
+  receiveHubScansAsync, missedScanReviewAsync, createRouteListAsync, routeListAsync,
+  routeListsAsync, startRoundAsync, deliverRouteItemAsync, failRouteItemAsync,
+  registerTaskContracts, registerEventCodesAsync as registerLogEventCodesAsync,
+} from './services/tasks.js';
+import {
+  submitPodAsync, registerPodIntakeContract, installKpiDefinitionsAsync, kpiDefinitionsAsync,
+  kpiDashboardAsync,
+} from './services/fleet.js';
+import {
   installCarriersAsync, carriersAsync, capabilityOfAsync, saveCarrierRuleAsync, carrierRulesAsync,
   assignCarrierAsync, reassignCarrierAsync, bookCarrierAsync, cancelBookingAsync, bookingsAsync,
   uploadCarrierLabelAsync, carrierCallbackAsync, runCarrierPollTaskAsync, shipmentTrackerAsync,
@@ -141,6 +155,14 @@ export default definePlugin({
     // AC-LOG-017-01-04: the filter on the native order-address edit while a booking is active
     registerAddressFilter();
     registerHoldingChargeProvider();
+
+    // PRD-LOG-011 and PRD-LOG-022: the event codes LOG sends through PRD-TRK-005 (IC-TRK-04),
+    // the onward-task seam PRD-RET-003 asks for, the own-fleet intake (IC-LOG-04) and the
+    // BR-LOG-120 KPI definitions PRD-RPT-002 adopts
+    await registerLogEventCodesAsync();
+    registerTaskContracts();
+    registerPodIntakeContract();
+    await installKpiDefinitionsAsync({ storeId: 1 });
 
     // PRD-LOG-016: the cross-border systems are external, so each is a mock behind its own
     // contract (P-3): the customs declaration system, the monitoring exchange and the duty lookup
@@ -1037,6 +1059,217 @@ export default definePlugin({
     });
     r.get('/shipments/:id/hazard-gate', async (req, res, next) => {
       try { res.json(await hazardDocumentGateAsync({ shipmentId: req.params.id, storeId: req.storeId })); } catch (err) { next(err); }
+    });
+
+
+    /* -- PRD-LOG-011 the logistics tasks and the seller pickups ------------------------ */
+    r.get('/logistics-tasks', async (req, res, next) => {
+      try {
+        res.json({
+          tasks: await logisticsTasksAsync({
+            storeId: req.storeId, status: req.query.status ?? null, type: req.query.type ?? null,
+          }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/logistics-tasks', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await createLegTasksAsync({ ...body(req), customer, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+    r.post('/logistics-tasks/:id/schedule', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await scheduleTaskAsync({ ...body(req), taskId: req.params.id, customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/logistics-tasks/:id/not-done', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await taskNotDoneAsync({ ...body(req), taskId: req.params.id, customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/logistics-tasks/complete-on-event', async (req, res, next) => {
+      try { res.json(await completeTaskOnEventAsync({ ...body(req), storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.get('/seller-pickups', async (req, res, next) => {
+      try {
+        res.json({
+          pickups: await sellerPickupsAsync({
+            storeId: req.storeId,
+            vendorId: req.query.vendorId ?? null,
+            status: req.query.status ?? null,
+          }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/seller-pickups', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await scheduleSellerPickupAsync({ ...body(req), customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/seller-pickups/:id/collected', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await recordSellerPickupAsync({
+          ...body(req), pickupId: req.params.id, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/seller-pickups/:id/missed', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await missSellerPickupAsync({
+          ...body(req), pickupId: req.params.id, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/seller-pickups/:id/reschedule', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await rescheduleSellerPickupAsync({
+          ...body(req), pickupId: req.params.id, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/shipments/:id/operational-stage', async (req, res, next) => {
+      try {
+        const shipment = await ctx.repository('Shipment').getByIdAsync(Number(req.params.id));
+        res.json(await operationalStageAsync({ shipment, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-022 the drop-off at an outlet ----------------------------------------- */
+    r.get('/drop-off-list', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const vendorId = req.query.vendorId ?? customer?.vendorId ?? null;
+        if (!vendorId) { res.status(400).json({ ok: false, message: 'which seller?' }); return; }
+        res.json(await dropOffListAsync({ vendorId, storeId: req.storeId }));
+      } catch (err) { next(err); }
+    });
+    r.post('/drop-off/accept', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await acceptDropOffAsync({ ...body(req), customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/drop-off/attempts', async (req, res, next) => {
+      try {
+        res.json({
+          attempts: await dropOffAttemptsAsync({
+            storeId: req.storeId, outcome: req.query.outcome ?? null,
+          }),
+        });
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-023 the hub hand-over scans ------------------------------------------- */
+    r.get('/hub-routes', async (req, res, next) => {
+      try { res.json({ routes: await hubRoutesAsync({ storeId: req.storeId }) }); } catch (err) { next(err); }
+    });
+    r.post('/hub-routes', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveHubRouteAsync({ ...body(req), customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/hub-scans', async (req, res, next) => {
+      try { res.json(await receiveHubScansAsync({ ...body(req), storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.get('/hub-routes/:code/missed-scans', async (req, res, next) => {
+      try {
+        const out = await missedScanReviewAsync({ routeCode: req.params.code, storeId: req.storeId });
+        res.status(out.ok ? 200 : 404).json(out);
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-024 the courier route list -------------------------------------------- */
+    r.get('/route-lists', async (req, res, next) => {
+      try {
+        res.json({
+          lists: await routeListsAsync({
+            storeId: req.storeId,
+            courierId: req.query.courierId ?? null,
+            date: req.query.date ?? null,
+          }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/route-lists', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await createRouteListAsync({ ...body(req), customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/route-lists/:id', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await routeListAsync({ listId: req.params.id, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 404)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/route-lists/:id/start', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await startRoundAsync({ listId: req.params.id, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/route-items/:id/delivered', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await deliverRouteItemAsync({
+          ...body(req), itemId: req.params.id, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/route-items/:id/failed', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await failRouteItemAsync({
+          ...body(req), itemId: req.params.id, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-032 the own-fleet intake and PRD-LOG-018 the KPIs --------------------- */
+    r.post('/proof-of-delivery/intake', async (req, res, next) => {
+      try {
+        const out = await submitPodAsync({ ...body(req), storeId: req.storeId });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/kpis', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await kpiDashboardAsync({
+          from: req.query.from ?? null,
+          to: req.query.to ?? null,
+          serviceLevel: req.query.serviceLevel ?? null,
+          carrier: req.query.carrier ?? null,
+          area: req.query.area ?? null,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 403).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/kpi-definitions', async (req, res, next) => {
+      try { res.json({ definitions: await kpiDefinitionsAsync({ storeId: req.storeId }) }); } catch (err) { next(err); }
     });
 
     ctx.addRouter('/api/logistics', r);

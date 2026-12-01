@@ -1142,7 +1142,7 @@ describe('PRD-SEL-023 helping a seller learn the platform', () => {
     assert.match(first.approval.note, /PRD-MKT-008/, 'content approval is MKT-008 s and is not built in this wave');
 
     // with MKT-008 answering that this topic is governed, the change waits for it
-    registerProvider('IC-MKT-08', {
+    registerProvider('PRD-MKT-008 content approval', {
       area: 'MKT',
       feature: 'PRD-MKT-008 (stand-in: MKT-008 is not built in this wave)',
       name: 'content approval',

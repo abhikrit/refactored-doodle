@@ -794,15 +794,11 @@ export function registerFulfilmentContract() {
             taskId: id, ...data, customer: who, actor: actingUser, storeId,
           });
         case 'GetOperationalStage': {
-          // the native field is Shipment.DeliveryDateUtc; the prototype's earlier screens wrote
-          // deliveredDateUtc and deliveredOnUtc, so all three are read
+          // BR-LOG-170 names the four stages and the order they are tested in; the rule itself
+          // lives with PRD-LOG-011, which owns the tasks, pickups and route lists it reads
           if (!shipment) return { stage: null };
-          if (shipment.deliveryDateUtc || shipment.deliveredDateUtc || shipment.deliveredOnUtc) {
-            return { stage: null };
-          }
-          if (shipment.shippedDateUtc || shipment.shippedOnUtc) return { stage: 'OutForLastMile' };
-          if (shipment.readyForPickupDateUtc) return { stage: 'AwaitingCollection' };
-          return { stage: 'AwaitingDispatch' };
+          const { operationalStageAsync } = await import('./tasks.js');
+          return operationalStageAsync({ shipment, storeId });
         }
         default:
           return { ok: false, message: `IC-LOG-07 has no operation ${operation ?? '(none given)'}` };

@@ -174,7 +174,7 @@ export async function panelMembersForCategoryAsync({ categoryId, at = null, stor
 }
 
 export function registerPanelProvider() {
-  return registerProvider('IC-ORD-12', {
+  return registerProvider('PRD-SEL-014 panel membership', {
     area: 'SEL',
     feature: 'PRD-SEL-014',
     name: 'who may be invited to quote in a category',

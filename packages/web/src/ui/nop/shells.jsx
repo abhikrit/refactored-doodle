@@ -544,6 +544,8 @@ const ADMIN_NAV = [
       { label: 'Shipments', to: '/admin/sales/shipments' },
       { label: 'Fulfilment', to: '/admin/fulfilment' },
       { label: 'Delivery operations', to: '/admin/delivery-operations' },
+      { label: 'Logistics tasks and rounds', to: '/admin/logistics-tasks' },
+      { label: 'My round (courier)', to: '/field/round' },
       { label: 'Payments', to: '/admin/sales/payments' },
       { label: 'Checkout exceptions', to: '/admin/sales/checkout-exceptions' },
       { label: 'Orders placed at a counter', to: '/admin/sales/assisted-orders' },
@@ -666,6 +668,7 @@ const ADMIN_NAV = [
     children: [
       { label: 'Catalogue analytics', to: '/admin/reports/catalogue-analytics' },
       { label: 'Popular search terms', to: '/admin/reports/search-terms' },
+      { label: 'Delivery performance', to: '/admin/reports/delivery-performance' },
     ],
   },
   { label: 'Plugins', to: '/admin/plugins' },
