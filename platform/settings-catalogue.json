@@ -612,6 +612,19 @@
       "analyticssettings.abandonedcartidleminutes",
       "analyticssettings.reworkdefinition",
       "analyticssettings.disputedefinition"
+    ],
+    "ai": [
+      "aisettings.translationapprovalentitytypes",
+      "aisettings.comparablesminimum",
+      "aisettings.chatbotchannels",
+      "aisettings.chatbotsources",
+      "aisettings.chatbotlanguages",
+      "aisettings.languagemodelanswers",
+      "aisettings.handofffailurecount",
+      "aisettings.inactivityminutes",
+      "aisettings.ocrconfidencethreshold",
+      "aisettings.mlservicetimeoutseconds",
+      "aisettings.imagegenerationprovider"
     ]
   },
   "removedIn500": {

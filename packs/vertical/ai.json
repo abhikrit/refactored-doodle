@@ -4,7 +4,29 @@
   "name": "AI pack",
   "version": "0.1.0",
   "description": "AI provider and model per use, translation languages, governance disclosures (AI-001 to AI-010).",
-  "settings": {},
+  "settings": {
+    "aisettings.translationapprovalentitytypes": [
+      "Product",
+      "Category",
+      "Topic"
+    ],
+    "aisettings.comparablesminimum": 5,
+    "aisettings.chatbotchannels": [
+      "web"
+    ],
+    "aisettings.chatbotsources": [
+      "approved answers",
+      "published topics"
+    ],
+    "aisettings.chatbotlanguages": [
+      "en"
+    ],
+    "aisettings.languagemodelanswers": false,
+    "aisettings.handofffailurecount": 2,
+    "aisettings.inactivityminutes": 30,
+    "aisettings.ocrconfidencethreshold": 0.8,
+    "aisettings.mlservicetimeoutseconds": 5
+  },
   "features": {
     "PRD-AI-001": true,
     "PRD-AI-002": true,
@@ -31,5 +53,8 @@
       "P2": 1,
       "P3": 7
     }
-  }
+  },
+  "_notStatedInSource": [
+    "AI section 10.2 states no value for either client on any AI pack setting: the entity types whose translations wait for approval (AC-AI-001-03-01), the comparables minimum (AC-AI-002-03-01, \"default not stated\"), the chatbot channels, sources, languages and language-model option (AC-AI-003-04-01; Malawi Post requires the chatbot but states no values, MG-11), the hand-off failure count (AC-AI-003-03-01, \"default not stated\"), the inactivity period (SM-AI-01, \"default not stated\"), the OCR confidence threshold (AC-AI-005-01-01, \"default not stated\") and the IC-AI-03 timeout (AC-AI-006-01-02, \"setting, default not stated\"). The ten values here are prototype values and nothing falls back to them: unset, each function reports the gap and does nothing - no price is suggested, no field is marked for review, no conversation is closed, no hand-off is due and a score comes back Unavailable. aisettings.imagegenerationprovider stays unset because no source names an image-generation service (AC-AI-002-05-01); until a client names one, no image is generated. The fraud-score threshold is not here at all: it is held on the PAY-018 rule (BR-PAY-090). Every service key - the machine-learning, document and image-generation keys, and the native AI and translation keys of BR-PLT-013 - is declared secret, so a pack that carries one is refused (BR-AI-006, CFG-01)."
+  ]
 }

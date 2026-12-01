@@ -8,6 +8,7 @@ import {
 import assert from 'node:assert/strict';
 import { startAsync } from './helpers/adm.js';
 import { repository } from '../../packages/server/src/core/repository.js';
+import { setMockHealth } from '../../packages/mocks/src/index.js';
 import { registerProvider, providers } from '../../packages/server/src/core/providers.js';
 import {
   getSettingAsync, saveSettingAsync, deleteSettingAsync,
@@ -507,36 +508,29 @@ describe('PRD-DOC-005 document requirements and validation', () => {
     await saveRequirementAsync({
       processCode: process, documentType: `Identity${m}`, customer: admin,
     });
-    // the reading service of AI-005 behind IC-DOC-06
-    registerProvider('IC-DOC-06', {
-      area: 'AI',
-      feature: 'PRD-AI-005',
-      name: `the reading service of test ${m}`,
-      fn: async ({ fileName }) => ({
-        ok: true,
-        fields: String(fileName).includes('clean')
-          ? { name: 'Amina Otieno', number: 'ID-1234' }
-          : { name: 'Someone Else', number: '' },
-      }),
-    });
+    // the reading service is PRD-AI-005's, registered on IC-DOC-06; the fields come from the
+    // document-service mock behind it, because no source names a reading service
+    setMockHealth('Ai.DocumentService', 'healthy');
+    assert.equal(providers('IC-DOC-06')[0].feature, 'PRD-AI-005');
     const match = await submitRequirementDocumentAsync({
       processCode: process,
       documentType: `Identity${m}`,
       fileName: `clean-${m}.pdf`,
       bytes: pdfBytes('an identity document'),
-      profile: { name: 'Amina Otieno', number: 'ID-1234' },
+      profile: { fullName: 'A Person', documentNumber: 'ID-4457821' },
       customer: buyer,
     });
     assert.equal(match.status, VALIDATION_STATE.Passed);
     assert.ok(match.comparison.every((c) => c.result === 'Match'), 'each field is marked Match');
-    assert.deepEqual(match.extractedFields, { name: 'Amina Otieno', number: 'ID-1234' },
+    assert.deepEqual(match.extractedFields, { fullName: 'A Person', documentNumber: 'ID-4457821' },
       'and the extracted fields are stored');
+    // a profile the document does not match, and a field the service read nothing for
     const mixed = await submitRequirementDocumentAsync({
       processCode: process,
       documentType: `Identity${m}`,
       fileName: `other-${m}.pdf`,
       bytes: pdfBytes('another identity document'),
-      profile: { name: 'Amina Otieno', number: 'ID-1234' },
+      profile: { fullName: 'Someone Else', dateOfIssue: '2020-01-01' },
       customer: buyer,
     });
     assert.equal(mixed.rejectedForAMismatch, false, 'a mismatch never rejects the document');
@@ -546,7 +540,6 @@ describe('PRD-DOC-005 document requirements and validation', () => {
     assert.ok(results.includes('Mismatch'), 'with the mismatch');
     assert.ok(results.includes('Unreadable'), 'and the unreadable field');
     assert.equal(mixed.rule, 'BR-DOC-040');
-    dropProvider('IC-DOC-06', `the reading service of test ${m}`);
   });
 
   test('AC-DOC-005-03-02', async () => {
@@ -558,6 +551,10 @@ describe('PRD-DOC-005 document requirements and validation', () => {
     await saveRequirementAsync({
       processCode: process, documentType: `Plain${m}`, allowedFormats: ['pdf'], customer: admin,
     });
+    // "the AI pack is not installed": the IC-DOC-06 provider is PRD-AI-005's, so the test takes it
+    // out for this one case and puts it back afterwards
+    const aiReader = providers('IC-DOC-06')[0] ?? null;
+    if (aiReader) dropProvider('IC-DOC-06', aiReader.name);
     assert.equal(providers('IC-DOC-06').length, 0, 'the AI pack is not installed');
     const out = await submitRequirementDocumentAsync({
       processCode: process,
@@ -581,6 +578,7 @@ describe('PRD-DOC-005 document requirements and validation', () => {
       .getByIdAsync(Number(out.validation.id));
     assert.equal(validation.status, VALIDATION_STATE.Passed, 'the reviewer records Accepted');
     assert.equal(validation.decidedBy, 'compliance@example.com');
+    if (aiReader) registerProvider('IC-DOC-06', aiReader);
   });
 
   test('AC-DOC-005-01-02', async () => {

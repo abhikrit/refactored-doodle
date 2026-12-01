@@ -833,6 +833,148 @@ function translationServiceAdapter({ systemName, name, feature }) {
 
 
 /**
+ * The AI and machine-learning external systems, PRD-AI section 12.1. The source names none of
+ * them, so each mock is the shape of the contract only.
+ *
+ * IC-AI-01 is the native language-model client (ArtificialIntelligenceHttpClient.SendQueryAsync
+ * with the provider from ArtificialIntelligenceSettings). IC-AI-03 is the one external ML service
+ * contract: Score, Recommend, SendEvents, DeleteSubjectData, Forecast and Inspect. IC-AI-04 is the
+ * document service: OCR, CheckId and the IC-DOC-06 field extraction.
+ */
+function languageModelAdapter({ systemName, name, feature }) {
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'language-model',
+    interfaceName: 'IArtificialIntelligenceHttpClient (IC-AI-01)',
+    operations: ['SendQuery', 'GenerateImage'],
+    // the mock answers from the excerpts it was given, never from itself: a prompt with no
+    // approved content comes back with no answer, which is what BR-AI-001 requires
+    sendQueryAsync: async (request) => guarded(systemName, 'SendQuery', request, async () => {
+      const excerpts = request?.excerpts ?? [];
+      if (excerpts.length === 0) {
+        return { status: 'answered', text: null, groundedIn: [], noApprovedContent: true };
+      }
+      return {
+        status: 'answered',
+        text: `${excerpts.map((e) => e.text ?? e).join(' ')}`.slice(0, 480),
+        groundedIn: excerpts.map((e) => e.title ?? e.source ?? 'an approved answer'),
+        provider: systemName,
+      };
+    }),
+    generateTextAsync: async (request) => guarded(systemName, 'SendQuery', request, async () => ({
+      status: 'answered',
+      text: `${request?.keywords ?? ''} - ${request?.tone ?? 'plain'} description generated for ${request?.subject ?? 'the product'}.`,
+      provider: systemName,
+    })),
+    generateImageAsync: async (request) => guarded(systemName, 'GenerateImage', request, async () => ({
+      status: 'generated',
+      // the bytes a real provider would return; the signature is a real PNG header so that the
+      // ADM-008 upload check has something to check
+      fileName: `ai-${ref('IMG-').toLowerCase()}.png`,
+      contentType: 'image/png',
+      bytesBase64: Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex').toString('base64'),
+      prompt: request?.prompt ?? null,
+      provider: systemName,
+    })),
+  };
+}
+
+function mlServiceAdapter({ systemName, name, feature }) {
+  const deleted = new Set();
+  const events = [];
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'machine-learning',
+    interfaceName: 'IMlServiceAdapter (IC-AI-03)',
+    operations: ['Score', 'Recommend', 'SendEvents', 'DeleteSubjectData', 'Forecast', 'Inspect'],
+    modelVersion: '2026.11.1',
+    scoreAsync: async (request) => guarded(systemName, 'Score', request, async () => ({
+      status: 'scored',
+      score: Number(((Number(request?.amount ?? 100) % 97) / 100).toFixed(2)),
+      modelVersion: '2026.11.1',
+      reasons: ['the amount is above this account average', 'a new device'],
+    })),
+    recommendAsync: async (request) => guarded(systemName, 'Recommend', request, async () => ({
+      status: 'ranked',
+      productIds: request?.candidateIds ?? [],
+      modelVersion: '2026.11.1',
+      surface: request?.surface ?? null,
+    })),
+    sendEventsAsync: async (request) => guarded(systemName, 'SendEvents', request, async () => {
+      // The platform is what stops events for a deleted subject (AC-AI-007-01-04); a service that
+      // is sent events again takes them, because the platform only sends them once consent is
+      // given again. The mock says so rather than refusing for ever.
+      const afterDeletion = deleted.delete(request?.key);
+      events.push(...(request?.events ?? []));
+      return {
+        status: 'accepted', forwarded: (request?.events ?? []).length, afterDeletion,
+      };
+    }),
+    deleteSubjectDataAsync: async (request) => guarded(systemName, 'DeleteSubjectData', request, async () => {
+      deleted.add(request?.key);
+      return { status: 'deletion requested', key: request?.key ?? null, at: new Date().toISOString() };
+    }),
+    forecastAsync: async (request) => guarded(systemName, 'Forecast', request, async () => ({
+      status: 'forecast',
+      modelVersion: '2026.11.1',
+      rows: (request?.history ?? []).map((h) => ({
+        category: h.category ?? null,
+        region: h.region ?? null,
+        period: h.period ?? null,
+        quantity: Math.round(Number(h.quantity ?? 0) * 1.1),
+      })),
+    })),
+    inspectAsync: async (request) => guarded(systemName, 'Inspect', request, async () => ({
+      status: 'inspected',
+      modelVersion: '2026.11.1',
+      findings: [
+        { defect: 'a torn corner', confidence: 0.82 },
+        { defect: 'discolouring', confidence: 0.41 },
+      ],
+    })),
+  };
+}
+
+function identityDocumentAdapter({ systemName, name, feature }) {
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'document-ai',
+    interfaceName: 'IDocumentAiAdapter (IC-AI-04)',
+    operations: ['Ocr', 'CheckId', 'Extract'],
+    ocrAsync: async (request) => guarded(systemName, 'Ocr', request, async () => ({
+      status: 'read',
+      text: `the text of ${request?.fileName ?? 'the image'}`,
+      fields: {
+        fullName: { value: 'A Person', confidence: 0.94 },
+        documentNumber: { value: 'ID-4457821', confidence: 0.88 },
+        dateOfBirth: { value: '1988-04-02', confidence: 0.52 },
+      },
+    })),
+    // the result values are the IC-IAM-02 standard ones (decision ONE-RECORD)
+    checkIdAsync: async (request) => guarded(systemName, 'CheckId', request, async () => ({
+      status: 'checked',
+      result: 'Verified',
+      reasons: ['the photograph matches', 'the document is not expired'],
+      documentType: request?.documentType ?? null,
+    })),
+    extractAsync: async (request) => guarded(systemName, 'Extract', request, async () => ({
+      status: 'extracted',
+      documentType: request?.documentType ?? null,
+      fields: {
+        fullName: { value: 'A Person', confidence: 0.94 },
+        documentNumber: { value: 'ID-4457821', confidence: 0.88 },
+      },
+    })),
+  };
+}
+
+/**
  * The e-Government external systems, PRD-EGV section 12.1. Neither an agency system nor an
  * identity system is named in the source, so each mock is the shape of the contract only:
  * IC-EGV-01 NotifyFeePaid / RemittanceReport / RemittanceConfirmation, and IC-EGV-02
@@ -1575,6 +1717,27 @@ const adapters = [
     systemName: 'DeepL',
     name: 'DeepL (native TranslationServiceId option)',
     feature: 'PRD-PLT-025',
+  }),
+  // The AI external systems (PRD-AI section 12.1); the source names none of them.
+  languageModelAdapter({
+    systemName: 'Ai.LanguageModel',
+    name: 'Language-model provider (Gemini, ChatGPT or DeepSeek per ArtificialIntelligenceSettings)',
+    feature: 'PRD-AI-003',
+  }),
+  languageModelAdapter({
+    systemName: 'Ai.ImageGeneration',
+    name: 'Image-generation provider (not named)',
+    feature: 'PRD-AI-002',
+  }),
+  mlServiceAdapter({
+    systemName: 'Ai.MlService',
+    name: 'Machine-learning service: fraud scoring, recommendations, forecasting, inspection (not named)',
+    feature: 'PRD-AI-006',
+  }),
+  identityDocumentAdapter({
+    systemName: 'Ai.DocumentService',
+    name: 'Document reading and identity-check service (not named)',
+    feature: 'PRD-AI-005',
   }),
   // The e-Government external systems (PRD-EGV section 12.1); neither is named in the source.
   agencySystemAdapter({

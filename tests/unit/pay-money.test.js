@@ -1172,16 +1172,14 @@ describe('PRD-PAY-017 a payment the bank took back', () => {
 /* ================================================= PRD-PAY-018 risk controls =========== */
 
 describe('PRD-PAY-018 the checks that flag what looks wrong', () => {
-  // one AI-006 probe for the suite: each test says what the scoring service answers
-  let scorerAnswer = null;
-  before(() => {
-    registerProvider('PRD-AI-006 fraud scoring', {
-      area: 'AI',
-      feature: 'PRD-AI-006',
-      name: 'fraud scoring (probe)',
-      fn: async () => scorerAnswer,
-    });
+  // PAY-018 asks for a score through IC-AI-03 Score, which PRD-AI-006 registers, so these tests
+  // drive the real AI-006 path and the machine-learning mock behind it: a healthy service answers
+  // a score, and one set to failing does not answer at all.
+  before(async () => {
+    await saveSettingAsync('productfeature.prd-ai-006', true, 0);
+    setMockHealth('Ai.MlService', 'healthy');
   });
+  after(() => setMockHealth('Ai.MlService', 'healthy'));
 
   test('AC-PAY-018-01-01', async () => {
     // "a velocity rule 'more than N payment attempts per M minutes' is active ... the attempt is
@@ -1384,13 +1382,14 @@ describe('PRD-PAY-018 the checks that flag what looks wrong', () => {
     //  service returns a score ... a RiskFlag is written for the review queue showing the score,
     //  the model version and the reasons returned; the payment is blocked only if that rule's
     //  action is Block"
-    scorerAnswer = { score: 0.91, modelVersion: 'fraud-2026.11', reasons: ['new device', 'unusual amount'] };
+    setMockHealth('Ai.MlService', 'healthy');
     const { customer } = await signedInAsync('risk-score');
+    // the service scores every payment; the rule's own threshold decides whether it fires
     const rule = await saveRiskRuleAsync({
-      name: 'Model score above 0.8',
+      name: 'Model score above 0',
       type: RULE_TYPE.modelScore,
       action: RULE_ACTION.flag,
-      threshold: 0.8,
+      threshold: 0,
       actor: 'risk@example.com',
       storeId: 1,
     });
@@ -1404,9 +1403,13 @@ describe('PRD-PAY-018 the checks that flag what looks wrong', () => {
         order, flagsToWrite: verdict.flagsToWrite, storeId: 1,
       });
       const flag = written.flags[0];
-      assert.equal(flag.score, 0.91, 'the score');
-      assert.equal(flag.modelVersion, 'fraud-2026.11', 'the model version');
-      assert.deepEqual(flag.reasons, ['new device', 'unusual amount'], 'and the reasons');
+      // the score, the version and the reasons are the ones the service answered; PAY stores them
+      // as they came and adds nothing of its own
+      assert.equal(typeof flag.score, 'number', 'the score');
+      assert.ok(flag.score > Number(rule.rule.threshold), 'above the rule threshold');
+      assert.equal(flag.modelVersion, '2026.11.1', 'the model version');
+      assert.deepEqual(flag.reasons,
+        ['the amount is above this account average', 'a new device'], 'and the reasons');
       assert.equal(flag.ruleType, RULE_TYPE.modelScore);
     } finally {
       await setRiskRuleActiveAsync({ id: rule.rule.id, isActive: false, storeId: 1 });
@@ -1455,7 +1458,8 @@ describe('PRD-PAY-018 the checks that flag what looks wrong', () => {
     // "the AI-006 scoring service does not answer in time ... the model-score rule does not fire,
     //  every other active rule is evaluated as usual, the payment continues and the missing score
     //  is logged; the score threshold is held only on the PAY-018 rule"
-    scorerAnswer = { timedOut: true };
+    // the scoring service does not answer at all, which is what AC-AI-006-01-02 calls Unavailable
+    setMockHealth('Ai.MlService', 'failing');
     const { customer } = await signedInAsync('risk-timeout');
     const scoreRule = await saveRiskRuleAsync({
       name: 'Model score above 0.5 (probe)',

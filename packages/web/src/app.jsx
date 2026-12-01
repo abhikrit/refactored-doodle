@@ -184,6 +184,10 @@ import {
   AdminSmsChannel, AdminChannelAccounts, AdminVoiceMenus, AdminPwaSettings, AdminAgentNetworks,
 } from './surfaces/admin/chn.jsx';
 import { InstallableSite, OfflinePage, AccountChannels } from './surfaces/storefront/chn.jsx';
+import {
+  AdminTranslationApprovals, AdminChatbot, AdminDocumentChecks, AdminAiRegister,
+} from './surfaces/admin/ai.jsx';
+import { AssistantPage, ChatWidget } from './surfaces/storefront/ai.jsx';
 import { PublicTransparency } from './surfaces/storefront/transparency.jsx';
 import {
   AccountServiceOrders, AccountBookings, AccountVouchers, AccountDownloads,
@@ -410,6 +414,13 @@ export default function App() {
               <Route path="/use-on-your-phone" element={<InstallableSite />} />
               <Route path="/offline" element={<OfflinePage />} />
               <Route path="/account/channels" element={<AccountChannels />} />
+
+              {/* PRD-AI section 11.1: the AI screens */}
+              <Route path="/admin/configuration/translation-approvals" element={<AdminTranslationApprovals />} />
+              <Route path="/admin/configuration/assistant" element={<AdminChatbot />} />
+              <Route path="/admin/customers/document-checks" element={<AdminDocumentChecks />} />
+              <Route path="/admin/system/ai-register" element={<AdminAiRegister />} />
+              <Route path="/ask-us" element={<AssistantPage />} />
 
               {/* PRD-SVC section 11.1: the services screens */}
               <Route path="/admin/configuration/service-policies" element={<AdminServicePolicies />} />

@@ -13,6 +13,7 @@ import {
 } from 'react-router-dom';
 import { useProduct, money } from '../../lib/store.jsx';
 import { api } from '../../lib/api.js';
+import { ChatWidget } from '../../surfaces/storefront/ai.jsx';
 import { SearchBox } from './search-box.jsx';
 import {
   Badge, Button, ProductPicture, Spinner,
@@ -427,6 +428,9 @@ export function StorefrontShell({ children }) {
         </div>
       </footer>
       <HelpWidget />
+      {/* PRD-AI-003: the assistant sits in the native widget zone at the end of the page, and
+          renders only where PLT-022 says the feature is on for this store */}
+      <ChatWidget />
     </div>
   );
 }
@@ -669,6 +673,8 @@ const ADMIN_NAV = [
       { label: 'Block, watch and allow lists', to: '/admin/customers/platform-lists' },
       // PRD-CHN section 11.1: the agents who sell on the shop's behalf
       { label: 'Agent networks', to: '/admin/customers/agent-networks' },
+      // PRD-AI section 11.1: what the reading and identity services found
+      { label: 'Document checks', to: '/admin/customers/document-checks' },
       // CRM: the support, complaint, fraud, feedback and account-manager pages
       { label: 'Support tickets', to: '/admin/customers/support-tickets' },
       { label: 'Customer at a glance', to: '/admin/customers/at-a-glance' },
@@ -728,6 +734,9 @@ const ADMIN_NAV = [
       { label: 'Channel accounts', to: '/admin/configuration/channel-accounts' },
       { label: 'Phone menus', to: '/admin/configuration/phone-menus' },
       { label: 'Installable website', to: '/admin/configuration/installable-website' },
+      // PRD-AI section 11.1: the AI screens
+      { label: 'The assistant', to: '/admin/configuration/assistant' },
+      { label: 'Translations waiting', to: '/admin/configuration/translation-approvals' },
       { label: 'Payment methods', to: '/admin/configuration/payment-methods' },
       { label: 'Payment methods and routing rules', to: '/admin/configuration/payment-routing' },
       { label: 'Fee schedules', to: '/admin/configuration/fee-schedules' },
@@ -786,6 +795,8 @@ const ADMIN_NAV = [
       { label: 'Maintenance', to: '/admin/system/maintenance' },
       { label: 'Extension register', to: '/admin/system/extension-register' },
       { label: 'Audit trail', to: '/admin/system/audit-trail' },
+      // PRD-AI section 11.1: every AI feature, what it sends and who owns it
+      { label: 'AI use register', to: '/admin/system/ai-register' },
       { label: 'Notification log', to: '/admin/system/notification-log' },
       { label: 'Stock sync', to: '/admin/system/stock-sync' },
       { label: 'Messages to other systems', to: '/admin/system/outbound-messages' },

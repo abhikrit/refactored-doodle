@@ -83,7 +83,7 @@ export async function schemasViewAsync({ storeId = 1 } = {}) {
  */
 export async function saveSchemaAsync({
   categoryId, requiredSpecificationAttributeIds = [], requiredFields = [], inheritToSubcategories = true,
-  minimumImagePixels = null, customer = null, actor = null, storeId = 1,
+  minimumImagePixels = null, valueRules = null, customer = null, actor = null, storeId = 1,
 }) {
   const allowed = await authorizeAsync('Misc.Catalogue.Schema.CreateEditDelete', customer);
   if (allowed !== true) {
@@ -106,6 +106,9 @@ export async function saveSchemaAsync({
     requiredFields: [],
     inheritToSubcategories: true,
     minimumImagePixels: null,
+    // AC-AI-002-04-01 reads the category's value rules off this schema; CAT-005 owns them, and
+    // AI-002 only reads them, so there is one schema and one owner
+    valueRules: [],
     storeId: Number(storeId),
     createdOnUtc: now(),
   });
@@ -117,6 +120,7 @@ export async function saveSchemaAsync({
     requiredFields,
     inheritToSubcategories: inheritToSubcategories === true,
     minimumImagePixels: minimumImagePixels === null ? null : Number(minimumImagePixels),
+    valueRules: valueRules ?? [],
     status: SCHEMA_STATE.Draft,
     authoredBy: actor ?? customer?.email ?? 'catalogue staff',
     createdOnUtc: now(),
@@ -187,6 +191,7 @@ export async function decideSchemaVersionAsync({
       requiredFields: version.requiredFields ?? [],
       inheritToSubcategories: version.inheritToSubcategories === true,
       minimumImagePixels: version.minimumImagePixels ?? null,
+      valueRules: version.valueRules ?? [],
       approvedVersion: savedVersion.version,
       approvedOnUtc: now(),
     });

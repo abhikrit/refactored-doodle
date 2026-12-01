@@ -275,12 +275,14 @@ async function deviceHitAsync({ rule, deviceId }) {
 async function modelScoreHitAsync({
   rule, customer, transactionId, storeId,
 }) {
-  const scorer = providers('PRD-AI-006 fraud scoring')[0] ?? null;
+  // AC-AI-006-01-01 and AC-PAY-018-01-07: PAY-018 asks for the score through IC-AI-03 Score,
+  // which PRD-AI-006 registers. PAY owns the threshold, the flag and the block (BR-PAY-090).
+  const scorer = providers('IC-AI-03')[0] ?? null;
   if (!scorer) {
     await repository('Log').insertAsync({
       level: 'Information',
       shortMessage: 'No fraud-scoring service answered, so the model-score rule did not fire',
-      fullMessage: `rule ${rule.name}: AI-006 is not registered; every other active rule was evaluated (AC-PAY-018-01-07)`,
+      fullMessage: `rule ${rule.name}: no IC-AI-03 provider is registered, so PRD-AI-006 produced no score; every other active rule was evaluated (AC-PAY-018-01-07)`,
       feature: 'PRD-PAY-018',
       createdOnUtc: new Date().toISOString(),
     });
@@ -288,11 +290,14 @@ async function modelScoreHitAsync({
   }
   let answer = null;
   try {
-    answer = await scorer.fn({ customer, transactionId, storeId });
+    answer = await scorer.fn({
+      operation: 'Score', customer, transactionId, amount: rule.amount ?? null, storeId,
+    });
   } catch {
     answer = null;
   }
-  if (!answer || answer.timedOut === true || answer.score === undefined || answer.score === null) {
+  if (!answer || answer.timedOut === true || answer.unavailable === true
+    || answer.score === undefined || answer.score === null) {
     await repository('Log').insertAsync({
       level: 'Information',
       shortMessage: 'The fraud-scoring service did not answer in time',
@@ -521,6 +526,6 @@ export async function riskViewAsync({ storeId = 1 } = {}) {
     actions: Object.values(RULE_ACTION),
     controlledConfiguration: CONTROLLED_CONFIGURATION,
     listOwner: 'PRD-SEL-013 (PAY keeps no copy of the block list)',
-    scoringService: providers('PRD-AI-006 fraud scoring').length ? 'registered' : 'not registered (AI-006)',
+    scoringService: providers('IC-AI-03').length ? 'registered' : 'not registered (PRD-AI-006, IC-AI-03)',
   };
 }
