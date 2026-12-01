@@ -232,6 +232,8 @@ export const ACCOUNT_NAV = [
   { to: '/account/activity', label: 'Account activity' },
   { to: '/account/wishlist', label: 'Wishlist' },
   { to: '/account/rewards', label: 'Points and recommendations' },
+  // PRD-EGV section 11.1: the citizen's own applications to a government agency
+  { to: '/account/applications', label: 'Applications' },
   // SRC-011 and SRC-012: what the shopper asked to be told about, and what they searched for
   { to: '/account/saved-searches', label: 'Saved searches and watches' },
   { to: '/account/search-history', label: 'Recent searches' },
@@ -1345,6 +1347,108 @@ export function AccountStatement() {
                 </li>
               ))}
             </ul>
+          </Panel>
+        </>
+      )}
+    </AccountLayout>
+  );
+}
+
+/**
+ * PRD-EGV section 11.1, My account - Applications: the status of each application, its history,
+ * the reason of any rejection or resubmission request, the appointment and the shipment tracking,
+ * and the upload for a replacement document (AC-EGV-002-04-01).
+ */
+export function AccountApplications() {
+  const [list, setList] = useState(null);
+  const [selected, setSelected] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [message, setMessage] = useState(null);
+
+  const load = () => { api.get('/egov/applications/mine').then(setList).catch(() => {}); };
+  useEffect(load, []);
+  useEffect(() => {
+    if (!selected) { setDetail(null); return; }
+    api.get(`/egov/applications/${selected}`).then(setDetail).catch(() => {});
+    api.get(`/egov/delivery/tracking?applicationId=${selected}`).then(() => {}).catch(() => {});
+  }, [selected, message]);
+
+  const upload = async (productAttributeMappingId) => {
+    const out = await api.post(`/egov/applications/${selected}/upload`, {
+      productAttributeMappingId,
+      fileName: 'replacement.pdf',
+      contentType: 'application/pdf',
+      contentBase64: btoa('%PDF-1.4 replacement'),
+    }).catch((err) => ({ ok: false, message: err.message }));
+    setMessage(out.ok ? 'Your new copy was uploaded and your application is back under review.' : out.message);
+  };
+
+  return (
+    <AccountLayout title="Applications">
+      {message && <Alert tone="info">{message}</Alert>}
+      {list?.featureOff === true && <Alert tone="info">Government services are not available in this shop.</Alert>}
+      <Panel bodyClass="p-0">
+        {!list ? <Spinner /> : (
+          <Grid
+            dense
+            columns={[
+              { key: 'id', header: 'Application', align: 'right' },
+              { key: 'statusText', header: 'Status', render: (r) => r.statusText ?? r.status },
+              { key: 'issuedReference', header: 'Issued reference', render: (r) => r.issuedReference ?? '-' },
+              {
+                key: 'actions',
+                header: '',
+                render: (r) => <Button small onClick={() => setSelected(r.id)}>Open</Button>,
+              },
+            ]}
+            rows={list.applications ?? []}
+            rowKey={(r) => r.id}
+          />
+        )}
+      </Panel>
+      {detail?.ok && (
+        <>
+          <Panel title={`Application ${selected}`} subtitle={detail.application.statusText}>
+            <KeyValue rows={[
+              ['Status', detail.application.status],
+              ['Fee', detail.application.feeAmount],
+              ['Issued reference', detail.application.issuedReference ?? 'not issued yet'],
+              ['Appointment', detail.appointment ? `booked (${detail.appointment.status})` : 'none'],
+              ['Tracking number', detail.shipment?.trackingNumber ?? 'none yet'],
+            ]}
+            />
+          </Panel>
+          <Panel title="Your documents" bodyClass="p-0">
+            <Grid
+              dense
+              columns={[
+                { key: 'name', header: 'Document' },
+                { key: 'version', header: 'Version', align: 'right' },
+                { key: 'status', header: 'Status' },
+                { key: 'reason', header: 'What the agency said', render: (r) => r.reason ?? '-' },
+                {
+                  key: 'actions',
+                  header: '',
+                  render: (r) => (r.status === 'Rejected'
+                    ? <Button small onClick={() => upload(r.productAttributeMappingId ?? r.id)}>Upload a new copy</Button>
+                    : null),
+                },
+              ]}
+              rows={detail.documents ?? []}
+              rowKey={(r) => r.id}
+            />
+          </Panel>
+          <Panel title="What has happened" bodyClass="p-0">
+            <Grid
+              dense
+              columns={[
+                { key: 'atUtc', header: 'When' },
+                { key: 'status', header: 'Status' },
+                { key: 'reason', header: 'Reason', render: (r) => r.reason ?? r.note ?? '-' },
+              ]}
+              rows={detail.history ?? []}
+              rowKey={(r, i) => `${r.atUtc}-${i}`}
+            />
           </Panel>
         </>
       )}

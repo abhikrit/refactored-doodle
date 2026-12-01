@@ -4,7 +4,11 @@
   "name": "e-Government pack",
   "version": "0.1.0",
   "description": "Agencies, service catalogue, fee schedules (EGV). Held by FG-06 and T-MISS.",
-  "settings": {},
+  "settings": {
+    "egovsettings.appointmentreminderleadhours": 24,
+    "egovsettings.connectortimeoutseconds": 30,
+    "egovsettings.connectorretrycount": 3
+  },
   "features": {
     "PRD-RPT-012": true,
     "PRD-INT-009": true,
@@ -31,5 +35,8 @@
       "P2": 0,
       "P3": 0
     }
-  }
+  },
+  "_notStatedInSource": [
+    "Every PRD-EGV setting is \"Not stated (Table 13, T-MISS)\" in EGV section 10.2: the appointment reminder lead time, the connector timeout and the retry count. The three values here are prototype values with no hidden fallback - with a key unset the function that reads it says so and flags it. egovsettings.priorityservices stays unset on purpose, because the client has not supplied the priority service list (AC-EGV-007-01-02, REQ-MPC-FR-350 \"if included\"). egovsettings.agencyconnectorkey and .identityconnectortoken are secrets (BR-EGV-013), so neither is a pack value and a pack that states one fails validation."
+  ]
 }

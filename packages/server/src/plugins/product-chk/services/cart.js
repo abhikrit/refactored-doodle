@@ -44,6 +44,7 @@ export async function cartItemWarningsAsync(product, quantity, context = {}) {
   const result = await itemWarningsAsync({
     product,
     quantity,
+    attributes: context.attributes ?? null,
     customer: context.customer ?? null,
     storeId: context.storeId ?? 1,
     cartType: context.cartType ?? CART_TYPE.ShoppingCart,
@@ -68,7 +69,7 @@ export async function cartItemWarningDetailAsync(product, quantity, context = {}
 
 export async function addToCartAsync({
   sessionId, productId, quantity = 1, customer = null, cartType = CART_TYPE.ShoppingCart,
-  storeId = 1,
+  storeId = 1, attributes = null,
 }) {
   const product = await productAsync(productId);
   if (!product) throw new Error('product not found');
@@ -83,6 +84,7 @@ export async function addToCartAsync({
     customer,
     item: existing ?? null,
     fulfilment: existing?.fulfilment ?? (collectOnly ? 'pickup' : 'delivery'),
+    attributes,
   });
   if (warnings.length) return { ok: false, warnings };
 

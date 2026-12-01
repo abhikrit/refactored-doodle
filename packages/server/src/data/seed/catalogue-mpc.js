@@ -8,6 +8,14 @@ const VENDORS = [
   { id: 202, name: 'Mzuzu Coffee Growers', email: 'mzuzu.coffee@example.com', sellerType: 'SME', district: 'Mzuzu', rating: 4.8, tier: 'Gold', active: true },
   { id: 203, name: 'Blantyre Home Store', email: 'blantyre.home@example.com', sellerType: 'SME', district: 'Blantyre', rating: 4.2, tier: 'Bronze', active: true },
   { id: 204, name: 'Malawi Post', email: 'seller.desk@example.com', sellerType: 'Client', district: 'Lilongwe', rating: 4.4, tier: 'Client', active: true },
+  // PRD-EGV-006: an agency is a native Vendor, its users are customers with Customer.VendorId set
+  // and its services sit in its own category under Government services (AC-EGV-006-01-01).
+  {
+    id: 205, name: 'Registrar General', email: 'registrar.general@example.gov', sellerType: 'Agency', district: 'Lilongwe', tier: 'Agency', active: true, agency: true,
+  },
+  {
+    id: 206, name: 'Road Traffic Directorate', email: 'road.traffic@example.gov', sellerType: 'Agency', district: 'Blantyre', tier: 'Agency', active: true, agency: true,
+  },
 ];
 
 const CATEGORIES = [
@@ -19,6 +27,8 @@ const CATEGORIES = [
   { id: 26, name: 'Government services', parentCategoryId: 0, displayOrder: 6, description: 'e-Government service catalogue (EGV pack).' },
   { id: 211, name: 'Coffee and tea', parentCategoryId: 21, displayOrder: 1 },
   { id: 212, name: 'Store cupboard', parentCategoryId: 21, displayOrder: 2 },
+  { id: 261, name: 'Registrar General', parentCategoryId: 26, displayOrder: 1, vendorId: 205 },
+  { id: 262, name: 'Road Traffic Directorate', parentCategoryId: 26, displayOrder: 2, vendorId: 206 },
 ];
 
 const p = (id, name, sku, price, categoryIds, vendorId, extra = {}) => ({

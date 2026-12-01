@@ -563,6 +563,12 @@
       "controlleditems": "array",
       "instancerole": "string",
       "instancecode": "string"
+    },
+    "egovsettings": {
+      "appointmentreminderleadhours": "number",
+      "connectortimeoutseconds": "number",
+      "connectorretrycount": "number",
+      "priorityservices": "array"
     }
   },
   "removedIn500": {

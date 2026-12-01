@@ -64,7 +64,7 @@ import {
   AccountRateSeller, AccountSellerHelp, AccountSellerPerformance,
 } from './surfaces/storefront/seller-running.jsx';
 import {
-  AccountAddresses, AccountInfo, AccountOrderDetails, AccountOrders, AccountRewards,
+  AccountAddresses, AccountApplications, AccountInfo, AccountOrderDetails, AccountOrders, AccountRewards,
   AccountWishlist,
   AccountWallet, AccountStatement, Login,
   Register,
@@ -172,6 +172,9 @@ import {
   AdminTranslation,
 } from './surfaces/admin/plt-platform.jsx';
 import {
+  AdminEgovApplications, AdminEgovAgency, AdminEgovRemittance, AdminEgovOutlet,
+} from './surfaces/admin/egv.jsx';
+import {
   AdminEmailTemplates, AdminNotificationDefinitions, AdminNotificationLog,
 } from './surfaces/admin/trk.jsx';
 import {
@@ -243,6 +246,7 @@ export default function App() {
               <Route path="/account/addresses" element={store(<AccountAddresses />)} />
               <Route path="/account/wishlist" element={store(<AccountWishlist />)} />
               <Route path="/account/rewards" element={store(<AccountRewards />)} />
+              <Route path="/account/applications" element={store(<AccountApplications />)} />
               <Route path="/account/saved-searches" element={store(<AccountSavedSearches />)} />
               <Route path="/account/search-history" element={store(<AccountSearchHistory />)} />
               <Route path="/account/wallet" element={store(<AccountWallet />)} />
@@ -363,6 +367,11 @@ export default function App() {
               <Route path="/admin/configuration/fiscal-calendar" element={<AdminFiscalCalendar />} />
               <Route path="/admin/configuration/email-accounts" element={<AdminEmailAccounts />} />
               <Route path="/admin/configuration/translation" element={<AdminTranslation />} />
+              {/* PRD-EGV section 11.1: the e-Government screens */}
+              <Route path="/admin/sales/egov-applications" element={<AdminEgovApplications />} />
+              <Route path="/admin/customers/egov-agency" element={<AdminEgovAgency />} />
+              <Route path="/admin/reports/egov-remittance" element={<AdminEgovRemittance />} />
+              <Route path="/admin/sales/egov-counter" element={<AdminEgovOutlet />} />
               <Route path="/admin/content/message-templates" element={<AdminEmailTemplates />} />
               <Route path="/admin/content/notifications" element={<AdminNotificationDefinitions />} />
               <Route path="/admin/content/locale-resources" element={<AdminMessageTemplates />} />

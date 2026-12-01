@@ -27,6 +27,8 @@ export const NATIVE_WARNINGS = {
   deleted: 'ShoppingCart.ProductDeleted',
   notAvailable: 'ShoppingCart.ProductNotAvailable',
   selectVendor: 'ShoppingCart.SelectVendorToCheckout',
+  // native GetShoppingCartItemAttributeWarnings: a required attribute with no value
+  selectAttribute: 'ShoppingCart.SelectAttribute',
 };
 
 /** AC-CHK-003-02-03: the order the checks run in, and the first failure stops placement. */
@@ -71,7 +73,7 @@ export const cartCheckProvidersRegistered = () => providers('IC-CHK-01')
  * (BR-CHK-015 - no warning is ever matched on its text).
  */
 export async function standardWarningsAsync({
-  product, quantity = 1, customer = null, storeId = 1, cartType = 1,
+  product, quantity = 1, customer = null, storeId = 1, cartType = 1, attributes = null,
 }) {
   const warnings = [];
   const add = (key, text, extra = {}) => warnings.push({
@@ -98,6 +100,30 @@ export async function standardWarningsAsync({
   }
 
   if (product.callForPrice === true) add(NATIVE_WARNINGS.callForPrice, resource('Products.CallForPrice') || 'Call for price');
+
+  // GetShoppingCartItemAttributeWarnings: every required product attribute needs a value, and a
+  // required FileUpload attribute needs an uploaded file. The caller passes what the page sent.
+  const requiredMappings = await repository('ProductAttributeMapping').getAllAsync(
+    (a) => Number(a.productId) === Number(product.id) && a.isRequired !== false,
+  );
+  if (requiredMappings.length > 0) {
+    const given = attributes ?? [];
+    for (const mapping of requiredMappings) {
+      const value = given.find(
+        (v) => Number(v.productAttributeMappingId ?? v.mappingId ?? 0) === Number(mapping.id),
+      );
+      const empty = !value
+        || value.value === undefined || value.value === null || value.value === ''
+        || (Array.isArray(value.value) && value.value.length === 0);
+      if (empty) {
+        add(
+          NATIVE_WARNINGS.selectAttribute,
+          `Select ${mapping.productAttributeName}`,
+          { productAttributeMappingId: mapping.id, controlType: mapping.attributeControlType ?? null },
+        );
+      }
+    }
+  }
 
   if (cartType === 1) {
     const minimum = Number(product.orderMinimumQuantity ?? 1);
@@ -133,9 +159,10 @@ export async function standardWarningsAsync({
 export async function itemWarningsAsync({
   product, quantity = 1, customer = null, storeId = 1, cartType = 1, item = null,
   fulfilment = null, attributesXml = null, rental = null, sessionId = null, cart = null,
+  attributes = null,
 }) {
   let warnings = await standardWarningsAsync({
-    product, quantity, customer, storeId, cartType,
+    product, quantity, customer, storeId, cartType, attributes,
   });
   const ran = [];
   for (const provider of providers('IC-CHK-01')) {

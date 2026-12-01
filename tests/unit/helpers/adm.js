@@ -54,6 +54,9 @@ export const SESSIONS = {
   security: 'adm-security',
   seller: 'adm-seller',
   risk: 'adm-risk',
+  agencyAdmin: 'adm-agency-admin',
+  agencyOfficer: 'adm-agency-officer',
+  agencyAdmin2: 'adm-agency-admin-2',
 };
 
 const EMAILS = {
@@ -72,6 +75,9 @@ const EMAILS = {
   'adm-security': 'security@example.com',
   'adm-seller': 'seller@example.com',
   'adm-risk': 'risk@example.com',
+  'adm-agency-admin': 'agency.admin@example.com',
+  'adm-agency-officer': 'agency.officer@example.com',
+  'adm-agency-admin-2': 'agency.admin2@example.com',
 };
 
 export async function startAsync({ client = 'MPC' } = {}) {

@@ -557,6 +557,17 @@ async function seedCustomersAsync(clientId) {
     { email: 'stock@example.com', firstName: 'Stock', lastName: 'Controller', roles: ['Stock'], password: 'demo' },
     { email: 'warehouse@example.com', firstName: 'Warehouse', lastName: 'Operative', roles: ['Warehouse'], password: 'demo' },
     { email: 'quality@example.com', firstName: 'Quality', lastName: 'Officer', roles: ['Quality'], password: 'demo' },
+    // PRD-EGV section 4: agency users are customers with Customer.VendorId set to their agency
+    // vendor. Two agencies, so BR-EGV-011 ("only users of their own agency") can be shown.
+    {
+      email: 'agency.admin@example.com', firstName: 'Agency', lastName: 'Administrator', roles: ['AgencyAdmin'], password: 'demo', vendorName: 'Registrar General',
+    },
+    {
+      email: 'agency.officer@example.com', firstName: 'Agency', lastName: 'Officer', roles: ['AgencyOfficer'], password: 'demo', vendorName: 'Registrar General',
+    },
+    {
+      email: 'agency.admin2@example.com', firstName: 'Second agency', lastName: 'Administrator', roles: ['AgencyAdmin'], password: 'demo', vendorName: 'Road Traffic Directorate',
+    },
     // the MKT chapter's own roles (section 4): content staff write the pages, the approver
     // decides a revision, and a second approver is needed because nobody approves their own
     { email: 'content@example.com', firstName: 'Content', lastName: 'Editor', roles: ['Content'], password: 'demo' },

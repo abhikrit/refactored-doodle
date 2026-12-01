@@ -598,6 +598,52 @@ function translationServiceAdapter({ systemName, name, feature }) {
   };
 }
 
+
+/**
+ * The e-Government external systems, PRD-EGV section 12.1. Neither an agency system nor an
+ * identity system is named in the source, so each mock is the shape of the contract only:
+ * IC-EGV-01 NotifyFeePaid / RemittanceReport / RemittanceConfirmation, and IC-EGV-02
+ * VerifyOrRegister whose results are the IC-IAM-02 values.
+ */
+function agencySystemAdapter({ systemName, name, feature = 'PRD-EGV-005' }) {
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'agency',
+    interfaceName: 'IAgencyConnector (IC-EGV-01)',
+    operations: ['NotifyFeePaid', 'RemittanceReport', 'RemittanceConfirmation'],
+    notifyFeePaidAsync: async (request) => guarded(systemName, 'NotifyFeePaid', request, async () => ({
+      status: 'acknowledged', reference: ref('FEE-'), echo: request,
+    })),
+    remittanceReportAsync: async (request) => guarded(systemName, 'RemittanceReport', request, async () => ({
+      status: 'acknowledged', fileReference: ref('RPT-'), lines: (request?.lines ?? []).length, format: request?.format ?? null,
+    })),
+    verifyConfirmationAsync: async (request) => guarded(systemName, 'RemittanceConfirmation', request, async () => ({
+      valid: request?.signature === `sig-${request?.batchId}`,
+      batchId: request?.batchId ?? null,
+    })),
+  };
+}
+
+function identityServiceAdapter({ systemName, name, feature = 'PRD-EGV-007' }) {
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'identity-service',
+    interfaceName: 'IIdentityConnector (IC-EGV-02)',
+    operations: ['VerifyOrRegister'],
+    verifyOrRegisterAsync: async (request) => guarded(systemName, 'VerifyOrRegister', request, async () => {
+      const data = request?.identityData ?? {};
+      // the mock answers from the data it is given, in the IC-IAM-02 values
+      if (!data.nationalId) return { result: 'Inconclusive', externalReference: null };
+      if (String(data.nationalId).startsWith('NOT')) return { result: 'NotVerified', externalReference: null };
+      return { result: 'Verified', externalReference: ref('ID-') };
+    }),
+  };
+}
+
 /** The master-data sources of PRD-INT-010: outlets, service catalogue and tariffs. */
 function masterDataAdapter({ systemName, name, feature }) {
   return {
@@ -1178,6 +1224,19 @@ const adapters = [
     systemName: 'DeepL',
     name: 'DeepL (native TranslationServiceId option)',
     feature: 'PRD-PLT-025',
+  }),
+  // The e-Government external systems (PRD-EGV section 12.1); neither is named in the source.
+  agencySystemAdapter({
+    systemName: 'Agency.RegistrarGeneral',
+    name: 'Registrar General agency system (not named)',
+  }),
+  agencySystemAdapter({
+    systemName: 'Agency.RoadTraffic',
+    name: 'Road Traffic Directorate agency system (not named)',
+  }),
+  identityServiceAdapter({
+    systemName: 'Identity.NationalRegister',
+    name: 'National identity register (not named, conditional on Table 13)',
   }),
 ];
 
