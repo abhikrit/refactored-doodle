@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-01T15:48:22.776Z",
+  "generated": "2026-12-01T17:53:17.807Z",
   "generator": "scripts/build-trace.mjs",
   "registry": {
     "areas": 24,
@@ -31,16 +31,18 @@
   },
   "totals": {
     "features": 434,
-    "built": 427,
-    "partial": 6,
+    "built": 432,
+    "partial": 2,
     "heldWithDefault": 0,
     "mocked": 0,
-    "notBuilt": 1,
+    "notBuilt": 0,
     "criteria": 2850,
-    "criteriaWithTests": 2845,
-    "testsPassing": 2839,
-    "testsFailing": 6,
+    "criteriaWithTests": 2850,
+    "testsPassing": 2848,
+    "testsFailing": 2,
     "stories": 1160,
+    "runsComplete": true,
+    "runNotes": [],
     "reconciles": true
   },
   "byArea": [
@@ -74,11 +76,11 @@
       "wave": 1,
       "waveName": "Foundation",
       "features": 27,
-      "built": 25,
-      "partial": 1,
+      "built": 27,
+      "partial": 0,
       "held": 0,
       "mocked": 0,
-      "notBuilt": 1
+      "notBuilt": 0
     },
     {
       "area": "SEC",
@@ -98,8 +100,8 @@
       "wave": 2,
       "waveName": "Catalogue",
       "features": 43,
-      "built": 38,
-      "partial": 5,
+      "built": 42,
+      "partial": 1,
       "held": 0,
       "mocked": 0,
       "notBuilt": 0
@@ -134,8 +136,8 @@
       "wave": 2,
       "waveName": "Catalogue",
       "features": 27,
-      "built": 27,
-      "partial": 0,
+      "built": 26,
+      "partial": 1,
       "held": 0,
       "mocked": 0,
       "notBuilt": 0
@@ -337,14 +339,14 @@
     {
       "client": "KTDA",
       "requirements": 95,
-      "demonstratedInPrototype": 78,
+      "demonstratedInPrototype": 80,
       "mappedToFeatures": 80,
       "projectService": 17
     },
     {
       "client": "MPC",
       "requirements": 411,
-      "demonstratedInPrototype": 370,
+      "demonstratedInPrototype": 374,
       "mappedToFeatures": 374,
       "projectService": 38
     }
@@ -1760,8 +1762,8 @@
       "criterion": "AC-CAT-004-02-01",
       "feature": "PRD-CAT-004",
       "test": "AC-CAT-004-02-01",
-      "suite": "playwright (browser)",
-      "status": "fail"
+      "suite": "node (API and rules)",
+      "status": "pass"
     },
     {
       "criterion": "AC-CAT-005-01-01",
@@ -2068,8 +2070,8 @@
       "criterion": "AC-CAT-013-01-01",
       "feature": "PRD-CAT-013",
       "test": "AC-CAT-013-01-01",
-      "suite": "node (API and rules)",
-      "status": "pass"
+      "suite": "playwright (browser)",
+      "status": "fail"
     },
     {
       "criterion": "AC-CAT-013-01-02",
@@ -2250,8 +2252,8 @@
       "criterion": "AC-CAT-018-01-01",
       "feature": "PRD-CAT-018",
       "test": "AC-CAT-018-01-01",
-      "suite": "playwright (browser)",
-      "status": "fail"
+      "suite": "node (API and rules)",
+      "status": "pass"
     },
     {
       "criterion": "AC-CAT-018-01-02",
@@ -2278,8 +2280,8 @@
       "criterion": "AC-CAT-018-03-01",
       "feature": "PRD-CAT-018",
       "test": "AC-CAT-018-03-01",
-      "suite": "playwright (browser)",
-      "status": "fail"
+      "suite": "node (API and rules)",
+      "status": "pass"
     },
     {
       "criterion": "AC-CAT-019-01-01",
@@ -2320,8 +2322,8 @@
       "criterion": "AC-CAT-020-01-01",
       "feature": "PRD-CAT-020",
       "test": "AC-CAT-020-01-01",
-      "suite": "playwright (browser)",
-      "status": "fail"
+      "suite": "node (API and rules)",
+      "status": "pass"
     },
     {
       "criterion": "AC-CAT-020-01-02",
@@ -2831,8 +2833,8 @@
       "criterion": "AC-CAT-029-01-02",
       "feature": "PRD-CAT-029",
       "test": "AC-CAT-029-01-02",
-      "suite": "playwright (browser)",
-      "status": "fail"
+      "suite": "node (API and rules)",
+      "status": "pass"
     },
     {
       "criterion": "AC-CAT-029-01-03",
@@ -2985,8 +2987,8 @@
       "criterion": "AC-CAT-033-02-02",
       "feature": "PRD-CAT-033",
       "test": "AC-CAT-033-02-02",
-      "suite": "playwright (browser)",
-      "status": "fail"
+      "suite": "node (API and rules)",
+      "status": "pass"
     },
     {
       "criterion": "AC-CAT-033-02-03",
@@ -14777,10 +14779,45 @@
       "status": "pass"
     },
     {
+      "criterion": "AC-PLT-017-01-01",
+      "feature": "PRD-PLT-017",
+      "test": "AC-PLT-017-01-01",
+      "suite": "playwright (browser)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PLT-017-01-02",
+      "feature": "PRD-PLT-017",
+      "test": "AC-PLT-017-01-02",
+      "suite": "playwright (browser)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PLT-017-01-03",
+      "feature": "PRD-PLT-017",
+      "test": "AC-PLT-017-01-03",
+      "suite": "playwright (browser)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PLT-018-01-01",
+      "feature": "PRD-PLT-018",
+      "test": "AC-PLT-018-01-01",
+      "suite": "playwright (browser)",
+      "status": "pass"
+    },
+    {
       "criterion": "AC-PLT-018-01-02",
       "feature": "PRD-PLT-018",
       "test": "AC-PLT-018-01-02",
       "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-PLT-018-02-01",
+      "feature": "PRD-PLT-018",
+      "test": "AC-PLT-018-02-01",
+      "suite": "playwright (browser)",
       "status": "pass"
     },
     {
@@ -18196,8 +18233,8 @@
       "criterion": "AC-SRC-003-01-01",
       "feature": "PRD-SRC-003",
       "test": "AC-SRC-003-01-01",
-      "suite": "node (API and rules)",
-      "status": "pass"
+      "suite": "playwright (browser)",
+      "status": "fail"
     },
     {
       "criterion": "AC-SRC-003-01-02",
@@ -21256,10 +21293,10 @@
       "wave": 1,
       "pack": "Core (always on)",
       "implementation": "Configuration",
-      "state": "not-built",
+      "state": "built",
       "criteria": 3,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 3,
+      "criteriaPassing": 3,
       "heldBy": [],
       "prototypeDefaultLabel": null,
       "requirements": [
@@ -21268,7 +21305,23 @@
         "REQ-MPC-UX-002",
         "REQ-MPC-UX-003"
       ],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-PLT-017-01-01",
+          "status": "pass",
+          "suite": "playwright (browser)"
+        },
+        {
+          "criterion": "AC-PLT-017-01-02",
+          "status": "pass",
+          "suite": "playwright (browser)"
+        },
+        {
+          "criterion": "AC-PLT-017-01-03",
+          "status": "pass",
+          "suite": "playwright (browser)"
+        }
+      ]
     },
     {
       "id": "PRD-PLT-018",
@@ -21278,18 +21331,28 @@
       "wave": 1,
       "pack": "Core (always on)",
       "implementation": "Code-level",
-      "state": "partial",
+      "state": "built",
       "criteria": 3,
-      "criteriaCovered": 1,
-      "criteriaPassing": 1,
+      "criteriaCovered": 3,
+      "criteriaPassing": 3,
       "heldBy": [],
       "prototypeDefaultLabel": null,
       "requirements": [],
       "tests": [
         {
+          "criterion": "AC-PLT-018-01-01",
+          "status": "pass",
+          "suite": "playwright (browser)"
+        },
+        {
           "criterion": "AC-PLT-018-01-02",
           "status": "pass",
           "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-PLT-018-02-01",
+          "status": "pass",
+          "suite": "playwright (browser)"
         }
       ]
     },
@@ -24773,10 +24836,10 @@
       "wave": 2,
       "pack": "Core (always on)",
       "implementation": "Configuration",
-      "state": "built-with-failures",
+      "state": "built",
       "criteria": 4,
       "criteriaCovered": 4,
-      "criteriaPassing": 3,
+      "criteriaPassing": 4,
       "heldBy": [],
       "prototypeDefaultLabel": null,
       "requirements": [
@@ -24801,8 +24864,8 @@
         },
         {
           "criterion": "AC-CAT-004-02-01",
-          "status": "fail",
-          "suite": "playwright (browser)"
+          "status": "pass",
+          "suite": "node (API and rules)"
         }
       ]
     },
@@ -25193,18 +25256,18 @@
       "wave": 2,
       "pack": "B2B trade pack",
       "implementation": "Code-level",
-      "state": "built",
+      "state": "built-with-failures",
       "criteria": 6,
       "criteriaCovered": 6,
-      "criteriaPassing": 6,
+      "criteriaPassing": 5,
       "heldBy": [],
       "prototypeDefaultLabel": null,
       "requirements": [],
       "tests": [
         {
           "criterion": "AC-CAT-013-01-01",
-          "status": "pass",
-          "suite": "node (API and rules)"
+          "status": "fail",
+          "suite": "playwright (browser)"
         },
         {
           "criterion": "AC-CAT-013-02-01",
@@ -25424,18 +25487,18 @@
       "wave": 2,
       "pack": "Marketplace pack",
       "implementation": "Code-level",
-      "state": "built-with-failures",
+      "state": "built",
       "criteria": 5,
       "criteriaCovered": 5,
-      "criteriaPassing": 3,
+      "criteriaPassing": 5,
       "heldBy": [],
       "prototypeDefaultLabel": null,
       "requirements": [],
       "tests": [
         {
           "criterion": "AC-CAT-018-01-01",
-          "status": "fail",
-          "suite": "playwright (browser)"
+          "status": "pass",
+          "suite": "node (API and rules)"
         },
         {
           "criterion": "AC-CAT-018-02-01",
@@ -25444,8 +25507,8 @@
         },
         {
           "criterion": "AC-CAT-018-03-01",
-          "status": "fail",
-          "suite": "playwright (browser)"
+          "status": "pass",
+          "suite": "node (API and rules)"
         },
         {
           "criterion": "AC-CAT-018-01-02",
@@ -25510,10 +25573,10 @@
       "wave": 2,
       "pack": "Commerce extensions pack",
       "implementation": "Code-level",
-      "state": "built-with-failures",
+      "state": "built",
       "criteria": 4,
       "criteriaCovered": 4,
-      "criteriaPassing": 3,
+      "criteriaPassing": 4,
       "heldBy": [],
       "prototypeDefaultLabel": null,
       "requirements": [
@@ -25522,8 +25585,8 @@
       "tests": [
         {
           "criterion": "AC-CAT-020-01-01",
-          "status": "fail",
-          "suite": "playwright (browser)"
+          "status": "pass",
+          "suite": "node (API and rules)"
         },
         {
           "criterion": "AC-CAT-020-01-02",
@@ -26051,10 +26114,10 @@
       "wave": 2,
       "pack": "Core (always on)",
       "implementation": "Configuration",
-      "state": "built-with-failures",
+      "state": "built",
       "criteria": 7,
       "criteriaCovered": 7,
-      "criteriaPassing": 6,
+      "criteriaPassing": 7,
       "heldBy": [],
       "prototypeDefaultLabel": null,
       "requirements": [
@@ -26069,8 +26132,8 @@
         },
         {
           "criterion": "AC-CAT-029-01-02",
-          "status": "fail",
-          "suite": "playwright (browser)"
+          "status": "pass",
+          "suite": "node (API and rules)"
         },
         {
           "criterion": "AC-CAT-029-01-03",
@@ -26232,10 +26295,10 @@
       "wave": 2,
       "pack": "Marketplace pack",
       "implementation": "Code-level",
-      "state": "built-with-failures",
+      "state": "built",
       "criteria": 5,
       "criteriaCovered": 5,
-      "criteriaPassing": 4,
+      "criteriaPassing": 5,
       "heldBy": [],
       "prototypeDefaultLabel": null,
       "requirements": [
@@ -26254,8 +26317,8 @@
         },
         {
           "criterion": "AC-CAT-033-02-02",
-          "status": "fail",
-          "suite": "playwright (browser)"
+          "status": "pass",
+          "suite": "node (API and rules)"
         },
         {
           "criterion": "AC-CAT-033-02-03",
@@ -27743,10 +27806,10 @@
       "wave": 2,
       "pack": "Core (always on)",
       "implementation": "Code-level",
-      "state": "built",
+      "state": "built-with-failures",
       "criteria": 8,
       "criteriaCovered": 8,
-      "criteriaPassing": 8,
+      "criteriaPassing": 7,
       "heldBy": [],
       "prototypeDefaultLabel": null,
       "requirements": [
@@ -27757,8 +27820,8 @@
       "tests": [
         {
           "criterion": "AC-SRC-003-01-01",
-          "status": "pass",
-          "suite": "node (API and rules)"
+          "status": "fail",
+          "suite": "playwright (browser)"
         },
         {
           "criterion": "AC-SRC-003-01-02",

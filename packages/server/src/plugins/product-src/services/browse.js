@@ -34,9 +34,16 @@ export async function breadcrumbAsync({ categoryId, storeId = 1 }) {
  * One category page: its breadcrumb, its subcategories, the featured block, the view mode, the
  * page sizes and the products (AC-SRC-006-01-01 to 01-04).
  */
+/**
+ * AC-SRC-003-01-01 and the other facet criteria: a category page is a search narrowed to that
+ * category, so every filter the shopper sets there - the price range, the brand, the seller, in
+ * stock only, collection only, the attribute facets, the district and the delivery options - is
+ * passed to the same search the search page uses. Without this a category page would offer
+ * filters that change nothing.
+ */
 export async function categoryPageAsync({
   categoryId, page = 1, pageSize = null, viewMode = null, sort = 'position',
-  customer = null, storeId = 1,
+  filters = {}, customer = null, storeId = 1,
 }) {
   const category = await repository('Category').getByIdAsync(Number(categoryId));
   if (!category || category.published === false) {
@@ -77,6 +84,7 @@ export async function categoryPageAsync({
   }
 
   const found = await searchAsync({
+    ...filters,
     categoryId,
     includeSubcategories: fromSubcategories === true,
     sort,

@@ -339,12 +339,31 @@ export function ProductList({ mode = 'search' }) {
     setData(null);
     // PRD-SRC-006: a category page carries its trail, its subcategories, its featured block and
     // the view mode the shop allows; the search page is the search itself
+    // A category page is the same search, narrowed to the category: it carries the filters the
+    // shopper set as well as the paging, or the price range, the brand, the seller, the stock and
+    // collection switches and the attribute facets would change nothing on it.
     const url = mode === 'category' && query.categoryId
       ? `/search/categories/${query.categoryId}/page${qs({
         page: query.page,
         pageSize: query.pageSize,
         sort: query.sort,
         viewMode: view,
+        q: query.q,
+        vendorId: query.vendorId,
+        manufacturerId: query.manufacturerId,
+        minPrice: query.minPrice,
+        maxPrice: query.maxPrice,
+        inStockOnly: query.inStockOnly ? 'true' : null,
+        pickupOnly: query.pickupOnly ? 'true' : null,
+        district: query.district,
+        deliveryOption: query.deliveryOption,
+        radiusKm: query.radiusKm,
+        latitude: query.latitude,
+        longitude: query.longitude,
+        outletId: query.outletId,
+        searchDescriptions: query.searchDescriptions ? 'true' : null,
+        searchTags: query.searchTags ? 'true' : null,
+        specificationOptionIds: query.specificationOptionIds || null,
       })}`
       : `/search${qs(query)}`;
     // PRD-SRC-023: the request carries the timeout the shop set; on a timeout or an offline
@@ -1242,7 +1261,10 @@ export function ProductDetails() {
           )}
         </div>
 
-        <div>
+        {/* the native DefaultClean product page calls this column the overview: it is the product's
+            own name, price and buy buttons, as against the related and recommended blocks further
+            down the page, which carry other products' buttons */}
+        <div className="overview" data-product-overview={product.id}>
           <h1 className="text-[22px] font-semibold leading-snug">{product.name}</h1>
           <p className="text-[13.5px] text-nop-muted mt-2">{product.shortDescription}</p>
 

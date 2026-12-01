@@ -275,7 +275,12 @@ describe('PRD-SRC-003 the filters, in the browser', { skip }, () => {
     await page.waitForTimeout(1000);
     const before = await page.locator('main').innerText();
     assert.match(before, /Price/, 'the price filter is offered');
-    await page.goto(`${BASE}/category/${category.id}?minPrice=0&maxPrice=1`, { waitUntil: 'networkidle' });
+    // a range above every price in the shop, so nothing can fall into it. A low range does not do:
+    // other suites create products priced at zero, which belong in a 0 to 1 range quite correctly.
+    const inCategory = await asStaff('GET', `/api/search?categoryId=${category.id}&pageSize=200`);
+    const highest = Math.max(0, ...(inCategory.items ?? []).map((i) => Number(i.price ?? 0)));
+    const emptyFrom = Math.round(highest) + 1000;
+    await page.goto(`${BASE}/category/${category.id}?minPrice=${emptyFrom}&maxPrice=${emptyFrom + 1000}`, { waitUntil: 'networkidle' });
     // wait for the result itself rather than a fixed pause: under load the list arrives later
     await page.waitForFunction(
       () => /No products were found|\d+ products?/.test(document.querySelector('main')?.innerText ?? ''),

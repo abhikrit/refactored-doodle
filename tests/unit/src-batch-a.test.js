@@ -676,6 +676,19 @@ describe('PRD-SRC-003 faceted filters', () => {
     const all = await searchAsync({ categoryId: category.id, pageSize: 100 });
     assert.equal(all.total, 2);
     assert.ok(ids(all).includes(dear.id));
+    // the criterion says "on a category page", so the category page itself has to narrow the same
+    // way: the filters a shopper sets there travel with its request
+    const { categoryPageAsync } = await import('../../packages/server/src/plugins/product-src/services/browse.js');
+    const page = await withSettingsAsync({
+      'catalogsettings.enablepricerangefiltering': true,
+    }, () => categoryPageAsync({
+      categoryId: category.id, pageSize: 100, filters: { minPrice: 0, maxPrice: 100 },
+    }));
+    assert.equal(page.ok, true, JSON.stringify(page).slice(0, 200));
+    assert.deepEqual(page.items.map((p) => p.id), [cheap.id],
+      'the category page lists only what falls in the range');
+    const unfiltered = await categoryPageAsync({ categoryId: category.id, pageSize: 100 });
+    assert.equal(unfiltered.items.length, 2, 'and all of them with no range set');
   });
 
   test('AC-SRC-003-01-02', async () => {

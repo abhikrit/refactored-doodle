@@ -229,7 +229,11 @@ describe('PRD-CAT-013 the price on request, in the browser', { skip }, () => {
     const body = await shopper.page.locator('main').innerText();
     assert.match(body, /Call for price/, 'no price is shown');
     assert.match(body, /request a quote/i, 'and the request-a-quote button is there');
-    assert.equal(await shopper.page.getByRole('button', { name: 'Add to cart' }).count(), 0,
+    // scoped to this product's own overview: the related and recommended blocks further down the
+    // page carry other products' add-to-cart buttons, which is right and not what this AC is about
+    const overview = shopper.page.locator(`[data-product-overview="${created.product.id}"]`);
+    assert.equal(await overview.count(), 1, 'the product has its overview block');
+    assert.equal(await overview.getByRole('button', { name: 'Add to cart' }).count(), 0,
       'add to cart is not offered');
     await shopper.page.screenshot({ path: `${SHOTS}/cat-013-call-for-price.png`, fullPage: true });
     await shopper.context.close();

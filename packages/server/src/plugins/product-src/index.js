@@ -270,12 +270,35 @@ export default definePlugin({
     r.get('/categories/:id/page', async (req, res, next) => {
       try {
         const customer = await currentCustomerAsync(req.sessionId);
+        // the filters the shopper set on the category page travel with the request, so the
+        // listing narrows the same way the search page does (AC-SRC-003-01-01 and the other facets)
+        const num = (v) => (v === undefined || v === null || v === '' ? null : Number(v));
         const out = await categoryPageAsync({
           categoryId: req.params.id,
           page: Number(req.query.page ?? 1),
           pageSize: req.query.pageSize ?? null,
           viewMode: req.query.viewMode ?? null,
           sort: req.query.sort ?? 'position',
+          filters: {
+            q: req.query.q ?? '',
+            vendorId: num(req.query.vendorId),
+            manufacturerId: num(req.query.manufacturerId),
+            minPrice: num(req.query.minPrice),
+            maxPrice: num(req.query.maxPrice),
+            inStockOnly: req.query.inStockOnly === 'true',
+            pickupOnly: req.query.pickupOnly === 'true',
+            district: req.query.district ?? null,
+            deliveryOption: req.query.deliveryOption ?? null,
+            radiusKm: num(req.query.radiusKm),
+            latitude: num(req.query.latitude),
+            longitude: num(req.query.longitude),
+            outletId: num(req.query.outletId),
+            searchDescriptions: req.query.searchDescriptions === 'true',
+            searchTags: req.query.searchTags === 'true',
+            specificationOptionIds: (req.query.specificationOptionIds ?? '')
+              .split(',').map((v) => Number(v)).filter((v) => Number.isFinite(v) && v > 0),
+            languageId: req.query.languageId ?? null,
+          },
           customer,
           storeId: req.storeId,
         });
