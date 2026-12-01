@@ -186,7 +186,7 @@ describe('PRD-CAT-004 what describes a product, in the browser', { skip }, () =>
     const shopper = await contextAsync({ width: 1200 });
     await shopper.page.goto(`${BASE}/product/${created.product.id}`, { waitUntil: 'networkidle' });
     await shopper.page.waitForTimeout(900);
-    await shopper.page.getByRole('button', { name: /^Specifications/ }).first().click();
+    await shopper.page.getByRole('tab', { name: /^Specifications/ }).first().click();
     await shopper.page.waitForTimeout(600);
     body = await shopper.page.locator('main').innerText();
     assert.match(body, new RegExp(`Fragile ${mark}`), 'and it is on the product page');

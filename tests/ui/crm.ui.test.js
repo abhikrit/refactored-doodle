@@ -198,7 +198,7 @@ describe('PRD-CRM in the browser', { skip }, () => {
       assert.equal(await row.count(), 1, 'the ticket is in the queue');
       await row.getByRole('button', { name: 'Open' }).click();
       await page.waitForTimeout(500);
-      await page.getByRole('button', { name: 'Actions' }).click();
+      await page.getByRole('tab', { name: 'Actions' }).click();
       await page.getByLabel('Who takes it').fill('support@example.com');
       await page.getByLabel('Queue').fill('Deliveries');
       await page.getByRole('button', { name: 'Assign', exact: true }).click();
@@ -251,7 +251,7 @@ describe('PRD-CRM in the browser', { skip }, () => {
       await page.waitForTimeout(800);
       for (const tab of ['Orders', 'Notifications', 'Tickets', 'Consent']) {
         // eslint-disable-next-line no-await-in-loop
-        await page.getByRole('button', { name: tab, exact: true }).click();
+        await page.getByRole('tab', { name: tab, exact: true }).click();
         // eslint-disable-next-line no-await-in-loop
         await page.waitForTimeout(250);
       }
@@ -306,9 +306,10 @@ describe('PRD-CRM in the browser', { skip }, () => {
     try {
       await signInAsync(page, 'support@example.com');
       const call = await callerAsync(page);
+      // BR: one open referral per subject, so this run refers a subject of its own
       const referred = await call('POST', '/api/support/referrals', {
         subjectType: 'Customer',
-        subjectId: 1,
+        subjectId: m,
         reason: `the same card on many accounts ${m}`,
       });
       assert.equal(referred.ok, true, JSON.stringify(referred).slice(0, 200));

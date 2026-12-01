@@ -118,7 +118,7 @@ describe('PRD-CAT-018 the questions, in the browser', { skip }, () => {
     await signInAsync(shopper.page, 'buyer@example.com');
     await shopper.page.goto(`${BASE}/product/${productId}`, { waitUntil: 'networkidle' });
     await shopper.page.waitForTimeout(800);
-    await shopper.page.getByRole('button', { name: /^Questions/ }).click();
+    await shopper.page.getByRole('tab', { name: /^Questions/ }).click();
     await shopper.page.waitForTimeout(400);
     await shopper.page.getByPlaceholder('What would you like to know?').fill('Does it come with a lid?');
     await shopper.page.getByRole('button', { name: 'Send question' }).click();
@@ -165,7 +165,7 @@ describe('PRD-CAT-018 the questions, in the browser', { skip }, () => {
 
     await shopper.page.goto(`${BASE}/product/${productId}`, { waitUntil: 'networkidle' });
     await shopper.page.waitForTimeout(800);
-    await shopper.page.getByRole('button', { name: /^Questions/ }).click();
+    await shopper.page.getByRole('tab', { name: /^Questions/ }).click();
     await shopper.page.waitForTimeout(400);
     const body = await shopper.page.locator('main').innerText();
     assert.match(body, new RegExp(`Is it made of stainless steel ${mark}`), 'and every shopper now sees it');
@@ -287,7 +287,7 @@ describe('PRD-CAT-020 where it comes from, in the browser', { skip }, () => {
 
     await page.goto(`${BASE}/product/${productId}`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(900);
-    await page.getByRole('button', { name: /Where it comes from/ }).click();
+    await page.getByRole('tab', { name: /Where it comes from/ }).click();
     await page.waitForTimeout(500);
     const body = await page.locator('main').innerText();
     assert.match(body, new RegExp(producer.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
@@ -326,7 +326,7 @@ describe('PRD-CAT-029 the reviews, in the browser', { skip }, () => {
     await signInAsync(shopper.page, 'buyer@example.com');
     await shopper.page.goto(`${BASE}/product/${productId}`, { waitUntil: 'networkidle' });
     await shopper.page.waitForTimeout(800);
-    await shopper.page.getByRole('button', { name: /^Reviews/ }).click();
+    await shopper.page.getByRole('tab', { name: /^Reviews/ }).click();
     await shopper.page.waitForTimeout(400);
     await shopper.page.getByLabel('Rating', { exact: true }).selectOption('4');
     await shopper.page.getByPlaceholder('Review title').fill('Good value');
@@ -354,7 +354,7 @@ describe('PRD-CAT-029 the reviews, in the browser', { skip }, () => {
 
     await shopper.page.goto(`${BASE}/product/${productId}`, { waitUntil: 'networkidle' });
     await shopper.page.waitForTimeout(800);
-    await shopper.page.getByRole('button', { name: /^Reviews/ }).click();
+    await shopper.page.getByRole('tab', { name: /^Reviews/ }).click();
     await shopper.page.waitForTimeout(400);
     body = await shopper.page.locator('main').innerText();
     assert.match(body, /Good value/);

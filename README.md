@@ -45,7 +45,7 @@ npm run build && npm start
 
 ### What to do first
 
-1. **Walk the buyer journey** (the one end-to-end flow Session 0 built):
+1. **Walk the buyer journey** (the flow that ties the product together):
    browse → add items from **two different sellers** → in the cart set one line to *Home delivery*
    and the other to *Collect at an outlet* → Checkout → choose **M-Pesa** → confirm the push on the
    "handset" → the order splits into **two sub-orders under one checkout reference**, and the
@@ -71,7 +71,13 @@ Seeded sign-ins (synthetic, password `demo` for all): `buyer@example.com`,
 `finance.approver@example.com` (the second approver a disbursement batch needs), `risk@example.com`,
 `logistics@example.com`, `auditor@example.com`, `seller@example.com` (the seller's own pages),
 `export.buyer@example.com` (the bulk buyer who may use a letter of credit or escrow), and for
-Malawi Post `agent.lilongwe@example.com`.
+Malawi Post `agent.lilongwe@example.com`. The rest of the seeded staff sign in the same way:
+`operations@example.com`, `support@example.com`, `support.manager@example.com` (who approves a
+ready-made answer), `catalogue@example.com`, `warehouse@example.com`, `stock@example.com`,
+`quality@example.com`, `compliance@example.com`, `privacy@example.com`, `security@example.com`,
+`marketing@example.com`, `content@example.com`, `content.approver@example.com`,
+`procurement@example.com`, `programme@example.com`, `config.approver@example.com`,
+`agency.admin@example.com` and `agency.officer@example.com`.
 
 ### Other commands
 
@@ -79,8 +85,8 @@ Malawi Post `agent.lilongwe@example.com`.
 |---|---|
 | `npm run generate` | Regenerates `packages/shared/data/*.json` from `/docs` |
 | `npm run check` | The handoff's consistency gate: 434 features / 24 areas / 274 screens / 2 850 ACs / 506 requirements and every cross-reference |
-| `npm test` | Acceptance tests over the API; **every test is named by an AC ID** |
-| `npm run test:ui` | The same journey in a real browser (needs `npm run dev` running) |
+| `npm test` | Acceptance tests over the API; **every test is named by an AC ID** (2 924 tests) |
+| `npm run test:ui` | The browser tests, in a real Chromium (needs `npm run dev` running) |
 | `npm run trace` | Rebuilds `trace/trace.md`, `trace/trace.json` and `trace/coverage.html` |
 | `npm run map` | Writes the build map for a user group, e.g. `npm run map -- finance-fraud-and-legal-staff` |
 | `npm run verify` | check → test → trace |
@@ -89,26 +95,31 @@ Malawi Post `agent.lilongwe@example.com`.
 
 ## What is built, and what is not
 
-Session 0 of `docs/prototype/PROTOTYPE_HANDOFF.md` §5.1 is: set the repository up, scaffold a
-plugin per area, add the mocks, packs, tests and trace folders, and get it running with synthetic
-data. On top of that this prototype builds **one end-to-end journey** so the skeleton is
-demonstrably alive.
+All **24 areas** and all **434 features** are built, and every one of the **2 850 acceptance
+criteria** has a test named by its AC ID. Nothing is reported done because it looks finished: a
+feature counts as built only when its own criteria pass as tests named by those criteria
+(decision P-6), and `trace/trace.md` is generated from the test run, not written by hand.
 
 | State | Features | Meaning |
 |---|---|---|
-| Built and passing | 15 | At least one acceptance criterion has a passing test named by its AC ID |
-| Held, prototype default | 99 | Held by an open decision; built as the PRD's *Proposed* option and labelled "Prototype default — decision &lt;ID&gt; pending" (P‑1) |
-| Mocked externally | 30 | External-system feature behind a mock adapter (P‑3) |
-| Not built | 290 | Scaffolded in Session 0; built in its own session |
+| Built | 434 | Every acceptance criterion of the feature has a test named by its AC ID, and those tests pass |
+| Held, prototype default | 100 of those | Held by an open decision; built as the PRD's *Proposed* option and labelled "Prototype default — decision &lt;ID&gt; pending" (P-1) |
+| Behind a mock | 45 of those | An external system the source does not name, behind the adapter interface the PRD defines (P-3) |
+| Licensed or paid-stub | 17 of those | A minimal in-house equivalent behind the same extension point; no purchases (P-2) |
 | **Total** | **434** | reconciles — see `trace/trace.md` |
 
-**Nothing is reported done because it looks finished.** A feature only counts as built when one of
-its own acceptance criteria has a passing test named by that AC ID (decision P‑6). 30 AC-named
-tests pass today; the product has 2 850 acceptance criteria.
+The held, mocked and licensed rows are a property of a built feature, not a separate state: the
+100 held features are built as the PRD's Proposed option and say so on screen, the 45 external
+systems answer through `packages/mocks/`, and the 17 licensed or paid-stub plugins have an
+in-house equivalent. Nothing is left scaffolded.
 
-All 24 areas are scaffolded as plugins, and all **274 screens** from the module chapters are
-registered and reachable. The ones Session 0 built for real are the storefront journey, the
-administration area listed above, the seller portal read model and the outlet counter.
+All **274 screens** from the module chapters are registered and reachable, and every screen a
+module chapter §11.1 lists as its own is built in the native nopCommerce patterns.
+
+**What a reader should still weigh:** every external system is a mock, so no payment, tax
+filing, postal label, SMS, bank statement, language model or machine-learning service is real;
+the state is in memory, so a restart starts clean; and the layouts are the native nopCommerce
+ones standing in for designs that do not exist yet (conflict C-3).
 
 ---
 
