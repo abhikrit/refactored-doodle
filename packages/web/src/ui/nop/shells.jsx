@@ -332,7 +332,11 @@ export function StorefrontShell({ children }) {
           <div>
             <h3 className="font-semibold mb-2 text-gray-800">Customer service</h3>
             <ul className="space-y-1 text-nop-muted">
-              <li>Contact us</li>
+              {/* CRM-009, CRM-001 and CRM-007: the native contact page, the ticket form and the
+                  help centre */}
+              <li><Link to="/support/contact" className="hover:text-nop-blue">Contact us</Link></li>
+              <li><Link to="/support/ask" className="hover:text-nop-blue">Ask us something</Link></li>
+              <li><Link to="/support/help-centre" className="hover:text-nop-blue">Help centre</Link></li>
               <li><Link to="/order-status" className="hover:text-nop-blue">Order status</Link></li>
               <li>Returns</li>
               {/* SEL-001: the way in to the apply-for-vendor page */}
@@ -587,6 +591,13 @@ const ADMIN_NAV = [
       { label: 'Supplier panels', to: '/admin/customers/supplier-panels' },
       { label: 'Participant import', to: '/admin/customers/participant-import' },
       { label: 'Block, watch and allow lists', to: '/admin/customers/platform-lists' },
+      // CRM: the support, complaint, fraud, feedback and account-manager pages
+      { label: 'Support tickets', to: '/admin/customers/support-tickets' },
+      { label: 'Customer at a glance', to: '/admin/customers/at-a-glance' },
+      { label: 'Complaints', to: '/admin/customers/complaints' },
+      { label: 'Fraud referrals', to: '/admin/customers/fraud-referrals' },
+      { label: 'Feedback', to: '/admin/customers/feedback' },
+      { label: 'Account managers', to: '/admin/customers/account-managers' },
       { label: 'Customer roles', to: '/admin/customers/roles' },
       { label: 'Sellers', to: '/admin/customers/vendors' },
       { label: 'Sessions and sign-in security', to: '/admin/customers/security' },
@@ -604,6 +615,7 @@ const ADMIN_NAV = [
       { label: 'Order stages and reasons', to: '/admin/configuration/order-stages' },
       { label: 'Order numbers and cancellation', to: '/admin/configuration/order-numbers' },
       { label: 'Invoices', to: '/admin/configuration/invoices' },
+      { label: 'Support', to: '/admin/configuration/support' },
       { label: 'Document requirements', to: '/admin/configuration/document-requirements' },
       { label: 'Return and case rules', to: '/admin/configuration/return-rules' },
       { label: 'Change sets', to: '/admin/configuration/change-sets' },
@@ -651,6 +663,7 @@ const ADMIN_NAV = [
       { label: 'Notification definitions', to: '/admin/content/notifications' },
       { label: 'Locale resources', to: '/admin/content/locale-resources' },
       { label: 'Document templates', to: '/admin/content/document-templates' },
+      { label: 'Ready-made answers', to: '/admin/content/ready-made-answers' },
     ],
   },
   {
@@ -686,6 +699,7 @@ const ADMIN_NAV = [
       { label: 'Popular search terms', to: '/admin/reports/search-terms' },
       { label: 'Delivery performance', to: '/admin/reports/delivery-performance' },
       { label: 'Returns and disputes', to: '/admin/reports/returns' },
+      { label: 'Support', to: '/admin/reports/support' },
     ],
   },
   { label: 'Plugins', to: '/admin/plugins' },

@@ -187,20 +187,22 @@ describe('PRD-SEL-011 how a seller is doing', () => {
     assert.equal(snapshot.cancellationRate, 0.3333);
     assert.equal(snapshot.returnRate, 0.3333);
     assert.equal(snapshot.onTimeDeliveryRate, 0.5, 'one of the two deliveries was late');
-    assert.equal(snapshot.complaintCountKnown, false);
-    assert.equal(snapshot.complaintSource, 'PRD-CRM-004');
+    // the complaint count comes from PRD-CRM-004 through IC-CRM-05 GetComplaintCounts
     assert.equal(task.complaintSource, 'IC-CRM-05 GetComplaintCounts');
-
-    // and where CRM answers, the count is its number
-    registerProvider('IC-CRM-05', {
-      area: 'CRM',
-      feature: 'PRD-CRM-004 (stand-in: CRM-004 is not built in this wave)',
-      name: 'complaint counts',
-      fn: async ({ vendorId }) => ({ count: Number(vendorId) === Number(seller.vendor.id) ? 2 : 0 }),
+    assert.equal(snapshot.complaintCountKnown, true, 'CRM answers, so the count is known');
+    assert.equal(snapshot.complaintCount, 0, 'and it is nil until a complaint names this seller');
+    const { submitComplaintAsync } = await import('../../packages/server/src/plugins/product-crm/services/analytics.js');
+    const complaint = await submitComplaintAsync({
+      category: 'service',
+      subject: 'the parcel was never delivered',
+      vendorId: seller.vendor.id,
+      customer: orders[0].buyer,
+      gateways: messageGateways,
     });
+    assert.equal(complaint.ok, true, JSON.stringify(complaint).slice(0, 200));
     const again = await runKpiTaskAsync({ gateways: messageGateways });
     const withCrm = again.snapshots.find((s) => Number(s.vendorId) === Number(seller.vendor.id));
-    assert.equal(withCrm.complaintCount, 2);
+    assert.equal(withCrm.complaintCount, 1, 'the complaint naming the seller is counted');
     assert.equal(withCrm.complaintCountKnown, true);
   });
 

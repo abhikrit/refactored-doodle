@@ -33,8 +33,18 @@ import {
   AdminReturns, AdminCases, AdminReturnRules, AdminReturnsReport,
 } from './surfaces/admin/ret.jsx';
 import {
+  AdminSupportTickets, AdminCustomer360, AdminComplaints, AdminSupportDashboard,
+  AdminReadyAnswers, AdminFraudReferrals, AdminFeedback, AdminSupportSettings,
+  AdminAccountManagers,
+} from './surfaces/admin/crm.jsx';
+import {
   ReturnForm, AccountReturns, AccountCases, SellerReturns,
 } from './surfaces/storefront/returns.jsx';
+// PRD-CRM: the support screens of section 11.1
+import {
+  TicketForm, AccountTickets, TicketRating, AccountFeedback, AccountManager, ReportAProblem,
+  HelpCentre, ContactUs,
+} from './surfaces/storefront/support.jsx';
 import {
   AccountSellerStatements, AccountSellerCommissionInvoices,
 } from './surfaces/storefront/seller-money.jsx';
@@ -227,6 +237,14 @@ export default function App() {
               <Route path="/account/documents" element={store(<AccountDocuments />)} />
               <Route path="/account/seller/documents" element={store(<SellerDocuments />)} />
               <Route path="/documents/verify/:verificationCode" element={store(<DocumentVerificationPage />)} />
+              <Route path="/support/ask" element={store(<TicketForm />)} />
+              <Route path="/support/contact" element={store(<ContactUs />)} />
+              <Route path="/support/help-centre" element={store(<HelpCentre />)} />
+              <Route path="/account/tickets" element={store(<AccountTickets />)} />
+              <Route path="/account/tickets/rate/:token" element={store(<TicketRating />)} />
+              <Route path="/account/feedback" element={store(<AccountFeedback />)} />
+              <Route path="/account/account-manager" element={store(<AccountManager />)} />
+              <Route path="/account/orders/:orderNumber/report-a-problem" element={store(<ReportAProblem />)} />
               <Route path="/account/returns/new/:orderNumber" element={store(<ReturnForm />)} />
               <Route path="/account/returns" element={store(<AccountReturns />)} />
               <Route path="/account/cases" element={store(<AccountCases />)} />
@@ -336,6 +354,15 @@ export default function App() {
               <Route path="/admin/system/document-review" element={<AdminDocumentReview />} />
               <Route path="/admin/configuration/document-requirements" element={<AdminDocumentRequirements />} />
               <Route path="/admin/sales/export-papers" element={<AdminExportDocumentSet />} />
+              <Route path="/admin/customers/support-tickets" element={<AdminSupportTickets />} />
+              <Route path="/admin/customers/at-a-glance" element={<AdminCustomer360 />} />
+              <Route path="/admin/customers/complaints" element={<AdminComplaints />} />
+              <Route path="/admin/customers/fraud-referrals" element={<AdminFraudReferrals />} />
+              <Route path="/admin/customers/feedback" element={<AdminFeedback />} />
+              <Route path="/admin/customers/account-managers" element={<AdminAccountManagers />} />
+              <Route path="/admin/reports/support" element={<AdminSupportDashboard />} />
+              <Route path="/admin/content/ready-made-answers" element={<AdminReadyAnswers />} />
+              <Route path="/admin/configuration/support" element={<AdminSupportSettings />} />
               <Route path="/admin/sales/returns" element={<AdminReturns />} />
               <Route path="/admin/sales/cases" element={<AdminCases />} />
               <Route path="/admin/configuration/return-rules" element={<AdminReturnRules />} />

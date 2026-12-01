@@ -485,7 +485,36 @@
     "cat.crossborder.hscodeformat": "string",
     "cat.api.v1.retirementdate": "string",
     "ret.returnspolicytopicsystemname": "string",
-    "ret.disputeprocesstopicsystemname": "string"
+    "ret.disputeprocesstopicsystemname": "string",
+    "crm": {
+      "acknowledgementwindowminutes": "number",
+      "autoclosedays": "number",
+      "attachmentlimitperticket": "number",
+      "defaultdepartment": "string",
+      "defaultpriority": "string",
+      "duplicatewindowhours": "number",
+      "contacttoticket": "boolean",
+      "contactattributemapping": "object",
+      "sensitivefields": "array",
+      "complaintformfields": "array",
+      "complaintsteps": "array",
+      "ratingscale": "number",
+      "ratingwindowdays": "number",
+      "waittimewindowdays": "number",
+      "feedbackinvitationsenabled": "boolean",
+      "feedbackinvitationdays": "number",
+      "mailbox.host": "string",
+      "mailbox.password": "secret",
+      "mailbox.oauthtoken": "secret",
+      "chat.account": "string",
+      "chat.plugininstalled": "boolean",
+      "chat.apikey": "secret"
+    },
+    "mkt": {
+      "contentapprovaltypes": "array",
+      "policytopics": "array"
+    },
+    "sec.chatconsentrequired": "boolean"
   },
   "removedIn500": {
     "customersettings.phonenumbervalidationuseregex": "removed in 5.00: 5.00 validates phone numbers with libphonenumber when CustomerSettings.PhoneNumberValidationEnabled is on",

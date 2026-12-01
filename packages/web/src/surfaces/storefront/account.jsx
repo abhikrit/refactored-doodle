@@ -256,6 +256,11 @@ export const ACCOUNT_NAV = [
   { to: '/account/returns', label: 'Things I sent back' },
   { to: '/account/cases', label: 'My cases' },
   { to: '/account/seller/returns', label: 'Returns to handle (seller)' },
+  // CRM-001, CRM-011 and CRM-015: what the shopper asked us, what they think, and who looks
+  // after their account
+  { to: '/account/tickets', label: 'My tickets' },
+  { to: '/account/feedback', label: 'My feedback' },
+  { to: '/account/account-manager', label: 'My account manager' },
 ];
 
 /**

@@ -108,6 +108,36 @@ export default definePlugin({
     // IC-ADM-08 RegisterUploadContext for AC-IAM-023-01-02
     await registerTradeUploadContextAsync();
 
+    // IC-IAM-05: IAM-016 is the single owner of the acceptance and consent records (decision
+    // ONE-RECORD), so every other module reads and writes them through this one contract.
+    ctx.providers.registerProvider('IC-IAM-05', {
+      name: 'the acceptance and consent records of PRD-IAM-016',
+      area: 'IAM',
+      feature: 'PRD-IAM-016',
+      fn: async (request) => {
+        switch (request.operation) {
+          case 'RecordAcceptance':
+            return { ok: true, acceptance: await recordAcceptanceAsync(request) };
+          case 'HasAcceptedCurrent':
+            return hasAcceptedEffectiveAsync(request);
+          case 'GetEffectiveVersion':
+            return { ok: true, version: await effectiveVersionAsync(request) };
+          case 'GetConsentTrail':
+            return consentTrailAsync({
+              customerId: request.customerId,
+              // the calling module has already checked its own permission; IAM checks the
+              // consent-trail permission itself when an actor is passed
+              actor: request.actor ?? { roles: ['Administrators'] },
+              requestedBy: request.requestedBy ?? 'another module',
+            });
+          case 'GetAcceptances':
+            return { ok: true, acceptances: await acceptancesAsync(request.customerId) };
+          default:
+            return { ok: false, message: `IC-IAM-05 has no operation ${request.operation}` };
+        }
+      },
+    });
+
     // IC-IAM-09: the agent rule of IAM-026. Other modules register their own providers; one
     // Allow is enough and the filter itself stays IAM-026's (BR-IAM-130).
     ctx.providers.registerProvider('IC-IAM-09', {

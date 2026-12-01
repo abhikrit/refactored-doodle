@@ -149,7 +149,10 @@ async function seedSecurityAsync() {
   // Marketing is in the list because the SRC chapter gives that role the merchandising, badge
   // and campaign permissions, which are admin screens (Search.Core.Merchandising.CreateEditDelete,
   // Search.Core.Badges.CreateEditDelete).
-  for (const role of ['Vendors', 'Catalogue', 'Finance', 'Logistics', 'Warehouse', 'Support', 'Compliance', 'Agent', 'Risk', 'PlatformTeam', 'Operations', 'PrivacyOfficer', 'SecurityOfficer', 'Procurement', 'Marketing']) {
+  // SupportManager, ContentApprover and AccountManager are the CRM and MKT roles: the support
+  // dashboards and the complaint matrix (CRM section 4), the content approval queue (MKT-008) and
+  // the admin customer page an account manager acts from (CRM-015) are all admin screens.
+  for (const role of ['Vendors', 'Catalogue', 'Finance', 'Logistics', 'Warehouse', 'Support', 'SupportManager', 'ContentApprover', 'AccountManager', 'Compliance', 'Agent', 'Risk', 'PlatformTeam', 'Operations', 'PrivacyOfficer', 'SecurityOfficer', 'Procurement', 'Marketing']) {
     try { await grantAsync('Security.AccessAdminPanel', role); } catch { /* role not seeded */ }
   }
   // "Administration.Core.Approvals.Act: Administrators and the roles named on approval steps"
