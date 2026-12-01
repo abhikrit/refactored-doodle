@@ -8,8 +8,14 @@
 
 import { repository } from '../../../core/repository.js';
 import { registerProvider } from '../../../core/providers.js';
+import { authorizeAsync } from '../../../core/permissions.js';
+import { auditAsync } from '../../../core/audit.js';
+import { resource } from '../../../core/messages.js';
 
 const warehouseRepo = () => repository('Warehouse');
+const extensionRepo = () => repository('WarehouseExtension');
+
+export const FACILITY_TYPES = ['Warehouse', 'Outlet', 'Hub', 'Store'];
 
 /** Everything IC-INV-05 says a caller may read about a warehouse. */
 export async function warehousesAsync({ storeId = 1 } = {}) {
@@ -20,20 +26,126 @@ export async function warehousesAsync({ storeId = 1 } = {}) {
     const address = warehouse.addressId
       ? await repository('Address').getByIdAsync(Number(warehouse.addressId))
       : null;
+    // BR-INV-010: the code and the coordinates come from the extension row
+    // eslint-disable-next-line no-await-in-loop
+    const extension = await extensionRepo()
+      .getOneAsync((e) => Number(e.warehouseId) === Number(warehouse.id));
+    const latitude = extension?.latitude ?? warehouse.latitude ?? null;
+    const longitude = extension?.longitude ?? warehouse.longitude ?? null;
     out.push({
       id: warehouse.id,
       name: warehouse.name,
-      code: warehouse.code ?? null,
+      code: extension?.code ?? warehouse.code ?? null,
+      facilityType: extension?.facilityType ?? null,
       district: warehouse.district ?? address?.stateProvince ?? null,
       city: warehouse.city ?? address?.city ?? null,
-      latitude: warehouse.latitude ?? null,
-      longitude: warehouse.longitude ?? null,
-      hasCoordinates: warehouse.latitude !== null && warehouse.latitude !== undefined
-        && warehouse.longitude !== null && warehouse.longitude !== undefined,
+      addressId: warehouse.addressId ?? null,
+      latitude,
+      longitude,
+      hasCoordinates: latitude !== null && latitude !== undefined
+        && longitude !== null && longitude !== undefined,
       storeId: warehouse.storeId ?? Number(storeId),
     });
   }
   return out;
+}
+
+/**
+ * AC-INV-002-02-01, 02-02 and 02-03: the warehouse a staff member saves. The code and the
+ * coordinates live in the WarehouseExtension table, not in the native Warehouse or Address rows
+ * (BR-INV-010), and the code is unique in the installation.
+ */
+export async function saveWarehouseAsync({
+  id = null, name, code, latitude = null, longitude = null, facilityType = 'Warehouse',
+  addressId = null, adminComment = null, customer = null, storeId = 1, system = false,
+}) {
+  // the native permission of the warehouse pages in 5.00.1 (INV chapter section 4)
+  if (!system && !await authorizeAsync('Configuration.ManageShippingSettings', customer)) {
+    return {
+      ok: false,
+      denied: true,
+      permission: 'Configuration.ManageShippingSettings',
+      message: 'You do not have the permission for this.',
+    };
+  }
+  if (!name) return { ok: false, message: 'a warehouse has a name', nothingChanged: true };
+  const trimmed = code === null || code === undefined ? '' : String(code).trim();
+  const clash = trimmed === ''
+    ? null
+    : await extensionRepo().getOneAsync((e) => e.code === trimmed
+      && Number(e.warehouseId) !== Number(id ?? -1));
+  if (trimmed === '' || clash) {
+    return {
+      ok: false,
+      messageKey: 'Inv.WarehouseCodeDuplicate',
+      message: resource('Inv.WarehouseCodeDuplicate'),
+      nothingChanged: true,
+      rule: 'BR-INV-010',
+    };
+  }
+  const hasCoordinates = latitude !== null && latitude !== undefined
+    && longitude !== null && longitude !== undefined;
+  if (hasCoordinates
+    && (Number.isNaN(Number(latitude)) || Number.isNaN(Number(longitude))
+      || Number(latitude) < -90 || Number(latitude) > 90
+      || Number(longitude) < -180 || Number(longitude) > 180)) {
+    return {
+      ok: false,
+      messageKey: 'Inv.CoordinatesInvalid',
+      message: resource('Inv.CoordinatesInvalid'),
+      nothingChanged: true,
+    };
+  }
+  const existing = id === null ? null : await warehouseRepo().getByIdAsync(Number(id));
+  // the native row keeps only what 5.00.1 holds: name, admin comment and the address
+  const native = existing
+    ? await warehouseRepo().updateAsync({
+      ...existing, name, adminComment, addressId: addressId ?? existing.addressId ?? null,
+    })
+    : await warehouseRepo().insertAsync({
+      name, adminComment, addressId, storeId: Number(storeId),
+    });
+  const extension = await extensionRepo()
+    .getOneAsync((e) => Number(e.warehouseId) === Number(native.id));
+  const row = {
+    warehouseId: native.id,
+    code: trimmed,
+    latitude: hasCoordinates ? Number(latitude) : null,
+    longitude: hasCoordinates ? Number(longitude) : null,
+    facilityType,
+    storeId: Number(storeId),
+  };
+  const saved = extension
+    ? await extensionRepo().updateAsync({ ...extension, ...row })
+    : await extensionRepo().insertAsync(row);
+  await auditAsync({
+    event: 'AUD-INV-003',
+    area: 'INV',
+    feature: 'PRD-INV-002',
+    entity: 'WarehouseExtension',
+    entityId: saved.id,
+    actor: customer?.email ?? 'the system',
+    storeId,
+    before: extension ?? null,
+    after: row,
+    note: 'warehouse code and coordinates saved',
+  });
+  return {
+    ok: true,
+    warehouse: {
+      id: native.id,
+      name: native.name,
+      code: saved.code,
+      latitude: saved.latitude,
+      longitude: saved.longitude,
+      facilityType: saved.facilityType,
+      addressId: native.addressId ?? null,
+    },
+    storedIn: 'WarehouseExtension',
+    nativeRowKeeps: ['Name', 'AdminComment', 'AddressId'],
+    rule: 'BR-INV-010',
+    readableThrough: 'IC-INV-05',
+  };
 }
 
 /** The sellable quantity of one product in one warehouse, asked of the product host. */

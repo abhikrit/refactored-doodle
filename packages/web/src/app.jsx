@@ -33,6 +33,10 @@ import {
   AdminReturns, AdminCases, AdminReturnRules, AdminReturnsReport,
 } from './surfaces/admin/ret.jsx';
 import {
+  AdminStock, AdminWarehouses, AdminStockAdjustments, AdminUnpaidOrders, AdminReceiving,
+  AdminTransfersAndCounts, AdminLots, AdminStockSync, AdminInventoryReports,
+} from './surfaces/admin/inv.jsx';
+import {
   AdminSupportTickets, AdminCustomer360, AdminComplaints, AdminSupportDashboard,
   AdminReadyAnswers, AdminFraudReferrals, AdminFeedback, AdminSupportSettings,
   AdminAccountManagers,
@@ -354,6 +358,15 @@ export default function App() {
               <Route path="/admin/system/document-review" element={<AdminDocumentReview />} />
               <Route path="/admin/configuration/document-requirements" element={<AdminDocumentRequirements />} />
               <Route path="/admin/sales/export-papers" element={<AdminExportDocumentSet />} />
+              <Route path="/admin/catalog/stock" element={<AdminStock />} />
+              <Route path="/admin/configuration/warehouses" element={<AdminWarehouses />} />
+              <Route path="/admin/catalog/stock-adjustments" element={<AdminStockAdjustments />} />
+              <Route path="/admin/sales/unpaid-orders" element={<AdminUnpaidOrders />} />
+              <Route path="/admin/catalog/goods-in" element={<AdminReceiving />} />
+              <Route path="/admin/catalog/moves-and-counts" element={<AdminTransfersAndCounts />} />
+              <Route path="/admin/catalog/batches" element={<AdminLots />} />
+              <Route path="/admin/system/stock-sync" element={<AdminStockSync />} />
+              <Route path="/admin/reports/inventory" element={<AdminInventoryReports />} />
               <Route path="/admin/customers/support-tickets" element={<AdminSupportTickets />} />
               <Route path="/admin/customers/at-a-glance" element={<AdminCustomer360 />} />
               <Route path="/admin/customers/complaints" element={<AdminComplaints />} />

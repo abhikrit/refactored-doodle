@@ -28,7 +28,8 @@
       "autoupdateordertotalsonediting": "boolean",
       "attachpdfinvoicetoorderplacedemail": "boolean",
       "attachpdfinvoicetoorderpaidemail": "boolean",
-      "attachpdfinvoicetoordercompletedemail": "boolean"
+      "attachpdfinvoicetoordercompletedemail": "boolean",
+      "autocancelrestoreshoppingcart": "boolean"
     },
     "catalogsettings": {
       "enablespecificationattributefiltering": "boolean",
@@ -80,7 +81,8 @@
       "showbestsellersonhomepage": "boolean",
       "numberofbestsellersonhomepage": "number",
       "emailafriendenabled": "boolean",
-      "maximumbackinstocksubscriptions": "number"
+      "maximumbackinstocksubscriptions": "number",
+      "publishbackproductwhencancellingorders": "boolean"
     },
     "currencysettings": {
       "primarystorecurrencyid": "number"

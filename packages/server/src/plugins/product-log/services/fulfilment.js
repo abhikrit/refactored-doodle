@@ -556,8 +556,13 @@ export async function dispatchAsync({
   }));
   let capture = null;
   if (inventory && captureLines.length > 0) {
+    // IC-INV-07 Capture takes the order, the warehouse and the lines
     capture = await inventory.fn({
-      operation: 'Capture', lines: captureLines, warehouseId: task.warehouseId, storeId,
+      operation: 'Capture',
+      orderId: order.id,
+      lines: captureLines,
+      warehouseId: task.warehouseId,
+      storeId,
     });
     if (capture?.ok === false) {
       return {
@@ -608,9 +613,18 @@ export async function dispatchAsync({
       };
     }
   }
-  if (inventory && captureLines.length > 0) {
+  if (inventory && captureLines.length > 0 && capture?.reference) {
+    // Confirm takes the capture reference and the shipment items that were saved
+    const savedItems = await repository('ShipmentItem')
+      .getAllAsync((i) => Number(i.shipmentId) === Number(shipment.id));
     await inventory.fn({
-      operation: 'Confirm', shipmentId: shipment.id, lines: captureLines, storeId,
+      operation: 'Confirm',
+      reference: capture.reference,
+      shipmentId: shipment.id,
+      shipmentItems: savedItems.length > 0
+        ? savedItems.map((i) => ({ id: i.id, orderItemId: i.orderItemId }))
+        : captureLines.map((l) => ({ id: null, orderItemId: l.orderItemId })),
+      storeId,
     });
   }
 

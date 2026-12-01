@@ -463,16 +463,7 @@ describe('PRD-LOG-009 warehouse pick, pack and dispatch', () => {
   test('AC-LOG-009-03-03', async () => {
     const m = mark();
     const { task, items } = await readyTaskAsync(m);
-    const calls = [];
-    registerProvider('IC-INV-07', {
-      area: 'INV',
-      feature: 'PRD-INV-009',
-      name: `tracked stock capture ${m}`,
-      fn: async ({ operation, lines }) => {
-        calls.push({ operation, lines: lines?.length ?? 0 });
-        return { ok: true, operation };
-      },
-    });
+    // the live PRD-INV-009 capture answers IC-INV-07, so LOG goes through it
     await startPickAsync({ taskId: task.id, customer: await warehouseAsync() });
     await confirmPickAsync({ taskId: task.id, customer: await warehouseAsync() });
     await confirmPackAsync({
@@ -485,8 +476,15 @@ describe('PRD-LOG-009 warehouse pick, pack and dispatch', () => {
     });
     assert.equal(dispatched.ok, true, JSON.stringify(dispatched).slice(0, 200));
     assert.equal(dispatched.capturedThrough, 'IC-INV-07');
-    assert.deepEqual(calls.map((c) => c.operation), ['Capture', 'Confirm'],
-      'Capture before the insert, Confirm after it');
+    const captures = await repository('ShipmentCapture')
+      .getAllAsync((c) => Number(c.orderId ?? -1) === Number(dispatched.shipment.orderId));
+    assert.ok(captures.length >= 1, 'Capture ran before the shipment insert');
+    assert.equal(captures[captures.length - 1].status, 'Confirmed',
+      'and Confirm after it, with the shipment id');
+    assert.equal(
+      Number(captures[captures.length - 1].shipmentId),
+      Number(dispatched.shipment.id),
+    );
   });
 
   test('AC-LOG-009-03-04', async () => {

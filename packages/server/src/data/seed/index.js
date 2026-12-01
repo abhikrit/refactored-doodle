@@ -152,7 +152,9 @@ async function seedSecurityAsync() {
   // SupportManager, ContentApprover and AccountManager are the CRM and MKT roles: the support
   // dashboards and the complaint matrix (CRM section 4), the content approval queue (MKT-008) and
   // the admin customer page an account manager acts from (CRM-015) are all admin screens.
-  for (const role of ['Vendors', 'Catalogue', 'Finance', 'Logistics', 'Warehouse', 'Support', 'SupportManager', 'ContentApprover', 'AccountManager', 'Compliance', 'Agent', 'Risk', 'PlatformTeam', 'Operations', 'PrivacyOfficer', 'SecurityOfficer', 'Procurement', 'Marketing']) {
+  // Stock and Quality are the INV chapter's roles: the stock, adjustment, receiving, transfer,
+  // count, lot and analytics pages of INV section 11.1 are all admin screens.
+  for (const role of ['Vendors', 'Catalogue', 'Finance', 'Logistics', 'Warehouse', 'Support', 'SupportManager', 'ContentApprover', 'AccountManager', 'Compliance', 'Agent', 'Risk', 'PlatformTeam', 'Operations', 'PrivacyOfficer', 'SecurityOfficer', 'Procurement', 'Marketing', 'Stock', 'Quality']) {
     try { await grantAsync('Security.AccessAdminPanel', role); } catch { /* role not seeded */ }
   }
   // "Administration.Core.Approvals.Act: Administrators and the roles named on approval steps"
@@ -290,6 +292,17 @@ async function seedPackEntitiesAsync(report) {
       storeId: 1,
       synthetic: true,
     });
+    // BR-INV-010: the code and the coordinates live in the WarehouseExtension row, which is
+    // what IC-INV-05 reads
+    await repository('WarehouseExtension').insertAsync({
+      warehouseId: warehouse.id,
+      code: w.code,
+      latitude: w.latitude,
+      longitude: w.longitude,
+      facilityType: w.facilityType ?? 'Warehouse',
+      storeId: 1,
+      synthetic: true,
+    });
     const outlet = w.servesOutlet
       ? await repository('StorePickupPoint').getOneAsync((p2) => p2.name === w.servesOutlet)
       : null;
@@ -393,6 +406,16 @@ async function seedPackEntitiesAsync(report) {
 
   // CHK-006 delivery windows and CHK-007 address attributes come from the pack layers that own
   // them (CHK section 10.2): windows per client, address attributes per country then client.
+  // PRD-INV-005: the adjustment reason codes, which the INV chapter puts in the global pack
+  for (const reason of entities.inventory?.adjustmentReasons ?? []) {
+    await repository('StockAdjustmentReason').insertAsync({
+      code: reason.code,
+      name: reason.name ?? reason.code,
+      direction: reason.direction ?? 'both',
+      requiresNote: reason.requiresNote === true,
+      storeId: 1,
+    });
+  }
   for (const w of entities.deliveryWindows ?? []) {
     await repository('DeliverySlotDefinition').insertAsync({ ...w, storeId: w.storeId ?? 1 });
   }
@@ -506,6 +529,11 @@ async function seedCustomersAsync(clientId) {
     { email: 'marketing@example.com', firstName: 'Marketing', lastName: 'Officer', roles: ['Marketing'], password: 'demo' },
     // PRD-ORD-023 and PRD-ORD-024: the officer who runs group deals and the scheme programmes
     { email: 'programme@example.com', firstName: 'Programme', lastName: 'Officer', roles: ['Programme'], password: 'demo' },
+    // the INV chapter's own roles (section 4): stock staff plan counts and approve adjustments,
+    // warehouse staff receive, transfer and count, and quality staff decide a batch
+    { email: 'stock@example.com', firstName: 'Stock', lastName: 'Controller', roles: ['Stock'], password: 'demo' },
+    { email: 'warehouse@example.com', firstName: 'Warehouse', lastName: 'Operative', roles: ['Warehouse'], password: 'demo' },
+    { email: 'quality@example.com', firstName: 'Quality', lastName: 'Officer', roles: ['Quality'], password: 'demo' },
   ];
   const clientSpecific = clientId === 'MPC'
     ? [{

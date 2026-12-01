@@ -582,7 +582,11 @@ describe('PRD-CAT-002 the product master record', () => {
     assert.equal(adjusted.nativeTotal, 40, 'the native total is computed first');
     assert.equal(adjusted.total, 10, 'then each adjuster in turn');
     assert.deepEqual(order, ['lots', 'holds'], 'in their declared order');
-    assert.equal(adjusted.adjusters.length, 2);
+    // the live PRD-INV-009 adjuster is registered beside the two of this test and leaves a
+    // product that is not lot-tracked alone
+    assert.ok(adjusted.adjusters.length >= 2);
+    assert.ok(adjusted.adjusters.some((a) => a.feature === 'PRD-INV-009'),
+      'the INV sellable-stock adjuster is one of them');
     const register = extensionRegister();
     const host = register.find((e) => e.mechanism === 'DI override' && e.target === 'IProductService');
     assert.ok(host, 'the host is in the extension register');

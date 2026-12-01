@@ -762,14 +762,16 @@ export async function recordInspectionAsync({
   if (restock === true && accepted > 0) {
     const [inv] = providers('IC-INV-01');
     if (inv) {
+      // IC-INV-01 PostMovement: quantity change, reason code, document type and reference
       movement = await inv.fn({
         operation: 'PostMovement',
         productId: request.productId,
-        quantity: accepted,
-        reason: 'Return',
+        quantityChange: accepted,
+        reasonCode: 'Return',
+        documentType: 'Return',
+        documentReference: `return ${request.customNumber ?? request.id}`,
         lotNumber,
-        serialNumber,
-        reference: `return ${request.customNumber ?? request.id}`,
+        serialNumbers: serialNumber ? [serialNumber] : [],
         storeId,
       }).catch((err) => ({ ok: false, message: err.message }));
     } else {

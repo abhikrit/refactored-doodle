@@ -528,6 +528,12 @@ const ADMIN_NAV = [
       { label: 'Category proposals', to: '/admin/catalog/category-proposals' },
       { label: 'Questions and answers', to: '/admin/catalog/questions' },
       { label: 'Product reviews', to: '/admin/catalog/product-reviews' },
+      // INV: stock, its corrections, goods in, moves, counts and batches
+      { label: 'Stock', to: '/admin/catalog/stock' },
+      { label: 'Stock adjustments', to: '/admin/catalog/stock-adjustments' },
+      { label: 'Goods in', to: '/admin/catalog/goods-in' },
+      { label: 'Moves and counts', to: '/admin/catalog/moves-and-counts' },
+      { label: 'Batches and serial numbers', to: '/admin/catalog/batches' },
       { label: 'Compliance and certificates', to: '/admin/catalog/compliance' },
       { label: 'Import and export', to: '/admin/catalog/import-export' },
       { label: 'New listing (guided)', to: '/admin/catalog/new-listing' },
@@ -559,6 +565,7 @@ const ADMIN_NAV = [
       { label: 'Letters and guarantees', to: '/admin/sales/letters-and-guarantees' },
       { label: 'Documents', to: '/admin/sales/documents' },
       { label: 'Export papers', to: '/admin/sales/export-papers' },
+      { label: 'Waiting for payment', to: '/admin/sales/unpaid-orders' },
       { label: 'Returns', to: '/admin/sales/returns' },
       { label: 'Cases', to: '/admin/sales/cases' },
       { label: 'Orders placed at a counter', to: '/admin/sales/assisted-orders' },
@@ -616,6 +623,7 @@ const ADMIN_NAV = [
       { label: 'Order numbers and cancellation', to: '/admin/configuration/order-numbers' },
       { label: 'Invoices', to: '/admin/configuration/invoices' },
       { label: 'Support', to: '/admin/configuration/support' },
+      { label: 'Warehouses', to: '/admin/configuration/warehouses' },
       { label: 'Document requirements', to: '/admin/configuration/document-requirements' },
       { label: 'Return and case rules', to: '/admin/configuration/return-rules' },
       { label: 'Change sets', to: '/admin/configuration/change-sets' },
@@ -686,6 +694,7 @@ const ADMIN_NAV = [
       { label: 'Extension register', to: '/admin/system/extension-register' },
       { label: 'Audit trail', to: '/admin/system/audit-trail' },
       { label: 'Notification log', to: '/admin/system/notification-log' },
+      { label: 'Stock sync', to: '/admin/system/stock-sync' },
       { label: 'Data protection', to: '/admin/system/data-protection' },
       { label: 'Breach cases', to: '/admin/system/breaches' },
       { label: 'Security operations', to: '/admin/system/security-operations' },
@@ -700,6 +709,7 @@ const ADMIN_NAV = [
       { label: 'Delivery performance', to: '/admin/reports/delivery-performance' },
       { label: 'Returns and disputes', to: '/admin/reports/returns' },
       { label: 'Support', to: '/admin/reports/support' },
+      { label: 'Inventory', to: '/admin/reports/inventory' },
     ],
   },
   { label: 'Plugins', to: '/admin/plugins' },
@@ -736,6 +746,7 @@ function StaffAccount() {
         className="border border-nop-border bg-white px-1.5 py-1 text-[12.5px] max-w-[18rem]"
         value={customer?.email ?? ''}
         onChange={(e) => signInAs(e.target.value)}
+        aria-label="Signed in as"
         title="Each console area is gated by the permissions of the signed-in role"
       >
         <option value="">not signed in</option>

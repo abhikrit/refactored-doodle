@@ -940,14 +940,9 @@ describe('PRD-RET-004 return inspection', () => {
   test('AC-RET-004-01-03', async () => {
     const m = mark();
     const made = await receivedAsync(m, { returnQuantity: 2 });
-    const movements = [];
-    const inv = `the stock host of the test ${m}`;
-    registerProvider('IC-INV-01', {
-      area: 'INV',
-      feature: 'PRD-INV-005',
-      name: inv,
-      fn: async (request) => { movements.push(request); return { ok: true, movementId: 1 }; },
-    });
+    // the movement goes through the live PRD-INV-005 service behind IC-INV-01
+    const before = Number((await repository('Product')
+      .getByIdAsync(Number(made.product.id))).stockQuantity ?? 0);
     const out = await recordInspectionAsync({
       returnRequestId: made.request.id,
       conditionGrade: 'AsNew',
@@ -958,15 +953,18 @@ describe('PRD-RET-004 return inspection', () => {
     });
     assert.equal(out.ok, true);
     assert.equal(out.restocked, true);
-    assert.equal(movements.length, 1, 'the movement is posted once, through the INV service');
-    assert.equal(movements[0].operation, 'PostMovement');
-    assert.equal(movements[0].reason, 'Return');
-    assert.equal(movements[0].quantity, 2);
-    assert.equal(movements[0].lotNumber, `LOT-${m}`, 'with the lot number where it is tracked');
+    assert.equal(out.stockMovement.ok, true, JSON.stringify(out.stockMovement).slice(0, 200));
+    assert.equal(out.stockMovement.status, 'Applied',
+      'the movement is posted once, through the INV service, and needs no approval');
+    assert.match(out.stockMovement.historyMessage, /^Return return /,
+      'with the return reference in the history message');
+    assert.match(out.stockMovement.historyMessage, /Return$/, 'and the reason code Return');
+    const after = Number((await repository('Product')
+      .getByIdAsync(Number(made.product.id))).stockQuantity ?? 0);
+    assert.equal(after, before + 2, 'the stock rises by the accepted quantity');
     assert.equal(out.stockChangedDirectlyByRet, false, 'RET changes no stock itself');
     const request = await repository('ReturnRequest').getByIdAsync(Number(made.request.id));
     assert.equal(request.returnedQuantity, 2, 'ReturnedQuantity is increased');
-    dropProvider('IC-INV-01', inv);
   });
 
   test('AC-RET-004-01-04', async () => {
