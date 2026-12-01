@@ -13,6 +13,15 @@ import {
 import {
   registerDeliveryDataContract, writeDeliveryWindowAsync, deliveryWindowAsync, outletsAsync,
 } from './services/delivery-data.js';
+import {
+  saveServiceAreaAsync, serviceAreasAsync, areaForAddressAsync, saveSellerCoverageAsync,
+  sellerCoverageAsync, saveProductDeliveryOptionAsync, productDeliveryOptionAsync,
+  serviceLevelsForAsync, isServiceableAsync, deliveryStepAsync,
+} from './services/coverage.js';
+import {
+  saveOutletAsync, saveOutletExtensionAsync, addClosureAsync, endClosureAsync, linkWarehouseAsync,
+  outletsForAsync, recordOrderOutletAsync, orderOutletAsync, ordersForOutletAsync, allOutletsAsync,
+} from './services/outlets.js';
 
 export default definePlugin({
   area: 'LOG',
@@ -125,6 +134,121 @@ export default definePlugin({
         });
       } catch (err) { next(err); }
     });
+    /* -- PRD-LOG-004 the coverage areas and serviceability ----------------------------- */
+    const body = (req) => ({ ...req.body, storeId: req.storeId });
+    r.get('/service-areas', async (req, res, next) => {
+      try { res.json({ areas: await serviceAreasAsync({ storeId: req.storeId }) }); } catch (err) { next(err); }
+    });
+    r.post('/service-areas', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveServiceAreaAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/service-areas/for-address', async (req, res, next) => {
+      try {
+        res.json({
+          area: await areaForAddressAsync({
+            address: {
+              countryId: req.query.countryId ?? null,
+              stateProvinceId: req.query.stateProvinceId ?? null,
+              county: req.query.county ?? req.query.district ?? null,
+              postalCode: req.query.postalCode ?? null,
+            },
+            storeId: req.storeId,
+          }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/seller-coverage', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveSellerCoverageAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/seller-coverage/:vendorId', async (req, res, next) => {
+      try { res.json({ coverage: await sellerCoverageAsync(req.params.vendorId) }); } catch (err) { next(err); }
+    });
+    r.post('/product-delivery-options', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveProductDeliveryOptionAsync({ ...req.body, customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/product-delivery-options/:productId', async (req, res, next) => {
+      try {
+        res.json({ option: await productDeliveryOptionAsync(req.params.productId) });
+      } catch (err) { next(err); }
+    });
+    r.post('/delivery-step', async (req, res, next) => {
+      try { res.json(await deliveryStepAsync(body(req))); } catch (err) { next(err); }
+    });
+    r.post('/serviceable', async (req, res, next) => {
+      try { res.json(await isServiceableAsync(body(req))); } catch (err) { next(err); }
+    });
+    r.post('/service-levels', async (req, res, next) => {
+      try { res.json(await serviceLevelsForAsync(body(req))); } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-003 the outlets -------------------------------------------------------- */
+    r.get('/outlets/admin', async (req, res, next) => {
+      try { res.json({ outlets: await allOutletsAsync({ storeId: req.storeId }) }); } catch (err) { next(err); }
+    });
+    r.post('/outlets', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveOutletAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/outlets/:id/extension', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveOutletExtensionAsync({
+          ...body(req), pickupPointId: req.params.id, customer,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/outlets/:id/closures', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await addClosureAsync({ ...body(req), pickupPointId: req.params.id, customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/closures/:id/end', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await endClosureAsync({ ...body(req), closureId: req.params.id, customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/outlets/:id/warehouse', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await linkWarehouseAsync({
+          ...body(req), pickupPointId: req.params.id, customer,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/outlets/for', async (req, res, next) => {
+      try { res.json(await outletsForAsync(body(req))); } catch (err) { next(err); }
+    });
+    r.get('/outlets/:id/orders', async (req, res, next) => {
+      try { res.json({ orders: await ordersForOutletAsync({ pickupPointId: req.params.id }) }); } catch (err) { next(err); }
+    });
+    r.post('/order-outlet', async (req, res, next) => {
+      try { res.json(await recordOrderOutletAsync(body(req))); } catch (err) { next(err); }
+    });
+    r.get('/order-outlet/:orderId', async (req, res, next) => {
+      try { res.json({ orderOutlet: await orderOutletAsync(req.params.orderId) }); } catch (err) { next(err); }
+    });
+
     ctx.addRouter('/api/logistics', r);
     ctx.declare({ built: true, owns: ['PRD-LOG-001', 'PRD-LOG-002', 'PRD-LOG-003', 'PRD-LOG-010', 'PRD-LOG-012'], note: 'methods, fee engine, outlets, shipments and handover are built in Session 0' });
   },

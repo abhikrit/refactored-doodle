@@ -592,6 +592,7 @@ const ADMIN_NAV = [
       { label: 'Feature registry', to: '/admin/configuration/feature-registry' },
       { label: 'Product feeds', to: '/admin/configuration/feeds' },
       { label: 'Synonyms and boosting rules', to: '/admin/configuration/search-relevance' },
+      { label: 'Coverage areas and outlets', to: '/admin/configuration/coverage-and-outlets' },
       { label: 'Catalogue API', to: '/admin/configuration/catalogue-api' },
       { label: 'Product codes', to: '/admin/configuration/sku-patterns' },
       { label: 'Seller requirements', to: '/admin/configuration/seller-requirements' },

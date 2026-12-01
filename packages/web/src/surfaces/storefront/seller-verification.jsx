@@ -39,6 +39,7 @@ export function SellerPortalNav({ here }) {
     { to: '/account/seller/payout-accounts', label: 'Payout accounts' },
     { to: '/account/seller/staff', label: 'Your people' },
     { to: '/account/seller/locations', label: 'Locations and delivery' },
+    { to: '/account/seller/delivery-coverage', label: 'Delivery coverage' },
     { to: '/account/seller/vacation', label: 'Time away' },
     { to: '/account/seller/statements', label: 'Your money' },
     { to: '/account/seller/commission-invoices', label: 'Commission invoices' },

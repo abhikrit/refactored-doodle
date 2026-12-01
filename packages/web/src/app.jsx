@@ -17,6 +17,7 @@ import {
 } from './surfaces/storefront/seller-verification.jsx';
 import {
   AccountSellerStaff, AccountSellerLocations, AccountSellerVacation, AccountSellerAppeal, VendorPage,
+  AccountSellerCoverage,
 } from './surfaces/storefront/seller-portal.jsx';
 import {
   AccountSellerStatements, AccountSellerCommissionInvoices,
@@ -108,6 +109,7 @@ import {
 } from './surfaces/admin/src-governance.jsx';
 import { UnifiedSearchPage } from './surfaces/storefront/unified-search.jsx';
 import { AdminSearchTerms } from './surfaces/admin/src-analytics.jsx';
+import { AdminCoverageAndOutlets } from './surfaces/admin/log-network.jsx';
 import { SellerListingWizard } from './surfaces/admin/cat-wizard.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
@@ -194,6 +196,7 @@ export default function App() {
               <Route path="/account/seller/payout-accounts" element={store(<AccountPayoutAccounts />)} />
               <Route path="/account/seller/staff" element={store(<AccountSellerStaff />)} />
               <Route path="/account/seller/locations" element={store(<AccountSellerLocations />)} />
+              <Route path="/account/seller/delivery-coverage" element={store(<AccountSellerCoverage />)} />
               <Route path="/account/seller/vacation" element={store(<AccountSellerVacation />)} />
               <Route path="/account/seller/appeal" element={store(<AccountSellerAppeal />)} />
               <Route path="/account/seller/statements" element={store(<AccountSellerStatements />)} />
@@ -304,6 +307,7 @@ export default function App() {
               <Route path="/admin/catalog/category-proposals" element={<AdminTaxonomyProposals />} />
               <Route path="/admin/configuration/search-relevance" element={<AdminSearchRelevance />} />
               <Route path="/admin/reports/search-terms" element={<AdminSearchTerms />} />
+              <Route path="/admin/configuration/coverage-and-outlets" element={<AdminCoverageAndOutlets />} />
               <Route path="/admin/configuration/feeds" element={<AdminFeeds />} />
               <Route path="/admin/configuration/catalogue-api" element={<AdminCatalogueApi />} />
               <Route path="/admin/reports/catalogue-analytics" element={<AdminCatalogueAnalytics />} />

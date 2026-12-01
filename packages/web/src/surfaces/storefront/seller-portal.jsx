@@ -553,3 +553,86 @@ export function VendorPage() {
     </div>
   );
 }
+
+/**
+ * Seller portal - "Delivery coverage districts" (PRD-LOG-004, section 11.1). A seller says which
+ * districts it delivers to; outside them the delivery step offers nothing for that seller's
+ * sub-order and names the items, so the buyer knows which seller cannot reach them.
+ */
+export function AccountSellerCoverage() {
+  const [me, setMe] = useState(null);
+  const [coverage, setCoverage] = useState(null);
+  const [areas, setAreas] = useState([]);
+  const [districts, setDistricts] = useState('');
+  const [notice, setNotice] = useState(null);
+
+  const load = useCallback(async () => {
+    const who = await api.get('/sellers/my-dashboard-widget').catch(() => null);
+    const profile = await api.get('/identity/me').catch(() => null);
+    const vendorId = profile?.vendorId ?? who?.vendorId ?? null;
+    setMe({ vendorId });
+    if (!vendorId) { setCoverage({ ok: false }); return; }
+    const answer = await api.get(`/logistics/seller-coverage/${vendorId}`).catch(() => ({ coverage: null }));
+    setCoverage(answer.coverage ?? { counties: [] });
+    setDistricts((answer.coverage?.counties ?? []).join(', '));
+    const list = await api.get('/logistics/service-areas').catch(() => ({ areas: [] }));
+    setAreas(list.areas ?? []);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const save = async () => {
+    const res = await api.post('/logistics/seller-coverage', {
+      vendorId: me?.vendorId,
+      counties: districts.split(',').map((d) => d.trim()).filter(Boolean),
+    }).catch((err) => ({ ok: false, message: err.data?.message ?? err.message }));
+    setNotice(res?.ok === true
+      ? { tone: 'success', text: 'Saved. Buyers outside these districts will not be offered delivery for your items.' }
+      : { tone: 'warning', text: res?.message ?? 'Nothing was changed.' });
+    load();
+  };
+
+  if (coverage === null) return <AccountLayout title="Delivery coverage"><Spinner /></AccountLayout>;
+  if (!me?.vendorId) {
+    return (
+      <AccountLayout title="Delivery coverage">
+        <SellerPortalNav here="/account/seller/delivery-coverage" />
+        <Alert tone="info">This page is for sellers.</Alert>
+      </AccountLayout>
+    );
+  }
+  return (
+    <AccountLayout title="Delivery coverage">
+      <SellerPortalNav here="/account/seller/delivery-coverage" />
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+      <Panel title="The districts you deliver to">
+        <p className="text-[13px] text-nop-muted mb-3">
+          Leave this empty to deliver everywhere the shop delivers.
+        </p>
+        <label className="block">
+          <span className="block text-[12.5px] font-medium text-gray-700 mb-1">Districts, separated by a comma</span>
+          <input
+            aria-label="Districts, separated by a comma"
+            value={districts}
+            onChange={(e) => setDistricts(e.target.value)}
+            className="w-full border border-store-border px-2.5 py-1.5 text-[13px]"
+          />
+        </label>
+        <div className="mt-3">
+          <Button variant="brand" onClick={save}>Save</Button>
+        </div>
+      </Panel>
+      {areas.length > 0 && (
+        <Panel title="Districts the shop covers">
+          <ul className="text-[13px] grid gap-1 sm:grid-cols-2">
+            {areas.filter((a) => a.county).map((a) => (
+              <li key={a.id} className="flex items-center gap-2">
+                <span>{a.county}</span>
+                {a.locationType && <Badge tone="slate">{a.locationType}</Badge>}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+    </AccountLayout>
+  );
+}
