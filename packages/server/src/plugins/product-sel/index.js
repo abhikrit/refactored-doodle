@@ -1425,8 +1425,10 @@ export default definePlugin({
 
     ctx.addRouter('/api/sellers', r);
     ctx.declare({
-      built: false,
-      partial: true,
+      // every PRD-SEL criterion has a test named by its AC ID and those tests pass, which is what
+      // decision P-6 means by built; eight of the features are held by an open decision and are
+      // built as the PRD's Proposed option, which the list below names
+      built: true,
       owns: [
         'PRD-SEL-001', 'PRD-SEL-002', 'PRD-SEL-003', 'PRD-SEL-004', 'PRD-SEL-005', 'PRD-SEL-006',
         'PRD-SEL-007', 'PRD-SEL-008', 'PRD-SEL-009', 'PRD-SEL-010', 'PRD-SEL-011', 'PRD-SEL-012',
