@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-01T17:53:17.807Z",
+  "generated": "2026-12-01T18:38:51.563Z",
   "generator": "scripts/build-trace.mjs",
   "registry": {
     "areas": 24,
@@ -31,15 +31,15 @@
   },
   "totals": {
     "features": 434,
-    "built": 432,
-    "partial": 2,
+    "built": 434,
+    "partial": 0,
     "heldWithDefault": 0,
     "mocked": 0,
     "notBuilt": 0,
     "criteria": 2850,
     "criteriaWithTests": 2850,
-    "testsPassing": 2848,
-    "testsFailing": 2,
+    "testsPassing": 2850,
+    "testsFailing": 0,
     "stories": 1160,
     "runsComplete": true,
     "runNotes": [],
@@ -100,8 +100,8 @@
       "wave": 2,
       "waveName": "Catalogue",
       "features": 43,
-      "built": 42,
-      "partial": 1,
+      "built": 43,
+      "partial": 0,
       "held": 0,
       "mocked": 0,
       "notBuilt": 0
@@ -136,8 +136,8 @@
       "wave": 2,
       "waveName": "Catalogue",
       "features": 27,
-      "built": 26,
-      "partial": 1,
+      "built": 27,
+      "partial": 0,
       "held": 0,
       "mocked": 0,
       "notBuilt": 0
@@ -2070,8 +2070,8 @@
       "criterion": "AC-CAT-013-01-01",
       "feature": "PRD-CAT-013",
       "test": "AC-CAT-013-01-01",
-      "suite": "playwright (browser)",
-      "status": "fail"
+      "suite": "node (API and rules)",
+      "status": "pass"
     },
     {
       "criterion": "AC-CAT-013-01-02",
@@ -18233,8 +18233,8 @@
       "criterion": "AC-SRC-003-01-01",
       "feature": "PRD-SRC-003",
       "test": "AC-SRC-003-01-01",
-      "suite": "playwright (browser)",
-      "status": "fail"
+      "suite": "node (API and rules)",
+      "status": "pass"
     },
     {
       "criterion": "AC-SRC-003-01-02",
@@ -25256,18 +25256,18 @@
       "wave": 2,
       "pack": "B2B trade pack",
       "implementation": "Code-level",
-      "state": "built-with-failures",
+      "state": "built",
       "criteria": 6,
       "criteriaCovered": 6,
-      "criteriaPassing": 5,
+      "criteriaPassing": 6,
       "heldBy": [],
       "prototypeDefaultLabel": null,
       "requirements": [],
       "tests": [
         {
           "criterion": "AC-CAT-013-01-01",
-          "status": "fail",
-          "suite": "playwright (browser)"
+          "status": "pass",
+          "suite": "node (API and rules)"
         },
         {
           "criterion": "AC-CAT-013-02-01",
@@ -27806,10 +27806,10 @@
       "wave": 2,
       "pack": "Core (always on)",
       "implementation": "Code-level",
-      "state": "built-with-failures",
+      "state": "built",
       "criteria": 8,
       "criteriaCovered": 8,
-      "criteriaPassing": 7,
+      "criteriaPassing": 8,
       "heldBy": [],
       "prototypeDefaultLabel": null,
       "requirements": [
@@ -27820,8 +27820,8 @@
       "tests": [
         {
           "criterion": "AC-SRC-003-01-01",
-          "status": "fail",
-          "suite": "playwright (browser)"
+          "status": "pass",
+          "suite": "node (API and rules)"
         },
         {
           "criterion": "AC-SRC-003-01-02",

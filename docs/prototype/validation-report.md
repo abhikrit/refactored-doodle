@@ -11,11 +11,19 @@ repository, named next to it, not from a hand-written list.
 | Acceptance tests | `npm test` | **2 924 pass, 0 fail** — every test is named by the acceptance criterion it proves |
 | Browser tests | `npm run test:ui` | 51 suites in a real Chromium against the running app, one file at a time (about 50 minutes) |
 | Build | `npm run build` | the bundle builds clean |
-| Trace | `npm run trace` | `trace/trace.md`, `trace/trace.json`, `trace/coverage.html` regenerated from the test run |
+| Browser tests, in the trace's own run | `npm run trace` | **257 of 257 pass** |
+| Trace | `npm run trace` | **434 features = 434 built**, 2 850 AC-named tests, **2 850 pass, 0 fail**, reconciles, exit 0 |
 
-**Coverage: 2 850 of 2 850 acceptance criteria have a test named by their AC ID, across all 434
-features of all 24 areas.** No feature is scaffolded, stubbed out or silently green: a feature is
-reported built only when its own criteria pass as tests named by those criteria (decision P-6).
+**Coverage: 2 850 of 2 850 acceptance criteria have a passing test named by their AC ID, across
+all 434 features of all 24 areas.** No feature is scaffolded, stubbed out or silently green: a
+feature is reported built only when its own criteria pass as tests named by those criteria
+(decision P-6), and `trace/trace.md` is generated from the run, not written by hand. The run that
+produced it says so itself: `runsComplete: true`, with no suite cut short.
+
+Client requirement coverage, from the same run: **80 of 95** KTDA requirements and **374 of 411**
+Malawi Post requirements are demonstrated by a built feature. Every requirement that is not is
+marked in the source as a *project service — not a product feature*: hosting, hardware, legal
+work, content production and similar. No product requirement is undemonstrated.
 
 ## 2. What "built" includes
 
@@ -129,6 +137,8 @@ product or the tooling rather than in the assertion:
 | `IC-CHK-10` was never registered | No order could be attributed to an agent, so no commission could accrue |
 | The assistant was given every approved answer | An answer about delivery came back to a question about returns; it only sees content that matches the question now |
 | Four reads were unguarded | The SMS queue, the inbound log and two agent reads answered anyone who asked |
+| **A category page applied none of its filters** | The price range, brand, seller, stock, collection, attribute, district and delivery filters were read from the address, shown in the inputs and then dropped: they changed nothing on any category page. Found by the trace's own browser run, which is the only place the whole suite runs together |
+| A call-for-price page had no marked buy box | The product's own column is marked as the `overview`, the way native DefaultClean names it, so a check can tell it from the related-products blocks below |
 
 ## 7. Where to look next
 

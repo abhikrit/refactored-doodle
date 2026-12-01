@@ -1,6 +1,6 @@
 # Trace report
 
-Generated 2026-12-01T17:53:17.807Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
+Generated 2026-12-01T18:38:51.563Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
 
 ## 1. Reconciliation
 
@@ -11,15 +11,15 @@ its criteria tested and the rest not is partial, and is never counted as built.
 
 | State | Features | Meaning |
 |---|---|---|
-| Built and passing | 432 | Every AC of the feature has a passing test named by the AC ID |
-| Partly covered | 2 | Some ACs have passing tests, the rest have none yet |
+| Built and passing | 434 | Every AC of the feature has a passing test named by the AC ID |
+| Partly covered | 0 | Some ACs have passing tests, the rest have none yet |
 | Held, prototype default | 0 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
 | Mocked externally | 0 | External-system feature standing behind a mock adapter (P-3) |
 | Not built | 0 | No test named by any of its ACs ran in this report |
 | **Total** | **434** | reconciles: yes |
 
 Acceptance criteria in the product: 2850. Criteria with a test in this repository:
-2850 (2848 passing, 2 failing).
+2850 (2850 passing, 0 failing).
 Both test runs finished, so every figure above is a result and not an artefact of a run that stopped early.
 
 ## 2. Coverage by area and wave
@@ -30,10 +30,10 @@ Both test runs finished, so every figure above is a result and not an artefact o
 | 1 Foundation | IAM | Identity, access and accounts | 27 | 27 | 0 | 0 | 0 | 0 |
 | 1 Foundation | PLT | Platform foundation and multi-client configuration | 27 | 27 | 0 | 0 | 0 | 0 |
 | 1 Foundation | SEC | Security, audit and compliance | 15 | 15 | 0 | 0 | 0 | 0 |
-| 2 Catalogue | CAT | Catalogue and listings | 43 | 42 | 1 | 0 | 0 | 0 |
+| 2 Catalogue | CAT | Catalogue and listings | 43 | 43 | 0 | 0 | 0 | 0 |
 | 2 Catalogue | INV | Inventory and warehouses | 13 | 13 | 0 | 0 | 0 | 0 |
 | 2 Catalogue | SEL | Sellers and marketplace onboarding | 25 | 25 | 0 | 0 | 0 | 0 |
-| 2 Catalogue | SRC | Search, discovery and merchandising | 27 | 26 | 1 | 0 | 0 | 0 |
+| 2 Catalogue | SRC | Search, discovery and merchandising | 27 | 27 | 0 | 0 | 0 | 0 |
 | 3 Buy | CHK | Cart and checkout | 19 | 19 | 0 | 0 | 0 | 0 |
 | 3 Buy | ORD | Orders and B2B transactions (RFQ, contracts, requisitions, offers, group buying) | 28 | 28 | 0 | 0 | 0 | 0 |
 | 3 Buy | PAY | Payments, tax, settlement and reconciliation | 36 | 36 | 0 | 0 | 0 | 0 |
@@ -290,7 +290,7 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-CAT-012-01-03 | PRD-CAT-012 | node (API and rules) | pass |
 | AC-CAT-012-02-01 | PRD-CAT-012 | node (API and rules) | pass |
 | AC-CAT-012-02-02 | PRD-CAT-012 | node (API and rules) | pass |
-| AC-CAT-013-01-01 | PRD-CAT-013 | playwright (browser) | fail |
+| AC-CAT-013-01-01 | PRD-CAT-013 | node (API and rules) | pass |
 | AC-CAT-013-01-02 | PRD-CAT-013 | node (API and rules) | pass |
 | AC-CAT-013-02-01 | PRD-CAT-013 | node (API and rules) | pass |
 | AC-CAT-013-02-02 | PRD-CAT-013 | node (API and rules) | pass |
@@ -2599,7 +2599,7 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-SRC-002-01-03 | PRD-SRC-002 | node (API and rules) | pass |
 | AC-SRC-002-01-04 | PRD-SRC-002 | node (API and rules) | pass |
 | AC-SRC-002-01-05 | PRD-SRC-002 | node (API and rules) | pass |
-| AC-SRC-003-01-01 | PRD-SRC-003 | playwright (browser) | fail |
+| AC-SRC-003-01-01 | PRD-SRC-003 | node (API and rules) | pass |
 | AC-SRC-003-01-02 | PRD-SRC-003 | node (API and rules) | pass |
 | AC-SRC-003-01-03 | PRD-SRC-003 | node (API and rules) | pass |
 | AC-SRC-003-01-04 | PRD-SRC-003 | node (API and rules) | pass |
@@ -3044,7 +3044,7 @@ in the user interface and here.
 | PRD-CAT-010 | Import validation report | CAT | P1 | 2 | built | 4 | 4 | - |
 | PRD-CAT-011 | Catalogue API | CAT | P1 | 2 | built | 5 | 5 | API-01 / PAID-STUB / API-GW |
 | PRD-CAT-012 | Price tiers by customer group and quantity | CAT | P1 | 2 | built | 5 | 5 | - |
-| PRD-CAT-013 | Call-for-price / negotiable flag | CAT | P1 | 2 | built-with-failures | 6 | 5 | - |
+| PRD-CAT-013 | Call-for-price / negotiable flag | CAT | P1 | 2 | built | 6 | 6 | - |
 | PRD-CAT-014 | Product tax category | CAT | P1 | 2 | built | 3 | 3 | - |
 | PRD-CAT-015 | Cross-border trade fields | CAT | P1 | 2 | built | 5 | 5 | - |
 | PRD-CAT-016 | Product media | CAT | P1 | 2 | built | 8 | 8 | - |
@@ -3090,7 +3090,7 @@ in the user interface and here.
 | PRD-INV-013 | Inventory analytics | INV | P1 | 2 | built | 6 | 6 | - |
 | PRD-SRC-001 | Keyword search | SRC | P1 | 2 | built | 16 | 16 | - |
 | PRD-SRC-002 | Search-as-you-type | SRC | P1 | 2 | built | 5 | 5 | - |
-| PRD-SRC-003 | Faceted filters | SRC | P1 | 2 | built-with-failures | 8 | 7 | - |
+| PRD-SRC-003 | Faceted filters | SRC | P1 | 2 | built | 8 | 8 | - |
 | PRD-SRC-004 | Location and delivery-option discovery | SRC | P1 | 2 | built | 6 | 6 | - |
 | PRD-SRC-005 | Sorting options | SRC | P1 | 2 | built | 5 | 5 | - |
 | PRD-SRC-006 | Category browse | SRC | P1 | 2 | built | 5 | 5 | - |
