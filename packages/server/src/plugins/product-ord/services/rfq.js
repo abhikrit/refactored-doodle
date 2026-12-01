@@ -542,17 +542,56 @@ export async function createRequestForProductAsync({
   };
 }
 
+/**
+ * The second half of the IC-ORD-08 row: "quoted price in cart". The native Misc.RFQ
+ * GetShoppingCartItemUnitPriceEvent handler is what puts the accepted quote's price on the line, so
+ * this reports the price that handler set for a line, and who owns it. A caller such as
+ * AC-SVC-001-05-03 asks this instead of pricing a quoted line itself.
+ */
+export async function quotedPriceInCartAsync({
+  cartItemId = null, quoteId = null, productId = null, customerId = null,
+}) {
+  const line = cartItemId !== null
+    ? await repository('ShoppingCartItem').getByIdAsync(Number(cartItemId))
+    : await repository('ShoppingCartItem').getOneAsync((i) => (quoteId === null
+      || Number(i.priceFromQuoteId ?? 0) === Number(quoteId))
+      && (productId === null || Number(i.productId) === Number(productId))
+      && (customerId === null || Number(i.customerId ?? -1) === Number(customerId)));
+  if (!line) return { ok: false, message: 'no cart line for that quote' };
+  if (!line.priceFromQuoteId) {
+    return {
+      ok: false,
+      message: 'that cart line was not created from an accepted quote, so it carries no quoted price',
+      cartItemId: line.id,
+    };
+  }
+  const quote = await quoteRepo().getByIdAsync(Number(line.priceFromQuoteId));
+  return {
+    ok: true,
+    cartItemId: line.id,
+    productId: line.productId,
+    quoteId: line.priceFromQuoteId,
+    unitPrice: Number(line.unitPrice),
+    quoteStatus: quote?.status ?? null,
+    handler: 'GetShoppingCartItemUnitPriceEvent (Misc.RFQ)',
+    priceOwner: 'PRD-ORD-012',
+    contract: 'IC-ORD-08',
+  };
+}
+
 export function registerQuoteRequestContract() {
-  // the contract names one operation - "create quote request from a product" - which the callers
-  // spell RequestQuote or CreateRequestForProduct; both reach the same service
-  const OPERATIONS = ['RequestQuote', 'CreateRequestForProduct'];
+  // the contract row names two operations: "create quote request from a product" - which the
+  // callers spell RequestQuote or CreateRequestForProduct - and "quoted price in cart"
+  const CREATE = ['RequestQuote', 'CreateRequestForProduct', 'CreateQuoteRequest'];
+  const READ_PRICE = ['QuotedPriceInCart', 'GetQuotedUnitPrice'];
   return registerProvider('IC-ORD-08', {
     area: 'ORD',
     feature: 'PRD-ORD-012',
-    name: 'create quote request from a product',
-    operations: OPERATIONS,
+    name: 'create quote request from a product; quoted price in cart',
+    operations: [...CREATE, ...READ_PRICE],
     fn: async ({ operation, attributesXml = null, ...args }) => {
-      if (operation && !OPERATIONS.includes(operation)) {
+      if (operation && READ_PRICE.includes(operation)) return quotedPriceInCartAsync(args);
+      if (operation && !CREATE.includes(operation)) {
         return { ok: false, message: `IC-ORD-08 has no operation ${operation}` };
       }
       return createRequestForProductAsync({

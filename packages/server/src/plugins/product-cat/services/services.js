@@ -14,6 +14,7 @@ import { authorizeAsync } from '../../../core/permissions.js';
 import { getSettingAsync } from '../../../core/settings.js';
 import { resource } from '../../../core/messages.js';
 import { providers, registerProvider } from '../../../core/providers.js';
+import { isFeatureBuilt } from '../../../core/plugin-host.js';
 import { insertProductAsync } from './products.js';
 
 const now = () => new Date().toISOString();
@@ -186,7 +187,10 @@ export async function serviceViewAsync({ productId, storeId = 1 }) {
   const product = await productRepo().getByIdAsync(Number(productId));
   if (!product) return { ok: false, message: 'no such product' };
   const service = await serviceRecordAsync({ productId });
-  const priceModel = providers('IC-SVC-02').find((p) => p.feature === 'PRD-SVC-001') ?? null;
+  // AC-CAT-026-02-01: the SVC-001 price model is shown only when SVC-001 is delivered. The PRD
+  // names no contract for that, so CAT asks the plugin host whether the feature is built rather
+  // than probing IC-SVC-02, which the PRD defines for voucher validation.
+  const priceModel = isFeatureBuilt('PRD-SVC-001') ? { feature: 'PRD-SVC-001' } : null;
   return {
     ok: true,
     description: product.fullDescription,
@@ -300,7 +304,7 @@ const takenOfAsync = async (slotId) => (await bookingRepo()
  * and the outlets they belong to. A full slot is not selectable.
  */
 export async function freeSlotsAsync({
-  productId, from = new Date(), days = 14, storePickupPointId = null, storeId = 1,
+  productId, from = new Date(), days = 14, storePickupPointId = null, areaId = null, storeId = 1,
 }) {
   const until = new Date(new Date(from).getTime() + days * 86400000);
   const slots = (await slotRepo().getAllAsync((s) => Number(s.productId) === Number(productId)
@@ -338,15 +342,38 @@ export async function freeSlotsAsync({
     byDay[row.day] = byDay[row.day] ?? [];
     byDay[row.day].push(row);
   }
-  const resourcesAsked = providers('IC-SVC-01').length > 0;
+  // AC-CAT-027-01-02: with the Services pack installed, the location step comes first and the
+  // slots are limited to the resources SVC-002 says may serve (IC-SVC-01 GetEligibleResources).
+  // Without it, the slots are the ones staff defined and no location or resource step is shown.
+  const [svc] = providers('IC-SVC-01');
+  const resourcesAsked = svc?.fn !== undefined;
+  let offered = rows;
+  let eligibleResourceIds = null;
+  if (resourcesAsked) {
+    const answer = await svc.fn({
+      operation: 'GetEligibleResources', productId: Number(productId), areaId, storeId,
+    });
+    eligibleResourceIds = (answer?.resources ?? []).map((r) => Number(r.resourceId));
+    // a slot staff defined without a resource stays on offer: SVC limits only its own slots
+    offered = rows.filter((r) => r.resourceId === null
+      || eligibleResourceIds.includes(Number(r.resourceId)));
+  }
+  const locationStepFirst = resourcesAsked && isFeatureBuilt('PRD-SVC-006');
   return {
     ok: true,
-    slots: rows,
+    slots: offered,
+    allSlots: rows,
     byDay,
-    free: rows.filter((r) => r.selectable),
+    free: offered.filter((r) => r.selectable),
     outlets: [...new Set(rows.map((r) => r.outlet).filter(Boolean))],
+    locationStep: locationStepFirst
+      ? { first: true, owner: 'PRD-SVC-006' }
+      : { first: false, owner: 'PRD-SVC-006', note: 'no location step is shown: PRD-SVC-006 is not installed' },
+    slotsLimitedToEligibleResources: resourcesAsked,
+    eligibleResourceIds,
+    slotsHiddenByEligibility: resourcesAsked ? rows.length - offered.length : 0,
     resourceChoice: resourcesAsked
-      ? { asked: true, owner: 'PRD-SVC-002' }
+      ? { asked: true, owner: 'PRD-SVC-002', contract: 'IC-SVC-01 GetEligibleResources' }
       : {
         asked: false,
         owner: 'PRD-SVC-002',

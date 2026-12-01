@@ -574,7 +574,15 @@
       "connectortimeoutseconds": "number",
       "connectorretrycount": "number",
       "financealertrecipients": "array"
-    }
+    },
+    "svc": [
+      "servicessettings.rentalholdminutes",
+      "servicessettings.signoffwindowhours",
+      "servicessettings.noshowgraceminutes",
+      "servicessettings.balanceoverdueaction",
+      "servicessettings.serviceprovidersellertype",
+      "servicessettings.vouchercodelength"
+    ]
   },
   "removedIn500": {
     "customersettings.phonenumbervalidationuseregex": "removed in 5.00: 5.00 validates phone numbers with libphonenumber when CustomerSettings.PhoneNumberValidationEnabled is on",

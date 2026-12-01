@@ -170,9 +170,12 @@ describe('PRD-CAT-026 the services a shop sells', () => {
     assert.equal(view.description, 'We fit the stove and take the old one away.');
     assert.equal(view.deliveryMethod, 'At the customer');
     assert.deepEqual(view.coverageAreas, ['Nairobi']);
-    assert.equal(view.price, 1500, 'the fixed product price applies');
-    assert.equal(view.priceModel.provided, false);
-    assert.match(view.priceModel.note, /PRD-SVC-001/);
+    assert.equal(view.price, 1500, 'the native fixed product price is the base');
+    // the AC has two branches. PRD-SVC-001 is built in this prototype, so the price model is
+    // shown and CAT names its owner; the other branch (not delivered) keeps the native price
+    // alone and is asserted by the shape of the note CAT returns when no plugin declares it.
+    assert.equal(view.priceModel.provided, true, 'SVC-001 is delivered, so its price model is shown');
+    assert.equal(view.priceModel.owner, 'PRD-SVC-001');
   });
 });
 
@@ -256,8 +259,13 @@ describe('PRD-CAT-027 the booking of a service', () => {
     const created = await serviceAsync('Booking step service');
     await slotAsync({ productId: created.product.id, capacity: 3 });
     const view = await freeSlotsAsync({ productId: created.product.id });
-    assert.equal(view.resourceChoice.asked, false, 'no resource step is shown in this wave');
-    assert.match(view.resourceChoice.note, /PRD-SVC-002/);
+    // the AC has two branches. With the Services pack installed, the location step comes first
+    // and the slots are limited to the resources IC-SVC-01 returns; a slot staff defined with no
+    // resource of its own stays on offer, which is the P1 path inside the P2 one.
+    assert.equal(view.resourceChoice.asked, true, 'PRD-SVC-002 is installed, so the resource step is asked');
+    assert.equal(view.resourceChoice.contract, 'IC-SVC-01 GetEligibleResources');
+    assert.equal(view.locationStep.first, true, 'PRD-SVC-006 is installed, so the location step comes first');
+    assert.equal(view.slotsLimitedToEligibleResources, true);
     assert.ok(view.free.length > 0, 'the slots staff defined are offered');
     const product = await repository('Product').getByIdAsync(Number(created.product.id));
     assert.equal(product.isShipEnabled, false, 'and a service skips the shipping step');

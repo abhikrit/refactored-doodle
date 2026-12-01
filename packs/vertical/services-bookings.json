@@ -4,7 +4,13 @@
   "name": "Services and bookings pack",
   "version": "0.1.0",
   "description": "Service listings, booking slots, coverage areas (CAT-026, CAT-027, SVC).",
-  "settings": {},
+  "settings": {
+    "servicessettings.rentalholdminutes": 20,
+    "servicessettings.signoffwindowhours": 72,
+    "servicessettings.noshowgraceminutes": 30,
+    "servicessettings.balanceoverdueaction": "remind",
+    "servicessettings.vouchercodelength": 8
+  },
   "features": {
     "PRD-CAT-026": true,
     "PRD-CAT-027": true,
@@ -36,5 +42,8 @@
       "P2": 10,
       "P3": 0
     }
-  }
+  },
+  "_notStatedInSource": [
+    "Every PRD-SVC setting is \"Not stated\" in SVC section 10.2 for both KTDA and Malawi Post: the rental hold time (AC-SVC-008-02-02), the sign-off window (AC-SVC-005-02-02), the no-show grace period (AC-SVC-003-04-01), the balance-overdue action (AC-SVC-004-03-03) and the voucher code length (BR-SVC-070). The five values here are prototype values with no hidden fallback: unset, each function that reads one reports the gap and does nothing rather than guessing. servicessettings.serviceprovidersellertype stays unset on purpose, because no source names which SEL-010 seller type is the service-provider category (AC-SVC-002-05-01, FC-M11-014); until a client sets it, no vendor is in the category. Per-service values - pricing models and unit labels, cancellation, no-show, deposit, sign-off, reminder and service-level policies, rental units, voucher validity and uses - are rows of SVC entities, never setting keys (BR-SVC-101). SVC holds no credential, key or token setting at all."
+  ]
 }

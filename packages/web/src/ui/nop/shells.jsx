@@ -623,6 +623,7 @@ const ADMIN_NAV = [
       { label: 'My round (courier)', to: '/field/round' },
       { label: 'Payments', to: '/admin/sales/payments' },
       { label: 'Checkout exceptions', to: '/admin/sales/checkout-exceptions' },
+      { label: 'Service orders', to: '/admin/sales/service-orders' },
       { label: 'Order changes waiting for approval', to: '/admin/sales/order-changes' },
       { label: 'Holds, service levels and subscriptions', to: '/admin/sales/holds' },
       { label: 'Offers, requests, deals and schemes', to: '/admin/sales/programmes' },
@@ -717,6 +718,7 @@ const ADMIN_NAV = [
       { label: 'Fiscal calendar', to: '/admin/configuration/fiscal-calendar' },
       { label: 'Translation management', to: '/admin/configuration/translation' },
       { label: 'Financial partners', to: '/admin/configuration/finance-partners' },
+      { label: 'Service policies', to: '/admin/configuration/service-policies' },
       { label: 'Payment methods', to: '/admin/configuration/payment-methods' },
       { label: 'Payment methods and routing rules', to: '/admin/configuration/payment-routing' },
       { label: 'Fee schedules', to: '/admin/configuration/fee-schedules' },
@@ -792,6 +794,7 @@ const ADMIN_NAV = [
   {
     label: 'Reports',
     children: [
+      { label: 'Service reports', to: '/admin/reports/service-reports' },
       { label: 'Catalogue analytics', to: '/admin/reports/catalogue-analytics' },
       { label: 'Popular search terms', to: '/admin/reports/search-terms' },
       { label: 'Delivery performance', to: '/admin/reports/delivery-performance' },

@@ -175,6 +175,11 @@ import {
   AdminEgovApplications, AdminEgovAgency, AdminEgovRemittance, AdminEgovOutlet,
 } from './surfaces/admin/egv.jsx';
 import { AdminFinancePartners, AdminSubsidySchemes } from './surfaces/admin/fin.jsx';
+import { AdminServicePolicies, AdminServiceOrders, AdminServiceReports } from './surfaces/admin/svc.jsx';
+import {
+  AccountServiceOrders, AccountBookings, AccountVouchers, AccountDownloads,
+  AccountSellerResources, AccountSellerServiceOrders, VoucherRedemption, OutletVoucherRedemption,
+} from './surfaces/storefront/svc.jsx';
 import {
   AccountSellerFinance, AccountSellerRepayments, AccountSellerInvoiceFinance,
   AccountFinanceConsents, AccountFinanceReferrals, AccountInsurance,
@@ -377,6 +382,19 @@ export default function App() {
               <Route path="/admin/customers/egov-agency" element={<AdminEgovAgency />} />
               <Route path="/admin/reports/egov-remittance" element={<AdminEgovRemittance />} />
               <Route path="/admin/sales/egov-counter" element={<AdminEgovOutlet />} />
+              {/* PRD-SVC section 11.1: the services screens */}
+              <Route path="/admin/configuration/service-policies" element={<AdminServicePolicies />} />
+              <Route path="/admin/sales/service-orders" element={<AdminServiceOrders />} />
+              <Route path="/admin/reports/service-reports" element={<AdminServiceReports />} />
+              <Route path="/account/service-orders" element={<AccountServiceOrders />} />
+              <Route path="/account/bookings" element={<AccountBookings />} />
+              <Route path="/account/vouchers" element={<AccountVouchers />} />
+              <Route path="/account/downloads" element={<AccountDownloads />} />
+              <Route path="/account/seller/resources" element={<AccountSellerResources />} />
+              <Route path="/account/seller/service-orders" element={<AccountSellerServiceOrders />} />
+              <Route path="/account/seller/vouchers" element={<VoucherRedemption />} />
+              <Route path="/outlet/vouchers" element={<OutletVoucherRedemption />} />
+
               {/* PRD-FIN section 11.1: the financial-services screens */}
               <Route path="/account/seller/finance" element={<AccountSellerFinance />} />
               <Route path="/account/seller/repayments" element={<AccountSellerRepayments />} />

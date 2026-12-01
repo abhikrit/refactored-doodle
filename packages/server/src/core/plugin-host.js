@@ -35,8 +35,11 @@ export function definePlugin(definition) {
 }
 
 const loaded = new Map();
+// every plugin's declaration, so another module can ask whether a PRD feature is built
+let allDeclarations = [];
 
 export async function loadPluginsAsync({ root, mocks = {} }) {
+  allDeclarations = [];
   const dir = join(root, 'packages', 'server', 'src', 'plugins');
   const entries = readdirSync(dir, { withFileTypes: true })
     .filter((e) => e.isDirectory() && e.name.startsWith('product-'))
@@ -86,7 +89,11 @@ export async function loadPluginsAsync({ root, mocks = {} }) {
       },
       // registration sinks
       addRouter: (path, router) => routers.push({ area, path, router }),
-      declare: (what) => declarations.push({ area, ...what }),
+      declare: (what) => {
+        const row = { area, ...what };
+        declarations.push(row);
+        allDeclarations.push(row);
+      },
     };
     // AC-PLT-003-01-04: a plugin owns the keys of its own area prefix; the pack loader accepts a
     // key only when the native catalogue or an installed plugin knows it.
@@ -116,4 +123,15 @@ export async function loadPluginsAsync({ root, mocks = {} }) {
 
 export function loadedPlugins() {
   return [...loaded.values()];
+}
+
+/**
+ * Whether an installed plugin declares this PRD feature as built. A module that must behave
+ * differently when another module's feature is present asks this rather than probing a contract
+ * the PRD defines for something else.
+ */
+export function isFeatureBuilt(featureId) {
+  const wanted = String(featureId).toUpperCase();
+  return allDeclarations.some((d) => (d.builtFeatures ?? [])
+    .map((f) => String(f).toUpperCase()).includes(wanted));
 }
