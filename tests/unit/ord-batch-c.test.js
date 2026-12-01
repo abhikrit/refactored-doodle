@@ -306,18 +306,6 @@ describe('PRD-ORD-006 partial fulfilment approval', () => {
     const m = mark();
     const made = await subOrderAsync(m, { items: 1, paid: true });
     await acceptTaskAsync({ taskId: made.task.id, customer: made.seller });
-    const token = `ret-${m}`;
-    const raised = [];
-    registerProvider('IC-RET-04', {
-      area: 'RET',
-      feature: 'PRD-RET-005',
-      name: `the refund-trigger owner of the test ${token}`,
-      fn: async (args) => {
-        if (args.operation !== 'RaiseRefundTrigger') return { ok: false };
-        raised.push(args);
-        return { ok: true, trigger: { id: `RT-${m}`, state: 'Raised' } };
-      },
-    });
     const proposed = await withSettingsAsync(
       { 'ord.partialsupplyenabled': true },
       () => proposePartialSupplyAsync({
@@ -337,9 +325,14 @@ describe('PRD-ORD-006 partial fulfilment approval', () => {
     assert.equal(accepted.stockReturned, false, 'no stock is returned');
     assert.equal(accepted.nativeItemEditUsed, false, 'and the native item edit is not used');
     assert.equal(accepted.rule, 'BR-ORD-033');
-    assert.ok(raised.length === 1, 'the refund trigger is raised once');
-    assert.equal(raised[0].sourceType, 'PartialSupply');
-    assert.equal(raised[0].lines[0].quantity, 1, 'with the line and its quantity');
+    // the refund trigger is raised with PRD-RET-005, the one owner of refund triggers
+    const raised = await repository('RefundTrigger')
+      .getAllAsync((t) => t.sourceType === 'PartialSupply'
+        && String(t.sourceId) === String(proposed.proposal.id));
+    assert.equal(raised.length, 1, 'the refund trigger is raised once');
+    assert.equal(raised[0].idempotencyKey,
+      `RET-PartialSupply-${proposed.proposal.id}-${made.items[0].id}`, 'with its own key');
+    assert.equal(raised[0].quantity, 1, 'with the line and its quantity');
     assert.equal(accepted.refundRaisedFirst, true, 'before any line changed');
     const item = await repository('OrderItem').getByIdAsync(made.items[0].id);
     assert.equal(item.quantity, 2);

@@ -30,6 +30,12 @@ import {
   AdminDocumentRequirements, AdminExportDocumentSet,
 } from './surfaces/admin/doc.jsx';
 import {
+  AdminReturns, AdminCases, AdminReturnRules, AdminReturnsReport,
+} from './surfaces/admin/ret.jsx';
+import {
+  ReturnForm, AccountReturns, AccountCases, SellerReturns,
+} from './surfaces/storefront/returns.jsx';
+import {
   AccountSellerStatements, AccountSellerCommissionInvoices,
 } from './surfaces/storefront/seller-money.jsx';
 import {
@@ -221,6 +227,10 @@ export default function App() {
               <Route path="/account/documents" element={store(<AccountDocuments />)} />
               <Route path="/account/seller/documents" element={store(<SellerDocuments />)} />
               <Route path="/documents/verify/:verificationCode" element={store(<DocumentVerificationPage />)} />
+              <Route path="/account/returns/new/:orderNumber" element={store(<ReturnForm />)} />
+              <Route path="/account/returns" element={store(<AccountReturns />)} />
+              <Route path="/account/cases" element={store(<AccountCases />)} />
+              <Route path="/account/seller/returns" element={store(<SellerReturns />)} />
               <Route path="/account/seller/quotes" element={store(<AccountSellerQuotes />)} />
               <Route path="/account/seller/verification" element={store(<AccountSellerVerification />)} />
               <Route path="/account/seller/payout-accounts" element={store(<AccountPayoutAccounts />)} />
@@ -326,6 +336,10 @@ export default function App() {
               <Route path="/admin/system/document-review" element={<AdminDocumentReview />} />
               <Route path="/admin/configuration/document-requirements" element={<AdminDocumentRequirements />} />
               <Route path="/admin/sales/export-papers" element={<AdminExportDocumentSet />} />
+              <Route path="/admin/sales/returns" element={<AdminReturns />} />
+              <Route path="/admin/sales/cases" element={<AdminCases />} />
+              <Route path="/admin/configuration/return-rules" element={<AdminReturnRules />} />
+              <Route path="/admin/reports/returns" element={<AdminReturnsReport />} />
               <Route path="/admin/configuration/order-numbers" element={<AdminOrderNumbering />} />
               <Route path="/admin/sales/orders/:orderNumber" element={<AdminOrderDetails />} />
               <Route path="/admin/sales/checkout-exceptions" element={<AdminCheckoutExceptions />} />

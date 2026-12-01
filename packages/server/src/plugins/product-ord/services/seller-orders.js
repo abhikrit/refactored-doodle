@@ -532,6 +532,37 @@ export async function decidePartialSupplyAsync({
   const who = actor ?? customer?.email ?? (byTask ? 'the partial-supply task' : 'the buyer');
   const lines = await proposalLinesAsync(proposal.id);
 
+  // AC-ORD-006-01-01: the refund trigger comes first, before any line changes, and only
+  // PRD-RET-005 raises it. It is raised before the order lock is taken, because the refund owner
+  // takes the same named lock itself (BR-PAY-013) and a named lock is not re-entrant.
+  const paid = decision === 'accept'
+    && ['Paid', 'Authorized', 'PartiallyRefunded'].includes(order.paymentStatus ?? '');
+  let refund = null;
+  if (paid) {
+    const [ret] = providers('IC-RET-04');
+    if (ret) {
+      refund = await ret.fn({
+        operation: 'RaiseRefundTrigger',
+        sourceModule: 'ORD',
+        sourceType: 'PartialSupply',
+        sourceId: proposal.id,
+        orderId: order.id,
+        lines: lines.map((l) => ({
+          orderItemId: l.orderItemId, quantity: l.unavailableQty, amount: l.amount,
+        })),
+        reason: 'the seller could not supply these lines',
+        storeId,
+      }).catch((err) => ({ ok: false, message: err.message }));
+    } else {
+      refund = {
+        ok: false,
+        hostInstalled: false,
+        owner: 'PRD-RET-005',
+        note: 'the refund-trigger owner is not installed in this wave, so no refund was raised',
+      };
+    }
+  }
+
   const result = await withLockAsync(payOrderLockKey(order.id), async () => {
     if (decision === 'reject') {
       const cancelled = await cancelOrderAsync({
@@ -550,33 +581,6 @@ export async function decidePartialSupplyAsync({
         route: 'PRD-ORD-004 cancellation',
         refundRaisedBy: 'PRD-RET-005 (Cancellation trigger)',
       };
-    }
-    // the refund trigger comes first, and only PRD-RET-005 raises it
-    const paid = ['Paid', 'Authorized', 'PartiallyRefunded'].includes(order.paymentStatus ?? '');
-    let refund = null;
-    if (paid) {
-      const [ret] = providers('IC-RET-04');
-      if (ret) {
-        refund = await ret.fn({
-          operation: 'RaiseRefundTrigger',
-          sourceModule: 'ORD',
-          sourceType: 'PartialSupply',
-          sourceId: proposal.id,
-          orderId: order.id,
-          lines: lines.map((l) => ({
-            orderItemId: l.orderItemId, quantity: l.unavailableQty, amount: l.amount,
-          })),
-          reason: 'the seller could not supply these lines',
-          storeId,
-        }).catch((err) => ({ ok: false, message: err.message }));
-      } else {
-        refund = {
-          ok: false,
-          hostInstalled: false,
-          owner: 'PRD-RET-005',
-          note: 'the refund-trigger owner is not installed in this wave, so no refund was raised',
-        };
-      }
     }
     const autoTotals = await getSettingAsync('ordersettings.autoupdateordertotalsonediting', storeId);
     const reduced = [];

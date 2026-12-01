@@ -533,12 +533,16 @@ export async function draftContractAsync({
     storeId: Number(storeId),
   });
   for (const party of filled.parties) {
+    // a party named by an e-mail address is the customer who holds it
+    // eslint-disable-next-line no-await-in-loop
+    const named = party.customerId ? null : await repository('Customer')
+      .getOneAsync((c) => c.email === party.name);
     // eslint-disable-next-line no-await-in-loop
     await partyRepo().insertAsync({
       contractId: contract.id,
       role: party.role ?? 'party',
       name: party.name ?? null,
-      customerId: party.customerId ?? null,
+      customerId: party.customerId ?? named?.id ?? null,
       vendorId: party.vendorId ?? null,
       signerQuorum: party.signerQuorum ?? 1,
       signerCount: party.signerCount ?? 1,

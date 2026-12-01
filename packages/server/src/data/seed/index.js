@@ -476,6 +476,8 @@ async function seedCustomersAsync(clientId) {
     { email: 'courier.one@example.com', firstName: 'Yamikani', lastName: 'Phiri', roles: ['Courier'], password: 'demo' },
     { email: 'courier.two@example.com', firstName: 'Thoko', lastName: 'Nyirenda', roles: ['Courier'], password: 'demo' },
     { email: 'support@example.com', firstName: 'Support', lastName: 'Agent', roles: ['Support'], password: 'demo' },
+    // PRD-RET-008: external escalation and the case file belong to a support manager
+    { email: 'support.manager@example.com', firstName: 'Support', lastName: 'Manager', roles: ['SupportManager'], password: 'demo' },
     { email: 'auditor@example.com', firstName: 'External', lastName: 'Auditor', roles: ['Auditor'], password: 'demo' },
     {
       email: 'operations@example.com', firstName: 'Operations', lastName: 'Supervisor', roles: ['Operations'], password: 'demo', authorityLimits: { approval: 250000 },
@@ -788,6 +790,49 @@ async function seedInnerAsync({ clientId, report }) {
     await contracts.saveContractTemplateAsync({ ...template, storeId: 1, system: true });
   }
 
+  // PRD-RET-001 to 008: the return reasons and actions, the eligibility rules, the shipping
+  // models and destinations, the fee rules, the issue types, the service levels and the
+  // escalation matrix are configuration, so they come from the applied pack.
+  const retBlock = report.entities?.returns ?? null;
+  if (retBlock) {
+    const ret = {
+      eligibility: await import('../../plugins/product-ret/services/eligibility.js'),
+      fees: await import('../../plugins/product-ret/services/fees.js'),
+      logistics: await import('../../plugins/product-ret/services/logistics.js'),
+      cases: await import('../../plugins/product-ret/services/cases.js'),
+    };
+    for (const reason of retBlock.reasons ?? []) {
+      await repository('ReturnRequestReason').insertAsync({ ...reason, storeId: 1 });
+    }
+    for (const action of retBlock.actions ?? []) {
+      await repository('ReturnRequestAction').insertAsync({ ...action, storeId: 1 });
+    }
+    for (const rule of retBlock.rules ?? []) {
+      await ret.eligibility.saveRuleAsync({ ...rule, storeId: 1, system: true });
+    }
+    for (const model of retBlock.shippingModels ?? []) {
+      await ret.logistics.saveShippingModelAsync({ ...model, storeId: 1, system: true });
+    }
+    for (const rule of retBlock.destinationRules ?? []) {
+      await ret.logistics.saveDestinationRuleAsync({ ...rule, storeId: 1, system: true });
+    }
+    for (const rule of retBlock.feeRules ?? []) {
+      await ret.fees.saveFeeRuleAsync({ ...rule, storeId: 1, system: true });
+    }
+    for (const type of retBlock.issueTypes ?? []) {
+      await ret.cases.saveIssueTypeAsync({ ...type, storeId: 1, system: true });
+    }
+    for (const policy of retBlock.slaPolicies ?? []) {
+      await ret.cases.saveSlaPolicyAsync({ ...policy, storeId: 1, system: true });
+    }
+    for (const level of retBlock.escalationLevels ?? []) {
+      await ret.cases.saveEscalationLevelAsync({ ...level, storeId: 1, system: true });
+    }
+    for (const rule of retBlock.triageRules ?? []) {
+      await ret.cases.saveTriageRuleAsync({ ...rule, storeId: 1, system: true });
+    }
+  }
+
   const reasonBlock = report.entities?.reasonCodes ?? null;
   if (reasonBlock) {
     const { saveReasonCodeAsync } = await import('../../plugins/product-ord/services/interventions.js');
@@ -820,6 +865,9 @@ async function seedInnerAsync({ clientId, report }) {
       requestTypes: (await repository('RequestType').getAllAsync()).length,
       incoterms: (await repository('Incoterm').getAllAsync()).length,
       documentTemplates: (await repository('DocumentTemplate').getAllAsync()).length,
+      returnReasons: (await repository('ReturnRequestReason').getAllAsync()).length,
+      returnShippingModels: (await repository('ReturnShippingModel').getAllAsync()).length,
+      issueTypes: (await repository('IssueType').getAllAsync()).length,
       ...adm,
     },
     placeholders: catalogue.placeholders ?? [],

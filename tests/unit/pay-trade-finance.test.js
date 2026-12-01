@@ -418,17 +418,6 @@ describe('PRD-PAY-007 money held and released in stages', () => {
     const opened = await openEscrowAsync({
       orderId: order.id, stages: stagesFor(order.total), actor: 'finance@example.com',
     });
-    const seen = [];
-    registerProvider('IC-RET-01', {
-      area: 'RET',
-      feature: 'PRD-RET-007 (stand-in for the case service)',
-      name: 'open case',
-      fn: async (request) => {
-        if (request.operation !== 'OpenCase') return {};
-        seen.push(request);
-        return { case: { id: 7701, type: request.type, state: 'Open' } };
-      },
-    });
     const disputed = await openEscrowDisputeAsync({
       orderNumber: order.orderNumber, raisedBy: 'export.buyer@example.com', statement: 'the tea never arrived',
     });
@@ -438,7 +427,11 @@ describe('PRD-PAY-007 money held and released in stages', () => {
     assert.equal(disputed.sourceModule, 'PAY');
     assert.equal(disputed.agreementReference, `escrow agreement ${opened.agreement.id}`);
     assert.equal(disputed.payKeepsNoCaseRecord, true);
-    const request = seen.find((x) => Number(x.orderId) === Number(order.id));
+    // the case itself belongs to PRD-RET-007, which opens it through IC-RET-01
+    const request = await repository('DisputeCase')
+      .getOneAsync((c) => Number(c.orderId ?? -1) === Number(order.id)
+        && c.type === 'PaymentDispute');
+    assert.ok(request, 'RET opened the case');
     assert.equal(request.type, 'PaymentDispute');
     assert.equal(request.sourceModule, 'PAY');
     assert.equal(request.sourceReference, `escrow agreement ${opened.agreement.id}`);

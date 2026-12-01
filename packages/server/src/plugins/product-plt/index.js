@@ -144,18 +144,6 @@ export default definePlugin({
         code: 'crm.ratings', owningModule: 'Product.CRM', entity: 'Rating', dateField: 'createdOnUtc', allowedActions: ['Anonymise', 'Delete'], personalData: true, moduleBuilt: false,
       },
       {
-        code: 'ret.returndata', owningModule: 'Product.RET', entity: 'ReturnRequest', dateField: 'createdOnUtc', allowedActions: ['Archive', 'Delete'], holdCheckName: 'an open return', holdCheck: async (row) => !['Closed', 'Cancelled', 'Refunded'].includes(row?.status), note: 'registered here until PRD-RET is built',
-      },
-      {
-        code: 'ret.disputecases', owningModule: 'Product.RET', entity: 'DisputeCase', dateField: 'createdOnUtc', allowedActions: ['Archive', 'Delete'], moduleBuilt: false,
-      },
-      {
-        code: 'ret.casemessages', owningModule: 'Product.RET', entity: 'CaseMessage', dateField: 'createdOnUtc', allowedActions: ['Archive', 'Delete'], personalData: true, moduleBuilt: false,
-      },
-      {
-        code: 'ret.evidencedownloads', owningModule: 'Product.RET', entity: 'Download', dateField: 'createdOnUtc', allowedActions: ['Archive', 'Delete'], note: 'evidence Downloads',
-      },
-      {
         code: 'ai.chattranscripts', owningModule: 'Product.AI', entity: 'ChatTranscript', dateField: 'createdOnUtc', allowedActions: ['Archive', 'Anonymise', 'Delete'], personalData: true, moduleBuilt: false, note: 'PRD-AI-003 chat transcripts',
       },
     ]) registerRecordTypeAsync(descriptor);

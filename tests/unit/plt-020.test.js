@@ -295,7 +295,8 @@ describe('PRD-PLT-020 the rules and the run', () => {
     // the hold check a registered type supplies
     await rule({ recordType: 'ret.returndata', period: 30, unit: 'days', action: 'Delete' });
     const open = await repository('ReturnRequest').insertAsync({ status: 'Requested', reference: 'RET-OPEN', createdOnUtc: daysAgo(120) });
-    const closed = await repository('ReturnRequest').insertAsync({ status: 'Closed', reference: 'RET-CLOSED', createdOnUtc: daysAgo(120) });
+    // a finished return, in one of the end states of SM-RET-01
+    const closed = await repository('ReturnRequest').insertAsync({ status: 'Refunded', reference: 'RET-CLOSED', createdOnUtc: daysAgo(120) });
 
     const held = await api.get(`/api/platform/retention/hold?recordType=ret.returndata&entityId=${open.id}`, SESSIONS.admin);
     assert.equal(held.held, true);
@@ -313,7 +314,7 @@ describe('PRD-PLT-020 the rules and the run', () => {
     assert.equal(second.counts.find((c) => c.recordType === 'ret.returndata').held, 1);
     assert.ok(await repository('ReturnRequest').getByIdAsync(open.id));
 
-    await repository('ReturnRequest').updateAsync({ ...open, status: 'Closed' });
+    await repository('ReturnRequest').updateAsync({ ...open, status: 'Refunded' });
     const third = await run({ recordType: 'ret.returndata' });
     assert.equal(third.counts.find((c) => c.recordType === 'ret.returndata').deleted, 1, 'and is processed once it is no longer held');
     assert.equal(await repository('ReturnRequest').getByIdAsync(open.id), null);

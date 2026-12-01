@@ -252,6 +252,10 @@ export const ACCOUNT_NAV = [
   // DOC-002: the buyer's and the seller's own papers, kept once and attached when asked for
   { to: '/account/documents', label: 'My documents' },
   { to: '/account/seller/documents', label: 'My documents (seller)' },
+  // RET-001, RET-003, RET-007 and RET-011: what the shopper sent back and the cases they raised
+  { to: '/account/returns', label: 'Things I sent back' },
+  { to: '/account/cases', label: 'My cases' },
+  { to: '/account/seller/returns', label: 'Returns to handle (seller)' },
 ];
 
 /**

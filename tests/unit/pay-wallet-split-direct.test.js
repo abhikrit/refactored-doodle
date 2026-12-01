@@ -754,18 +754,6 @@ describe('PRD-PAY-035 the buyer pays the seller, not the shop', () => {
       assert.match(recorded.recordedThrough, /IOrderProcessingService/);
       assert.equal(recorded.moneyMovedByThePlatform, false);
       assert.equal(recorded.orderPaymentStatus, 'PartiallyRefunded');
-
-      const seen = [];
-      registerProvider('IC-RET-01', {
-        area: 'RET',
-        feature: 'PRD-RET-007 (stand-in for the case service)',
-        name: 'open case',
-        fn: async (request) => {
-          if (request.operation !== 'OpenCase') return {};
-          seen.push(request);
-          return { case: { id: 8801, type: request.type, state: 'Open' } };
-        },
-      });
       const contested = await contestSellerRefundAsync({
         orderNumber: placed.order.orderNumber,
         statement: 'the seller never sent the money back',
@@ -775,7 +763,11 @@ describe('PRD-PAY-035 the buyer pays the seller, not the shop', () => {
       assert.equal(contested.caseType, 'PaymentDispute');
       assert.equal(contested.sourceModule, 'PAY-035');
       assert.equal(contested.sourceReference, 'TILL-REF-9910');
-      assert.equal(seen[0].sourceReference, 'TILL-REF-9910');
+      // the case itself belongs to PRD-RET-007, opened through IC-RET-01
+      const row = await repository('DisputeCase')
+        .getOneAsync((c) => c.sourceReference === 'TILL-REF-9910');
+      assert.ok(row, 'RET opened the case');
+      assert.equal(row.type, 'PaymentDispute');
     });
   });
 

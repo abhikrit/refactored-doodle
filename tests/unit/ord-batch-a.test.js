@@ -379,16 +379,15 @@ describe('PRD-ORD-002 the configurable order status model', () => {
   test('AC-ORD-002-04-03', async () => {
     const m = mark();
     const order = await orderAsync(m, { stage: 'Delivered', orderStatus: 'Processing' });
-    const token = `ret-${m}`;
-    registerProvider('IC-RET-01', {
-      area: 'RET',
-      feature: 'PRD-RET-007',
-      name: `an open dispute for the test ${token}`,
-      fn: async ({ operation, orderId }) => {
-        if (operation !== 'HasOpenCase') return { ok: false };
-        return { hasOpenCase: Number(orderId) === Number(order.id) };
-      },
+    // a real case of PRD-RET-007, asked through IC-RET-01 HasOpenCase (BR-RET-062)
+    const { openCaseAsync } = await import('../../packages/server/src/plugins/product-ret/services/cases.js');
+    const opened = await openCaseAsync({
+      type: 'OrderIssue',
+      orderId: order.id,
+      description: 'the item arrived damaged',
+      system: true,
     });
+    assert.equal(opened.ok, true, JSON.stringify(opened).slice(0, 200));
     const refused = await withSettingsAsync(
       { 'ord.acceptanceenabled': true },
       () => recordAcceptanceAsync({ orderNumber: order.orderNumber }),
