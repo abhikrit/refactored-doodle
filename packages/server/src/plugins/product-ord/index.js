@@ -30,6 +30,14 @@ import {
   orderListAsync, exportOrdersAsync, currentCartsAsync, orderViewAsync, printOrderAsync,
 } from './services/console.js';
 import {
+  createRequestFromCartAsync, inviteSellersAsync, sellerRequestsAsync, askQuestionAsync,
+  answerQuestionAsync, submitQuoteAsync, quoteChainAsync, createRequestForProductAsync,
+  registerQuoteRequestContract, bundledPluginSettingsAsync, compareQuotesAsync, counterOfferAsync,
+  acceptCounterOfferAsync, declineQuoteAsync, acceptQuoteAsync, linkOrderToQuoteAsync,
+  runQuoteExpiryTaskAsync, quotesAsync, requestsAsync, negotiationRoundsAsync,
+  registerRfqUploadsAsync,
+} from './services/rfq.js';
+import {
   placeHoldAsync, releaseHoldAsync, holdsAsync, activeHoldAsync, registerHoldGuards,
   registerRiskHoldProvider, closeHoldsForCancelledOrderAsync, createRecurringPaymentAsync,
   runRecurringTaskAsync, recurringPaymentsAsync, recurringHistoryAsync, nextPaymentNoticeAsync,
@@ -108,6 +116,10 @@ export default definePlugin({
     // AC-ORD-010-01-02: the hold check, with the shipment-guard host and the order-action owner
     registerHoldGuards();
     registerRiskHoldProvider();
+    // PRD-ORD-012: the request a product page starts (IC-ORD-08), the ORD upload context and the
+    // download rule the one filter asks
+    registerQuoteRequestContract();
+    await registerRfqUploadsAsync();
 
     const r = Router();
     r.get('/stages', async (req, res, next) => {
@@ -537,6 +549,160 @@ export default definePlugin({
       try { res.json(await runRecurringTaskAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
     });
 
+
+    /* -- PRD-ORD-012 requests for a quote and PRD-ORD-013 the negotiation -------------- */
+    r.get('/rfq/settings', async (req, res, next) => {
+      try { res.json(await bundledPluginSettingsAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+    r.get('/rfq/requests', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json({
+          requests: await requestsAsync({
+            storeId: req.storeId ?? 1,
+            customerId: req.query.mine === 'true' ? (customer?.id ?? -1) : null,
+          }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/rfq/requests', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await createRequestFromCartAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/rfq/requests/for-product', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await createRequestForProductAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/rfq/seller', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await sellerRequestsAsync({ customer, storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/rfq/requests/:id/questions', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await askQuestionAsync({
+          ...(req.body ?? {}), requestQuoteId: req.params.id, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/rfq/questions/:id/answer', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await answerQuestionAsync({
+          ...(req.body ?? {}), questionId: req.params.id, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/rfq/requests/:id/quotes', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await submitQuoteAsync({
+          ...(req.body ?? {}), requestQuoteId: req.params.id, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/rfq/requests/:id/compare', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await compareQuotesAsync({
+          requestQuoteId: req.params.id, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/rfq/quotes', async (req, res, next) => {
+      try {
+        res.json({
+          quotes: await quotesAsync({
+            storeId: req.storeId ?? 1, requestQuoteId: req.query.requestQuoteId ?? null,
+          }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.get('/rfq/quotes/:id/rounds', async (req, res, next) => {
+      try { res.json({ rounds: await negotiationRoundsAsync(req.params.id) }); } catch (err) { next(err); }
+    });
+    r.post('/rfq/quotes/:id/counter', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await counterOfferAsync({
+          ...(req.body ?? {}), quoteId: req.params.id, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/rfq/quotes/:id/take-counter', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await acceptCounterOfferAsync({
+          quoteId: req.params.id, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/rfq/quotes/:id/accept', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await acceptQuoteAsync({
+          ...(req.body ?? {}),
+          quoteId: req.params.id,
+          customer,
+          sessionId: req.sessionId,
+          storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/rfq/quotes/:id/decline', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await declineQuoteAsync({
+          ...(req.body ?? {}), quoteId: req.params.id, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/rfq/quotes/:id/link-order', async (req, res, next) => {
+      try {
+        const out = await linkOrderToQuoteAsync({
+          ...(req.body ?? {}), quoteId: req.params.id, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/rfq/chain', async (req, res, next) => {
+      try {
+        res.json(await quoteChainAsync({
+          quoteId: req.query.quoteId ?? null,
+          orderId: req.query.orderId ?? null,
+          requestQuoteId: req.query.requestQuoteId ?? null,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/rfq/expiry-task', async (req, res, next) => {
+      try { res.json(await runQuoteExpiryTaskAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+    r.post('/rfq/requests/:id/invite', async (req, res, next) => {
+      try {
+        res.json(await inviteSellersAsync({ requestQuoteId: req.params.id, storeId: req.storeId ?? 1 }));
+      } catch (err) { next(err); }
+    });
     // declared last: a one-segment GET must not be captured by this parameterised route
     r.get('/:orderNumber', async (req, res, next) => {
       try {
@@ -551,8 +717,8 @@ export default definePlugin({
       built: true,
       owns: [
         'PRD-ORD-001', 'PRD-ORD-002', 'PRD-ORD-003', 'PRD-ORD-004', 'PRD-ORD-005', 'PRD-ORD-006',
-        'PRD-ORD-007', 'PRD-ORD-008', 'PRD-ORD-010', 'PRD-ORD-011', 'PRD-ORD-027',
-        'PRD-ORD-028',
+        'PRD-ORD-007', 'PRD-ORD-008', 'PRD-ORD-010', 'PRD-ORD-011', 'PRD-ORD-012',
+        'PRD-ORD-013', 'PRD-ORD-027', 'PRD-ORD-028',
       ],
       note: 'the order console, the configurable stage model from the pack, interventions with reason codes, the cancellation rules and order numbering',
     });

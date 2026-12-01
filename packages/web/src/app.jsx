@@ -20,6 +20,7 @@ import {
   AccountSellerCoverage,
 } from './surfaces/storefront/seller-portal.jsx';
 import { AccountSellerOrders } from './surfaces/storefront/seller-orders.jsx';
+import { AccountQuoteRequests, AccountSellerQuotes } from './surfaces/storefront/b2b-rfq.jsx';
 import {
   AccountSellerStatements, AccountSellerCommissionInvoices,
 } from './surfaces/storefront/seller-money.jsx';
@@ -202,6 +203,8 @@ export default function App() {
               <Route path="/account/seller" element={store(<AccountSellerApplication />)} />
               <Route path="/account/seller/terms" element={store(<AccountSellerTerms />)} />
               <Route path="/account/seller/orders" element={store(<AccountSellerOrders />)} />
+              <Route path="/account/quote-requests" element={store(<AccountQuoteRequests />)} />
+              <Route path="/account/seller/quotes" element={store(<AccountSellerQuotes />)} />
               <Route path="/account/seller/verification" element={store(<AccountSellerVerification />)} />
               <Route path="/account/seller/payout-accounts" element={store(<AccountPayoutAccounts />)} />
               <Route path="/account/seller/staff" element={store(<AccountSellerStaff />)} />

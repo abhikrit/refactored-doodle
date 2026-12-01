@@ -229,7 +229,9 @@
       "activesmsprovidersystemname": "string"
     },
     "rfqsettings": {
-      "allowcustomergeneratequotepdf": "boolean"
+      "allowcustomergeneratequotepdf": "boolean",
+      "enabled": "boolean",
+      "showcaptchaonrequestpage": "boolean"
     },
     "externalauthenticationsettings": {
       "logerrors": "boolean"

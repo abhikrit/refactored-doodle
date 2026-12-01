@@ -100,7 +100,12 @@
     "ord.samplelimitperioddays": 30,
     "ord.servicelevelstartevent": "payment",
     "ordersettings.nextrecurringpaymentnotificationdays": 1,
-    "paymentsettings.cancelrecurringpaymentsafterfailedpayment": false
+    "paymentsettings.cancelrecurringpaymentsafterfailedpayment": false,
+    "rfqsettings.enabled": true,
+    "rfqsettings.showcaptchaonrequestpage": false,
+    "rfqsettings.allowcustomergeneratequotepdf": false,
+    "ord.negotiationmaxrounds": 3,
+    "ord.negotiationtotalhours": 168
   },
   "content": {
     "clientName": "Malawi Posts Corporation",
@@ -786,6 +791,11 @@
     {
       "item": "The service-level start event and the recurring-order settings",
       "source": "PRD-ORD \u00a710.2: \"Not stated\" for the start event and for the recurring task settings; the native notice days install default is 1",
+      "prototype": "the settings of this pack"
+    },
+    {
+      "item": "The negotiation limits and the bundled plugin's settings",
+      "source": "PRD-ORD \u00a710.2: \"Not stated\" for the RFQ routing and negotiation limits; the plugin's install defaults are enabled on, captcha off, buyer PDF off",
       "prototype": "the settings of this pack"
     }
   ],

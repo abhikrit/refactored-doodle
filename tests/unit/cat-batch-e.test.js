@@ -706,15 +706,15 @@ describe('PRD-CAT-013 the products whose price is on request', () => {
     //  then CAT calls the ORD request service IC-ORD-08 ...; CAT shows message Cat.QuoteRequested;
     //  CAT writes no Misc.RFQ table and does not read or change the cart"
     const product = await productAsync('Quotable', { callForPrice: true });
-    quoteHost.answer = { ok: true, requestId: 4242, status: 'Submitted' };
-    const calls = quoteHost.calls;
-    calls.length = 0;
+    // PRD-ORD-012 is built, so the request reaches the real service; the buyer holds the
+    // bundled plugin's public-store permission
+    const buyer = await repository('Customer').getOneAsync((c) => c.email === 'buyer@example.com');
     const requested = await withSettingsAsync({ 'rfqsettings.enabled': true }, () => requestQuoteAsync({
       productId: product.id,
       quantity: 12,
       attributesXml: '<Attributes />',
       notes: 'Delivery to Mombasa, please.',
-      customer: null,
+      customer: buyer,
     }));
     assert.equal(requested.ok, true, requested.message);
     assert.equal(requested.messageKey, 'Cat.QuoteRequested');
@@ -723,9 +723,14 @@ describe('PRD-CAT-013 the products whose price is on request', () => {
     assert.equal(requested.status, 'Submitted');
     assert.equal(requested.cartTouched, false, 'CAT does not read or change the cart');
     assert.equal(requested.tablesWritten, 'none in CAT');
-    assert.equal(calls[0].quantity, 12, 'the quantity, attributes and notes are passed on');
-    assert.equal(calls[0].attributesXml, '<Attributes />');
-    assert.equal(calls[0].notes, 'Delivery to Mombasa, please.');
+    // the quantity, the attributes and the notes reached the request PRD-ORD-012 created
+    const item = (await repository('RequestQuoteItem')
+      .getAllAsync((i) => Number(i.productId) === Number(product.id)))
+      .slice(-1)[0];
+    assert.ok(item, 'the request item exists');
+    assert.equal(item.requestedQuantity, 12, 'the quantity, attributes and notes are passed on');
+    assert.equal(item.attributes, '<Attributes />');
+    assert.equal(item.note, 'Delivery to Mombasa, please.');
   });
 
   test('AC-CAT-013-02-02', async () => {

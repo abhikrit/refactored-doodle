@@ -243,6 +243,9 @@ export const ACCOUNT_NAV = [
   { to: '/account/rate-a-seller', label: 'Rate a seller' },
   // ORD-005 and ORD-006: the seller's own orders to work
   { to: '/account/seller/orders', label: 'Orders to work (seller)' },
+  // ORD-012 and ORD-013: the buyer's requests for a quote and the seller's invitations
+  { to: '/account/quote-requests', label: 'Requests for a quote' },
+  { to: '/account/seller/quotes', label: 'Requests to quote (seller)' },
 ];
 
 /**

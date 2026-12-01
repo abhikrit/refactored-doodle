@@ -51,8 +51,12 @@ async function seedSecurityAsync() {
   // Permissions come from the module chapters' section 4 permission tables (304 rows),
   // so the ACL screen shows the real 5.00.1 system names, not invented ones.
   const seen = new Set();
+  // a chapter cell can carry a note after the name - "... (native, bundled Misc.RFQ)" - which is
+  // prose about where the permission comes from, never part of its system name
+  const nameOf = (value) => String(value).replace(/\s*\([^)]*\)\s*$/, '').trim();
   for (const p of registry.permissions) {
-    for (const systemName of p.systemName.split('/').map((x) => x.trim()).filter(Boolean)) {
+    for (const raw of p.systemName.split('/').map((x) => x.trim()).filter(Boolean)) {
+      const systemName = nameOf(raw);
       if (seen.has(systemName)) continue;
       seen.add(systemName);
       await addPermissionAsync({
@@ -63,6 +67,7 @@ async function seedSecurityAsync() {
         native: p.native,
         allows: p.allows,
         defaultRoles: p.defaultRoles,
+        note: raw === systemName ? null : raw.slice(systemName.length).trim(),
       });
     }
   }
@@ -229,7 +234,9 @@ async function seedSecurityAsync() {
     'logistics operations': 'LogisticsOps',
   };
   for (const p of registry.permissions) {
-    for (const systemName of p.systemName.split('/').map((x) => x.trim()).filter(Boolean)) {
+    for (const raw of p.systemName.split('/').map((x) => x.trim()).filter(Boolean)) {
+      // the same note the installation loop strips: the system name ends before it
+      const systemName = raw.replace(/\s*\([^)]*\)\s*$/, '').trim();
       for (const spoken of p.defaultRoles) {
         const target = roleBySpokenName[spoken.trim().toLowerCase()];
         if (!target) continue;
