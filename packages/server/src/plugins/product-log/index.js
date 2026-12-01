@@ -58,6 +58,14 @@ import {
   recordCollectedCashAsync, recordRemittanceAsync, resolveRemittanceAsync,
   importPartnerRemittanceAsync, remittancesAsync,
 } from './services/exceptions.js';
+import {
+  validateAddressAsync, saveCoordinatesAsync, coordinatesAsync, copyCoordinatesToOrderAsync,
+  geocodingJobsAsync, saveS10SeriesAsync, s10SeriesAsync, nextS10Async, saveReferenceAsync,
+  referencesAsync, findByReferenceAsync, registerS10Filter, isValidS10,
+} from './services/addresses.js';
+import {
+  labelAsync, sellerLabelsAsync, returnLabelAsync, symbologyAsync,
+} from './services/labels.js';
 
 export default definePlugin({
   area: 'LOG',
@@ -110,6 +118,9 @@ export default definePlugin({
     // contexts with the download rule that guards proof media (BR-LOG-082)
     registerDeliveredFilter();
     await registerProofUploadsAsync();
+    // AC-LOG-020-02-01: the filter that validates an S10 identifier typed into the native
+    // tracking-number fields (BR-LOG-160)
+    registerS10Filter();
     const r = Router();
     r.get('/methods', async (req, res, next) => {
       try { res.json(await shippingMethodsAsync()); } catch (err) { next(err); }
@@ -653,6 +664,95 @@ export default definePlugin({
         const out = await importPartnerRemittanceAsync({ ...body(req), customer });
         res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
       } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-015 the addresses ----------------------------------------------------- */
+    r.post('/addresses/validate', async (req, res, next) => {
+      try { res.json(await validateAddressAsync(body(req))); } catch (err) { next(err); }
+    });
+    r.post('/addresses/coordinates', async (req, res, next) => {
+      try { res.json(await saveCoordinatesAsync(body(req))); } catch (err) { next(err); }
+    });
+    r.get('/addresses/:addressId/coordinates', async (req, res, next) => {
+      try { res.json({ geo: await coordinatesAsync(req.params.addressId) }); } catch (err) { next(err); }
+    });
+    r.post('/orders/:orderId/copy-coordinates', async (req, res, next) => {
+      try {
+        res.json(await copyCoordinatesToOrderAsync({
+          orderId: req.params.orderId, addressId: req.body?.addressId ?? null, storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/geocoding-jobs', async (req, res, next) => {
+      try { res.json({ jobs: await geocodingJobsAsync({ storeId: req.storeId }) }); } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-020 the S10 identifiers ----------------------------------------------- */
+    r.get('/s10-series', async (req, res, next) => {
+      try { res.json({ series: await s10SeriesAsync({ storeId: req.storeId }) }); } catch (err) { next(err); }
+    });
+    r.post('/s10-series', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveS10SeriesAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/s10', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await nextS10Async({ ...body(req), actor: customer?.email ?? null });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/s10/validate', (req, res) => res.json(isValidS10(req.query.value)));
+    r.post('/shipments/:id/references', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveReferenceAsync({
+          ...body(req), shipmentId: req.params.id, actor: customer?.email ?? null,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/shipments/:id/references', async (req, res, next) => {
+      try { res.json({ references: await referencesAsync(req.params.id) }); } catch (err) { next(err); }
+    });
+    r.get('/references/find', async (req, res, next) => {
+      try {
+        const out = await findByReferenceAsync({ value: req.query.value });
+        res.status(out.ok ? 200 : 404).json(out);
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-007 the labels -------------------------------------------------------- */
+    r.get('/shipments/:id/label', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await labelAsync({
+          shipmentId: req.params.id,
+          format: req.query.format ?? null,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/seller-labels', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await sellerLabelsAsync({ ...body(req), customer }));
+      } catch (err) { next(err); }
+    });
+    r.post('/return-label', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await returnLabelAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/label-symbology', async (req, res, next) => {
+      try { res.json(await symbologyAsync(req.storeId)); } catch (err) { next(err); }
     });
 
     ctx.addRouter('/api/logistics', r);

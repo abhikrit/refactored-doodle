@@ -43,6 +43,15 @@ export function AdminDeliveryFees() {
   const [transitMax, setTransitMax] = useState('');
   const [departures, setDepartures] = useState([]);
 
+  // the label and S10 panel
+  const [symbology, setSymbology] = useState('');
+  const [printerLanguage, setPrinterLanguage] = useState('');
+  const [series, setSeries] = useState([]);
+  const [indicator, setIndicator] = useState('');
+  const [country, setCountry] = useState('');
+  const [rangeFrom, setRangeFrom] = useState('');
+  const [rangeTo, setRangeTo] = useState('');
+
   // the quote panel
   const [checkDistrict, setCheckDistrict] = useState('');
   const [checkWeight, setCheckWeight] = useState('5');
@@ -61,6 +70,10 @@ export function AdminDeliveryFees() {
   useEffect(() => {
     api.get('/logistics/methods').then((d) => setMethods(d ?? [])).catch(() => setMethods([]));
     api.get('/logistics/service-areas').then((d) => setAreas(d.areas ?? [])).catch(() => setAreas([]));
+    api.get('/logistics/s10-series').then((d) => setSeries(d.series ?? [])).catch(() => setSeries([]));
+    api.get('/logistics/label-symbology')
+      .then((d) => setSymbology(d.symbology ?? ''))
+      .catch(() => setSymbology(''));
   }, []);
 
   const say = (res, done) => {
@@ -94,6 +107,35 @@ export function AdminDeliveryFees() {
       departureWeekdays: departures.length > 0 ? departures.map(Number) : null,
     }).catch((err) => ({ ok: false, message: err.data?.message ?? err.message }));
     say(res, 'The delivery standard has been saved. The cut-off, the handling time and the working calendar stay with the order module.');
+  };
+
+  const saveLabelSettings = async () => {
+    const results = [];
+    for (const [key, value] of [
+      ['log.labelsymbology', symbology],
+      ['log.printerlanguage', printerLanguage],
+    ]) {
+      if (value === '') continue;
+      // eslint-disable-next-line no-await-in-loop
+      results.push(await api.post('/platform/change-control/settings', { key, value, storeId: 1 })
+        .catch((err) => ({ ok: false, message: err.data?.message ?? err.message })));
+    }
+    say(results.every((r) => r?.ok !== false) ? { ok: true } : results.find((r) => r?.ok === false),
+      'The label settings have been saved.');
+  };
+
+  const addSeries = async () => {
+    const res = await api.post('/logistics/s10-series', {
+      serviceIndicator: indicator,
+      countryCode: country,
+      rangeFrom: rangeFrom === '' ? null : Number(rangeFrom),
+      rangeTo: rangeTo === '' ? null : Number(rangeTo),
+    }).catch((err) => ({ ok: false, message: err.data?.message ?? err.message }));
+    if (res?.ok === true) {
+      const list = await api.get('/logistics/s10-series').catch(() => ({ series: [] }));
+      setSeries(list.series ?? []);
+    }
+    say(res, 'The S10 series has been saved.');
   };
 
   const runCheck = async () => {
@@ -302,6 +344,62 @@ export function AdminDeliveryFees() {
           )}
         </Panel>
       ) : null}
+
+      <Panel title="Labels and postal identifiers">
+        <div className="grid gap-4 md:grid-cols-4 items-end">
+          <Field label="Barcode symbology" hint="No symbology is stated in the specification.">
+            <Select aria-label="Barcode symbology" value={symbology} onChange={(e) => setSymbology(e.target.value)}>
+              <option value="">Not stated</option>
+              <option value="Code128">Code128</option>
+              <option value="Code39">Code39</option>
+              <option value="QR">QR</option>
+              <option value="DataMatrix">DataMatrix</option>
+            </Select>
+          </Field>
+          <Field label="Printer language" hint="ZPL for Zebra-type printers.">
+            <Input aria-label="Printer language" value={printerLanguage} onChange={(e) => setPrinterLanguage(e.target.value)} />
+          </Field>
+          <Button onClick={saveLabelSettings}>Save label settings</Button>
+          <div />
+          <Field label="Service indicator">
+            <Input aria-label="Service indicator" value={indicator} onChange={(e) => setIndicator(e.target.value)} placeholder="RA" />
+          </Field>
+          <Field label="Country code">
+            <Input aria-label="Country code" value={country} onChange={(e) => setCountry(e.target.value)} placeholder="MW" />
+          </Field>
+          <Field label="Serial from">
+            <Input aria-label="Serial from" type="number" value={rangeFrom} onChange={(e) => setRangeFrom(e.target.value)} />
+          </Field>
+          <Field label="Serial to">
+            <Input aria-label="Serial to" type="number" value={rangeTo} onChange={(e) => setRangeTo(e.target.value)} />
+          </Field>
+          <Button onClick={addSeries}>Add S10 series</Button>
+        </div>
+        {(series ?? []).length > 0 && (
+          <div className="mt-4">
+            <Grid
+              columns={[
+                { header: 'Series', render: (row) => `${row.serviceIndicator}${row.countryCode}` },
+                { header: 'From', render: (row) => row.rangeFrom },
+                { header: 'To', render: (row) => row.rangeTo },
+                { header: 'Next serial', render: (row) => row.nextSerial },
+                {
+                  header: 'State',
+                  render: (row) => (Number(row.nextSerial) > Number(row.rangeTo)
+                    ? <Badge tone="danger">exhausted</Badge>
+                    : <Badge tone="success">in use</Badge>),
+                },
+              ]}
+              rows={series}
+              empty=""
+            />
+          </div>
+        )}
+        <Citation>
+          An international postal parcel takes the next serial of its series, with its check digit,
+          and that identifier is the barcode on the label.
+        </Citation>
+      </Panel>
 
       <Panel title="What a shopper would be quoted">
         <div className="grid gap-4 md:grid-cols-4 items-end">
