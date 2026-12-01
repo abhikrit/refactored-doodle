@@ -144,6 +144,34 @@ export async function declineAsync({
   };
 }
 
+/**
+ * IC-IAM-05 GetActiveConsent. The latest decision a customer recorded for a policy, and for a
+ * scope entry when one is given (FIN reads it before every send, BR-FIN-002).
+ */
+export async function activeConsentAsync({
+  customerId, policySystemName, scope = null,
+}) {
+  const matches = (await acceptanceRepo().getAllAsync(
+    (a) => Number(a.customerId) === Number(customerId) && a.policySystemName === policySystemName,
+  )).filter((a) => {
+    if (!scope) return true;
+    return Object.entries(scope).every(
+      ([key, value]) => String(a.consentScope?.[key] ?? '') === String(value),
+    );
+  }).sort((a, b) => String(b.createdOnUtc).localeCompare(String(a.createdOnUtc)) || b.id - a.id);
+  const latest = matches[0] ?? null;
+  return {
+    ok: true,
+    active: latest?.decision === 'accepted',
+    decision: latest?.decision ?? null,
+    acceptanceId: latest?.id ?? null,
+    versionNo: latest?.versionNo ?? null,
+    consentScope: latest?.consentScope ?? null,
+    recordedOnUtc: latest?.createdOnUtc ?? null,
+    contract: 'IC-IAM-05 GetActiveConsent',
+  };
+}
+
 /** AC-IAM-016-03-01 and 03-02: IC-IAM-05 GetConsentTrail, read-only. */
 export async function consentTrailAsync({ customerId, actor, requestedBy = 'admin' }) {
   if (!await authorizeAsync('Identity.Core.ConsentTrail.View', actor)) {
