@@ -97,7 +97,10 @@
     ],
     "ord.deadlinereminderleadhours": 6,
     "ord.samplelimitperperiod": 2,
-    "ord.samplelimitperioddays": 30
+    "ord.samplelimitperioddays": 30,
+    "ord.servicelevelstartevent": "payment",
+    "ordersettings.nextrecurringpaymentnotificationdays": 1,
+    "paymentsettings.cancelrecurringpaymentsafterfailedpayment": false
   },
   "content": {
     "clientName": "Malawi Posts Corporation",
@@ -779,6 +782,11 @@
       "item": "Payment methods fulfilled before payment, the deadline reminder lead time and the sample limit",
       "source": "PRD-ORD \u00a710.2: \"Not stated\" for each",
       "prototype": "the ord.* settings of this pack"
+    },
+    {
+      "item": "The service-level start event and the recurring-order settings",
+      "source": "PRD-ORD \u00a710.2: \"Not stated\" for the start event and for the recurring task settings; the native notice days install default is 1",
+      "prototype": "the settings of this pack"
     }
   ],
   "_heldDecisionsVisibleToUsers": [

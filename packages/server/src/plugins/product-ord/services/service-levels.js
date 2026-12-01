@@ -10,6 +10,7 @@
 import { repository } from '../../../core/repository.js';
 import { authorizeAsync } from '../../../core/permissions.js';
 import { auditAsync } from '../../../core/audit.js';
+import { getSettingAsync } from '../../../core/settings.js';
 
 const levelRepo = () => repository('ServiceLevel');
 const now = () => new Date().toISOString();
@@ -183,5 +184,199 @@ export async function dueTimeForOrderAsync({ order, storeId = 1 }) {
     serviceLevel: level.name ?? level.serviceCode ?? level.shippingMethodId,
     from: 'the start event, the cut-off and the handling time of the service level',
     rule: 'BR-ORD-051',
+  };
+}
+
+/**
+ * AC-ORD-011-01-01: where the clock starts. An order placed after the cut-off of its level starts
+ * on the next working day, and PRD-LOG-005 reads the same cut-off for the delivery estimate.
+ */
+export async function clockStartAsync({
+  shippingMethodId = null, serviceCode = null, placedAt, storeId = 1,
+}) {
+  const level = await serviceLevelAsync({ shippingMethodId, serviceCode, storeId });
+  if (!level) {
+    return {
+      ok: false, configured: false, message: 'no service level is configured for that service',
+    };
+  }
+  const before = beforeCutOff(level, placedAt);
+  const start = before ? new Date(placedAt) : nextWorkingDay(level, placedAt);
+  return {
+    ok: true,
+    configured: true,
+    beforeCutOff: before,
+    cutOffTime: level.cutOffTime ?? null,
+    cutOffStated: Boolean(level.cutOffTime),
+    startsOnUtc: start.toISOString(),
+    movedToNextWorkingDay: !before,
+    timeZone: 'the store’s own clock',
+    sameCutOffUsedBy: 'PRD-LOG-005 for the delivery estimate',
+    rule: 'BR-ORD-051',
+  };
+}
+
+/**
+ * AC-ORD-011-02-01: the due time is calculated and stored on the order when it is placed or paid,
+ * whichever the client's start-event setting names.
+ */
+export async function storeDueTimeAsync({ orderId, storeId = 1 }) {
+  const order = await repository('Order').getByIdAsync(Number(orderId));
+  if (!order) return { ok: false, message: 'no such order' };
+  const startEvent = await getSettingAsync('ord.servicelevelstartevent', storeId);
+  const stated = startEvent !== undefined && startEvent !== null;
+  const due = await dueTimeForOrderAsync({ order, storeId });
+  if (!due?.dueOnUtc) {
+    return {
+      ok: true,
+      stored: false,
+      reason: due?.note ?? due?.from ?? 'no due time could be calculated',
+      startEvent: stated ? startEvent : null,
+      startEventStated: stated,
+      setting: 'ord.servicelevelstartevent',
+    };
+  }
+  const saved = await repository('Order').updateAsync({
+    ...order, serviceLevelDueOnUtc: due.dueOnUtc, serviceLevelName: due.serviceLevel ?? null,
+  });
+  return {
+    ok: true,
+    stored: true,
+    dueOnUtc: saved.serviceLevelDueOnUtc,
+    serviceLevel: due.serviceLevel ?? null,
+    startEvent: stated ? startEvent : 'placement',
+    startEventStated: stated,
+    shownIn: ['the order console', 'the seller dashboard'],
+    rule: 'BR-ORD-051',
+  };
+}
+
+/**
+ * AC-ORD-011-03-01 and 03-02: the task that flags an overdue order and escalates it to the roles
+ * the level names, through the messaging module. What happens to an uncollected parcel afterwards
+ * is PRD-LOG's.
+ */
+export async function runServiceLevelTaskAsync({ storeId = 1, at = null } = {}) {
+  const when = at ? new Date(at) : new Date();
+  const levels = await serviceLevelsAsync({ storeId });
+  const orders = await repository('Order').getAllAsync((o) => Number(o.storeId ?? storeId) === Number(storeId)
+    && !o.deliveredOnUtc
+    && o.orderStatus !== 'Cancelled');
+  const overdue = [];
+  const uncollected = [];
+  for (const order of orders) {
+    // eslint-disable-next-line no-await-in-loop
+    const due = order.serviceLevelDueOnUtc
+      ? { dueOnUtc: order.serviceLevelDueOnUtc }
+      : await dueTimeForOrderAsync({ order, storeId });
+    const level = levels.find((l) => l.serviceCode === order.serviceLevel)
+      ?? levels.find((l) => l.serviceCode === order.serviceLevelName)
+      ?? null;
+    // eslint-disable-next-line no-await-in-loop
+    const task = await repository('SellerTask')
+      .getOneAsync((t) => Number(t.orderId) === Number(order.id));
+    const handedOver = (task?.state ?? task?.status) === 'HandedOver' || Boolean(order.shippedOnUtc);
+    if (due?.dueOnUtc && !handedOver && new Date(due.dueOnUtc) < when) {
+      // eslint-disable-next-line no-await-in-loop
+      const escalated = await escalateAsync({
+        order, level, kind: 'overdue', storeId,
+      });
+      overdue.push({ orderNumber: order.orderNumber, dueOnUtc: due.dueOnUtc, escalated });
+    }
+    // AC-ORD-011-03-02: the pickup deadline of the collection service
+    const deadlineDays = level?.pickupDeadlineDays ?? null;
+    if (deadlineDays !== null && order.readyForPickupOnUtc && !order.collectedOnUtc) {
+      const deadline = addWorkingDays(level, order.readyForPickupOnUtc, Number(deadlineDays));
+      if (deadline < when) {
+        // eslint-disable-next-line no-await-in-loop
+        const escalated = await escalateAsync({
+          order, level, kind: 'uncollected', storeId,
+        });
+        uncollected.push({
+          orderNumber: order.orderNumber,
+          deadline: deadline.toISOString(),
+          escalated,
+          whatHappensNext: 'PRD-LOG-017 holds the parcel and PRD-LOG-013 opens the return',
+        });
+      }
+    }
+  }
+  return {
+    ok: true,
+    overdue: overdue.length,
+    orders: overdue,
+    uncollected: uncollected.length,
+    uncollectedOrders: uncollected,
+    escalationLevels: 'the roles each service level names (Proposed)',
+    through: 'PRD-TRK-005',
+  };
+}
+
+async function escalateAsync({
+  order, level, kind, storeId,
+}) {
+  const roles = level?.escalationRoles ?? [];
+  const flagged = await repository('Order').updateAsync({
+    ...order,
+    serviceLevelOverdue: true,
+    serviceLevelFlaggedOnUtc: new Date().toISOString(),
+  });
+  if (roles.length === 0) {
+    return {
+      sent: false,
+      rolesStated: false,
+      note: 'this service level names no escalation role, so nothing is sent',
+      flagged: flagged.serviceLevelOverdue === true,
+    };
+  }
+  const recipients = [];
+  for (const role of roles) {
+    // eslint-disable-next-line no-await-in-loop
+    const staff = await repository('Customer')
+      .getAllAsync((c) => (c.roles ?? []).includes(role));
+    for (const person of staff) if (person.email) recipients.push(person.email);
+  }
+  try {
+    const { sendEventAsync } = await import('../../product-trk/services/event-codes.js');
+    const messages = await sendEventAsync({
+      code: 'Ord.Core.SlaEscalation',
+      to: recipients.length > 0 ? recipients : null,
+      tokens: {
+        'Order.OrderNumber': order.orderNumber,
+        'Order.Kind': kind,
+        'Order.Due': order.serviceLevelDueOnUtc ?? '',
+      },
+      storeId,
+      order,
+    });
+    return {
+      sent: true, code: 'Ord.Core.SlaEscalation', roles, recipients: recipients.length, messages, flagged: true,
+    };
+  } catch (err) {
+    return {
+      sent: false, reason: err.message, roles, flagged: true,
+    };
+  }
+}
+
+/**
+ * AC-ORD-011-04-01: the published levels and their handling times, and the measure the seller
+ * indicator uses.
+ */
+export async function publishedServiceLevelsAsync({ storeId = 1 } = {}) {
+  const levels = await serviceLevelsAsync({ storeId });
+  return {
+    ok: true,
+    levels: levels.map((l) => ({
+      name: l.name ?? l.serviceCode ?? String(l.shippingMethodId),
+      handlingTimeDays: l.handlingTimeDays ?? null,
+      handlingStated: l.handlingTimeDays !== undefined && l.handlingTimeDays !== null,
+      cutOffTime: l.cutOffTime ?? null,
+      pickupDeadlineDays: l.pickupDeadlineDays ?? null,
+      escalationRoles: l.escalationRoles ?? [],
+    })),
+    shownOn: ['the seller dashboard', 'the seller terms'],
+    missedDeadlinesDrive: 'PRD-ORD-004 automatic cancellation and its penalties',
+    onTimeIndicator: 'PRD-SEL-011 measures the stored due time against the hand-over time',
   };
 }

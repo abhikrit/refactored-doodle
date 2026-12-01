@@ -23,7 +23,9 @@
       "allowcustomerscancelorders": "boolean",
       "autocancelenabled": "boolean",
       "autocanceldelay": "number",
-      "autocancelignoredpaymentmethods": "array"
+      "autocancelignoredpaymentmethods": "array",
+      "nextrecurringpaymentnotificationdays": "number",
+      "autoupdateordertotalsonediting": "boolean"
     },
     "catalogsettings": {
       "enablespecificationattributefiltering": "boolean",
@@ -90,7 +92,8 @@
     "paymentsettings": {
       "activepaymentmethodsystemnames": "array",
       "allowrepostingpayments": "boolean",
-      "regenerateorderguidinterval": "number"
+      "regenerateorderguidinterval": "number",
+      "cancelrecurringpaymentsafterfailedpayment": "boolean"
     },
     "shippingsettings": {
       "activeshippingratecomputationmethodsystemnames": "array",

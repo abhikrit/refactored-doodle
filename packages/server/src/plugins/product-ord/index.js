@@ -30,6 +30,15 @@ import {
   orderListAsync, exportOrdersAsync, currentCartsAsync, orderViewAsync, printOrderAsync,
 } from './services/console.js';
 import {
+  placeHoldAsync, releaseHoldAsync, holdsAsync, activeHoldAsync, registerHoldGuards,
+  registerRiskHoldProvider, closeHoldsForCancelledOrderAsync, createRecurringPaymentAsync,
+  runRecurringTaskAsync, recurringPaymentsAsync, recurringHistoryAsync, nextPaymentNoticeAsync,
+} from './services/holds.js';
+import {
+  saveServiceLevelAsync, serviceLevelsAsync, clockStartAsync, storeDueTimeAsync,
+  runServiceLevelTaskAsync, publishedServiceLevelsAsync,
+} from './services/service-levels.js';
+import {
   sellerDashboardAsync, acceptTaskAsync, packTaskAsync, handOverTaskAsync, sellerNoticesAsync,
   batchPrintAsync, proposePartialSupplyAsync, decidePartialSupplyAsync, runPartialSupplyTaskAsync,
   proposalsAsync, proposalLinesAsync, reorderAsync, sampleStateAsync, sampleLimitCheckAsync,
@@ -96,6 +105,9 @@ export default definePlugin({
     registerStageConsumers();
     // AC-ORD-027-02-01: the sample limit is a cart check of the PRD-CHK-003 owner (IC-CHK-01)
     registerSampleCartCheck();
+    // AC-ORD-010-01-02: the hold check, with the shipment-guard host and the order-action owner
+    registerHoldGuards();
+    registerRiskHoldProvider();
 
     const r = Router();
     r.get('/stages', async (req, res, next) => {
@@ -283,13 +295,6 @@ export default definePlugin({
         res.json({ proposals: out });
       } catch (err) { next(err); }
     });
-    r.get('/:orderNumber', async (req, res, next) => {
-      try {
-        const order = await orderAsync(req.params.orderNumber);
-        if (!order) return res.status(404).json({ message: 'order not found' });
-        return res.json(order);
-      } catch (err) { return next(err); }
-    });
     r.post('/:orderNumber/advance', async (req, res, next) => {
       try {
         res.json(await advanceStageAsync({
@@ -471,12 +476,83 @@ export default definePlugin({
       } catch (err) { next(err); }
     });
 
+    /* -- PRD-ORD-010 holds, PRD-ORD-011 service levels, PRD-ORD-028 recurring --------- */
+    r.get('/holds', async (req, res, next) => {
+      try {
+        res.json({
+          holds: await holdsAsync({
+            storeId: req.storeId ?? 1,
+            status: req.query.status ?? null,
+            orderId: req.query.orderId ?? null,
+          }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/holds', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await placeHoldAsync({ ...(req.body ?? {}), customer, storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/holds/:id/release', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await releaseHoldAsync({
+          ...(req.body ?? {}), holdId: req.params.id, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/service-levels', async (req, res, next) => {
+      try { res.json(await publishedServiceLevelsAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+    r.post('/service-levels', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveServiceLevelAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/service-level-task', async (req, res, next) => {
+      try { res.json(await runServiceLevelTaskAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+    r.post('/orders-due-time/:orderId', async (req, res, next) => {
+      try { res.json(await storeDueTimeAsync({ orderId: req.params.orderId, storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+    r.get('/recurring', async (req, res, next) => {
+      try {
+        const rows = await recurringPaymentsAsync({ storeId: req.storeId ?? 1 });
+        const out = [];
+        for (const row of rows) {
+          // eslint-disable-next-line no-await-in-loop
+          out.push({ ...row, history: await recurringHistoryAsync(row.id) });
+        }
+        res.json({ recurringPayments: out });
+      } catch (err) { next(err); }
+    });
+    r.post('/recurring-task', async (req, res, next) => {
+      try { res.json(await runRecurringTaskAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+
+    // declared last: a one-segment GET must not be captured by this parameterised route
+    r.get('/:orderNumber', async (req, res, next) => {
+      try {
+        const order = await orderAsync(req.params.orderNumber);
+        if (!order) return res.status(404).json({ message: 'order not found' });
+        return res.json(order);
+      } catch (err) { return next(err); }
+    });
+
     ctx.addRouter('/api/orders', r);
     ctx.declare({
       built: true,
       owns: [
         'PRD-ORD-001', 'PRD-ORD-002', 'PRD-ORD-003', 'PRD-ORD-004', 'PRD-ORD-005', 'PRD-ORD-006',
-        'PRD-ORD-007', 'PRD-ORD-008', 'PRD-ORD-027',
+        'PRD-ORD-007', 'PRD-ORD-008', 'PRD-ORD-010', 'PRD-ORD-011', 'PRD-ORD-027',
+        'PRD-ORD-028',
       ],
       note: 'the order console, the configurable stage model from the pack, interventions with reason codes, the cancellation rules and order numbering',
     });

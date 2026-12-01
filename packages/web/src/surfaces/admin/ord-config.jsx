@@ -357,3 +357,156 @@ export function AdminOrderNumbering() {
     </AdminPage>
   );
 }
+
+/* ============================================ holds, levels and subscriptions === */
+
+/**
+ * Section 11.1: the holds on the order pages (PRD-ORD-010), the service levels on the
+ * configuration screen (PRD-ORD-011) and the recurring orders (PRD-ORD-028).
+ */
+export function AdminOrderHolds() {
+  const [holds, setHolds] = useState(null);
+  const [levels, setLevels] = useState(null);
+  const [recurring, setRecurring] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [orderNumber, setOrderNumber] = useState('');
+  const [reason, setReason] = useState('');
+  const [releaseReason, setReleaseReason] = useState('');
+
+  const load = useCallback(() => {
+    api.get('/orders/holds?status=Active').then(setHolds).catch(() => setHolds({ holds: [] }));
+    api.get('/orders/service-levels').then(setLevels).catch(() => setLevels({ levels: [] }));
+    api.get('/orders/recurring').then(setRecurring).catch(() => setRecurring({ recurringPayments: [] }));
+  }, []);
+  useEffect(load, [load]);
+
+  const say = (res, done) => {
+    setNotice(res?.ok === true
+      ? { tone: 'success', text: done }
+      : { tone: 'warning', text: res?.message ?? 'Nothing was changed.' });
+    load();
+  };
+  const post = (path, body) => api.post(path, body ?? {})
+    .catch((err) => err.data ?? { ok: false, message: err.message });
+
+  return (
+    <AdminPage
+      title="Holds, service levels and subscriptions"
+      intro="Orders held back from fulfilment, the times each service promises, and the orders that repeat."
+    >
+      {crumb({ label: 'Sales' }, { label: 'Holds and service levels' })}
+      {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
+      {holds === null ? <Spinner /> : null}
+
+      <Panel title={`Orders on hold (${(holds?.holds ?? []).length})`}>
+        <Grid
+          columns={[
+            { header: 'Order', render: (row) => row.orderNumber },
+            { header: 'Why', render: (row) => row.reason },
+            { header: 'Put on hold by', render: (row) => row.placedBy },
+            { header: 'Source', render: (row) => row.source },
+            { header: 'When', render: (row) => when(row.placedOnUtc) },
+            {
+              header: '',
+              render: (row) => (
+                <Button
+                  tone="secondary"
+                  onClick={() => say(
+                    post(`/orders/holds/${row.id}/release`, { reason: releaseReason || null }),
+                    'The hold is lifted and the order can be fulfilled again.',
+                  )}
+                >
+                  Lift the hold
+                </Button>
+              ),
+            },
+          ]}
+          rows={holds?.holds ?? []}
+          empty="No order is on hold."
+        />
+        <div className="grid gap-4 md:grid-cols-4 items-end mt-4">
+          <Field label="Order" required>
+            <Input aria-label="Order to hold" value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} />
+          </Field>
+          <Field label="Why" required>
+            <Input aria-label="Why hold it" value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+          <Button onClick={async () => say(
+            await post('/orders/holds', { orderNumber, reason }),
+            'The order is on hold: nothing can be shipped or handed over until it is lifted.',
+          )}
+          >
+            Hold this order
+          </Button>
+          <Field label="Why lift it">
+            <Input aria-label="Why lift it" value={releaseReason} onChange={(e) => setReleaseReason(e.target.value)} />
+          </Field>
+        </div>
+        <Citation>
+          A hold stops a shipment being created and stops the ship, ready-for-collection and
+          delivered steps. It never stops a cancellation or a payment.
+        </Citation>
+      </Panel>
+
+      <Panel title={`What each service promises (${(levels?.levels ?? []).length})`}>
+        <Grid
+          columns={[
+            { header: 'Service', render: (row) => row.name },
+            { header: 'Cut-off', render: (row) => (row.cutOffTime ?? 'none') },
+            {
+              header: 'Handling time',
+              render: (row) => (row.handlingStated ? `${row.handlingTimeDays} working day(s)` : 'not set'),
+            },
+            { header: 'Collection deadline', render: (row) => (row.pickupDeadlineDays ?? '-') },
+            { header: 'Told to', render: (row) => (row.escalationRoles ?? []).join(', ') || '-' },
+          ]}
+          rows={levels?.levels ?? []}
+          empty="No service level is configured."
+        />
+        <div className="mt-4">
+          <Button tone="secondary" onClick={async () => say(
+            await post('/orders/service-level-task', {}),
+            'The late orders have been flagged and the people who should know have been told.',
+          )}
+          >
+            Check for late orders now
+          </Button>
+        </div>
+        <Citation>
+          {levels?.onTimeIndicator ?? 'The stored due time and the hand-over time are what the on-time figure measures.'}
+        </Citation>
+      </Panel>
+
+      <Panel title={`Orders that repeat (${(recurring?.recurringPayments ?? []).length})`}>
+        <Grid
+          columns={[
+            { header: 'First order', render: (row) => row.initialOrderId },
+            { header: 'Every', render: (row) => `${row.cycleLength} ${row.cyclePeriod}` },
+            { header: 'Cycles', render: (row) => `${row.cyclesProcessed} of ${row.totalCycles}` },
+            { header: 'Kind', render: (row) => row.paymentType },
+            { header: 'Next payment', render: (row) => when(row.nextPaymentDateUtc) },
+            {
+              header: 'Running',
+              render: (row) => (row.isActive ? <Badge tone="success">yes</Badge> : 'no'),
+            },
+          ]}
+          rows={recurring?.recurringPayments ?? []}
+          empty="No order repeats."
+        />
+        <div className="mt-4">
+          <Button tone="secondary" onClick={async () => say(
+            await post('/orders/recurring-task', {}),
+            'The cycles that were due have been processed.',
+          )}
+          >
+            Process the cycles that are due
+          </Button>
+        </div>
+        <Citation>
+          A cycle is processed once and only for the methods we charge ourselves; a gateway that
+          charges on its own tells us when it has.
+        </Citation>
+      </Panel>
+    </AdminPage>
+  );
+}
