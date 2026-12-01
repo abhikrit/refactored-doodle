@@ -8,7 +8,7 @@
 //   built            - at least one of its ACs has a passing test named by that AC ID
 //   held-default     - held by an open decision; the prototype shows the PRD's Proposed option (P-1)
 //   mocked           - an external-system feature standing behind a mock adapter (P-3)
-//   not-built        - scaffolded only; Session 0 did not build it
+//   not-built        - no test named by any of its criteria ran in this report
 // Nothing is marked done because it looks finished: only a passing AC-named test counts (P-6).
 
 import { execFileSync } from 'node:child_process';
@@ -28,27 +28,59 @@ const requirements = load('requirements.json');
 const { holds } = load('holds.json');
 const meta = load('meta.json');
 
-function runSuite(glob, label, { serial = false } = {}) {
+/**
+ * Run one suite and read back which AC IDs passed. A run that is cut short says so: a criterion
+ * whose test never ran must never look like a criterion with no test, because the two mean
+ * different things and only one of them is a gap in the product.
+ */
+function runSuite(glob, label, { serial = false, timeout = 600000 } = {}) {
   const results = [];
   let raw = '';
+  let cutOff = null;
   try {
     // the browser suites drive one running prototype, and one of them switches the client pack,
     // which re-seeds the store - so they run one file at a time
     raw = execFileSync(process.execPath, ['--test', ...(serial ? ['--test-concurrency=1'] : []), glob], {
-      cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000,
+      cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout,
     });
   } catch (err) {
     raw = `${err.stdout ?? ''}${err.stderr ?? ''}`;
+    // ETIMEDOUT or a signal means the runner was killed part-way: the results are incomplete
+    if (err.code === 'ETIMEDOUT' || err.signal) {
+      cutOff = `the ${label} run was stopped after ${Math.round(timeout / 1000)} seconds (${err.signal ?? err.code}), so its results are incomplete`;
+    }
   }
   for (const line of raw.split('\n')) {
     const m = /^\s*(not ok|ok)\s+\d+\s+-\s+(AC-[A-Z]+-\d{3}-\d{2}-\d{2})\s*$/.exec(line);
     if (m) results.push({ criterion: m[2], status: m[1] === 'ok' ? 'pass' : 'fail', suite: label });
   }
-  return { results, raw };
+  return { results, raw, cutOff };
+}
+
+/** Is the prototype running? The browser suites need it, and a run without it proves nothing. */
+function prototypeIsRunning() {
+  try {
+    execFileSync('curl', ['-sS', '-o', '/dev/null', '-w', '%{http_code}', 'http://localhost:4000/'], {
+      encoding: 'utf8', timeout: 10000,
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const unit = runSuite('tests/unit/*.test.js', 'node (API and rules)');
-const ui = runSuite('tests/ui/*.test.js', 'playwright (browser)', { serial: true });
+// The browser suites need the prototype running and take the better part of an hour one file at a
+// time. Without the server they would all fail and every feature whose proof is a browser test
+// would read as not built, which would be a lie about the product rather than a fact about the run.
+const serverUp = prototypeIsRunning();
+const ui = serverUp
+  ? runSuite('tests/ui/*.test.js', 'playwright (browser)', { serial: true, timeout: 5400000 })
+  : {
+    results: [],
+    raw: '',
+    cutOff: 'the browser suites were not run: the prototype is not running on http://localhost:4000 (start it with npm run dev)',
+  };
 const tests = [...unit.results, ...ui.results];
 const byCriterion = new Map();
 for (const t of tests) {
@@ -106,6 +138,8 @@ const totals = {
   testsPassing: [...byCriterion.values()].filter((t) => t.status === 'pass').length,
   testsFailing: [...byCriterion.values()].filter((t) => t.status === 'fail').length,
   stories: stories.length,
+  runsComplete: unit.cutOff === null && ui.cutOff === null,
+  runNotes: [unit.cutOff, ui.cutOff].filter(Boolean),
 };
 totals.reconciles = totals.built + totals.partial + totals.heldWithDefault + totals.mocked
   + totals.notBuilt === totals.features;
@@ -180,12 +214,15 @@ ${table(['State', 'Features', 'Meaning'], [
     `| Partly covered | ${totals.partial} | Some ACs have passing tests, the rest have none yet |`,
     `| Held, prototype default | ${totals.heldWithDefault} | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |`,
     `| Mocked externally | ${totals.mocked} | External-system feature standing behind a mock adapter (P-3) |`,
-    `| Not built | ${totals.notBuilt} | Scaffolded in Session 0, built in its own session |`,
+    `| Not built | ${totals.notBuilt} | No test named by any of its ACs ran in this report |`,
     `| **Total** | **${totals.features}** | reconciles: ${totals.reconciles ? 'yes' : 'NO'} |`,
   ])}
 
 Acceptance criteria in the product: ${totals.criteria}. Criteria with a test in this repository:
 ${totals.criteriaWithTests} (${totals.testsPassing} passing, ${totals.testsFailing} failing).
+${totals.runsComplete
+    ? 'Both test runs finished, so every figure above is a result and not an artefact of a run that stopped early.'
+    : `**This report is incomplete.** ${totals.runNotes.join(' ')} A criterion whose test did not run in this report reads the same as a criterion with no test, so the states above understate what is built. Run it again with the prototype running (\`npm run dev\`) and enough time for the browser suites.`}
 
 ## 2. Coverage by area and wave
 
@@ -282,4 +319,5 @@ console.log('trace written:');
 console.log(`  trace/trace.json, trace/trace.md, trace/coverage.html`);
 console.log(`  features ${totals.features} = built ${totals.built} + partial ${totals.partial} + held ${totals.heldWithDefault} + mocked ${totals.mocked} + not built ${totals.notBuilt} (reconciles: ${totals.reconciles})`);
 console.log(`  tests ${totals.criteriaWithTests} AC-named (${totals.testsPassing} pass, ${totals.testsFailing} fail)`);
-if (!totals.reconciles || totals.testsFailing > 0) process.exitCode = 1;
+for (const note of totals.runNotes) console.log(`  INCOMPLETE: ${note}`);
+if (!totals.reconciles || totals.testsFailing > 0 || !totals.runsComplete) process.exitCode = 1;
