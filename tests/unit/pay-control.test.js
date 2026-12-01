@@ -488,15 +488,23 @@ describe('PRD-PAY-022 paying many recipients at once', () => {
     assert.equal(unverified.unverified, 2, 'with no bank adapter nothing is verified');
     assert.equal(unverified.rows[0].verification.checked, false);
 
-    let answer = { result: 'Match' };
-    registerProvider('IC-INT-04', {
-      area: 'INT',
-      feature: 'PRD-INT-008',
-      name: 'bank account verification (probe)',
-      fn: async ({ account }) => (account === '0002' ? answer : { result: 'Match', holderName: 'Alinafe Phiri' }),
+    // PRD-INT-008 answers IC-INT-04 now that it is built, so this drives the real adapter: the
+    // bank connector is switched on and the mock bank is told which holder it holds
+    const { mockRegistry } = await import('../../packages/mocks/src/index.js');
+    const { saveConnectorAsync } = await import('../../packages/server/src/plugins/product-int/services/connectors.js');
+    const bank = mockRegistry['Bank.Statements'];
+    for (const row of rows()) bank.registerAccount(row.account, row.recipient);
+    bank.registerAccount('0002', 'Someone Else');
+    await saveConnectorAsync({
+      systemName: 'Bank.Statements',
+      adapterType: 'Bank',
+      environment: 'Test',
+      endpointUrl: 'https://bank.example/statements',
+      isActive: true,
+      system: true,
+      storeId: 1,
     });
 
-    answer = { result: 'Mismatch', holderName: 'Someone Else' };
     const mismatched = await uploadBatchAsync({ rows: rows(), createdBy: 'finance@example.com', storeId: 1 });
     const bad = mismatched.rows.find((r) => r.account === '0002');
     assert.equal(bad.valid, false, 'a mismatch is an invalid row');
@@ -504,12 +512,27 @@ describe('PRD-PAY-022 paying many recipients at once', () => {
     assert.match(bad.problems.join(' '), /Someone Else/);
     assert.equal(mismatched.canBeApproved, false);
 
-    answer = { notSupported: true };
+    // a bank that does not offer verification leaves every row valid and unverified
+    await saveConnectorAsync({
+      systemName: 'Bank.Statements', adapterType: 'Bank', isActive: false, system: true, storeId: 1,
+    });
+    await saveConnectorAsync({
+      systemName: 'Bank.NoVerification',
+      adapterType: 'Bank',
+      environment: 'Test',
+      endpointUrl: 'https://bank-no-verification.example',
+      isActive: true,
+      system: true,
+      storeId: 1,
+    });
     const notSupported = await uploadBatchAsync({ rows: rows(), createdBy: 'finance@example.com', storeId: 1 });
     const row = notSupported.rows.find((r) => r.account === '0002');
     assert.equal(row.valid, true, 'a bank that cannot verify leaves the row valid');
     assert.equal(row.verification.notSupported, true);
     assert.match(row.verification.reason, /stands unverified/);
+    await saveConnectorAsync({
+      systemName: 'Bank.NoVerification', adapterType: 'Bank', isActive: false, system: true, storeId: 1,
+    });
   });
 
   test('AC-PAY-022-01-02', async () => {

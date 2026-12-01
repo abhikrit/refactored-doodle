@@ -623,7 +623,7 @@ describe('PRD-IAM-019 account synchronisation', () => {
     const outbox = await api.get('/api/integrations/messages?channel=account%20sync', SESSIONS.admin);
     const onRegister = outbox.find((m) => m.messageType === 'account.registered' && m.payload.email === 'sync.new@example.com');
     assert.ok(onRegister, 'registration enqueues one message');
-    assert.equal(onRegister.status, 'Pending');
+    assert.equal(onRegister.status, 'Queued', 'SM-INT-01 Queued');
     assert.equal(onRegister.feature, 'PRD-IAM-019');
     assert.deepEqual(Object.keys(onRegister.payload).sort(), ['active', 'customerId', 'email', 'firstName', 'lastName', 'phone'], 'the configured fields only');
 
@@ -642,7 +642,7 @@ describe('PRD-IAM-019 account synchronisation', () => {
     const run = await api.post('/api/integrations/delivery-task', {}, SESSIONS.admin);
     assert.ok(run.sent.length >= 3, 'the INT delivery task sends them');
     const sent = await api.get('/api/integrations/messages?channel=account%20sync', SESSIONS.admin);
-    assert.ok(sent.every((m) => m.status === 'Sent'), 'nothing is left pending');
+    assert.ok(sent.every((m) => m.status === 'Delivered'), 'nothing is left queued');
   });
 
   test('AC-IAM-019-01-02', async () => {
@@ -650,18 +650,21 @@ describe('PRD-IAM-019 account synchronisation', () => {
     //  appears in the INT dead-letter list; IAM keeps no outbox of its own (BR-IAM-100)"
     await api.post('/api/identity/users/edit', { email: 'sync.new@example.com', changes: { company: 'Retry Ltd' } }, SESSIONS.admin);
     const queued = (await api.get('/api/integrations/messages?channel=account%20sync', SESSIONS.admin))
-      .find((m) => m.status === 'Pending');
+      .find((m) => m.status === 'Queued');
     assert.ok(queued, 'a message is waiting');
     assert.equal(queued.maxAttempts, 3);
 
     const first = await api.post('/api/integrations/delivery-task', { failChannel: 'account sync' }, SESSIONS.admin);
     assert.equal(first.deadLettered.length, 0, 'it is retried, not dead-lettered at once');
     const retrying = (await api.get('/api/integrations/messages?channel=account%20sync', SESSIONS.admin)).find((m) => m.id === queued.id);
-    assert.equal(retrying.status, 'Retrying', 'SM-INT-01 Retrying');
+    assert.equal(retrying.status, 'RetryWaiting', 'SM-INT-01 RetryWaiting');
     assert.equal(retrying.attempts, 1);
 
-    await api.post('/api/integrations/delivery-task', { failChannel: 'account sync' }, SESSIONS.admin);
-    const last = await api.post('/api/integrations/delivery-task', { failChannel: 'account sync' }, SESSIONS.admin);
+    // the next attempt waits for the configured delay (int.retry.delayseconds), so the task is
+    // run at the time each delay has passed
+    const later = (hours) => new Date(Date.now() + hours * 3600000).toISOString();
+    await api.post('/api/integrations/delivery-task', { failChannel: 'account sync', at: later(1) }, SESSIONS.admin);
+    const last = await api.post('/api/integrations/delivery-task', { failChannel: 'account sync', at: later(2) }, SESSIONS.admin);
     assert.ok(last.deadLettered.some((m) => m.id === queued.id), 'after the last retry it is dead-lettered');
 
     const deadLetter = await api.get('/api/integrations/dead-letter', SESSIONS.admin);

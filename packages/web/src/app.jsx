@@ -37,6 +37,10 @@ import {
   AdminTransfersAndCounts, AdminLots, AdminStockSync, AdminInventoryReports,
 } from './surfaces/admin/inv.jsx';
 import {
+  AdminApiClients, AdminWebhooks, AdminIntegrationMessages, AdminConnectors, AdminPostings,
+  AdminSubmissions, AdminGatewayConsole,
+} from './surfaces/admin/int.jsx';
+import {
   AdminSupportTickets, AdminCustomer360, AdminComplaints, AdminSupportDashboard,
   AdminReadyAnswers, AdminFraudReferrals, AdminFeedback, AdminSupportSettings,
   AdminAccountManagers,
@@ -367,6 +371,14 @@ export default function App() {
               <Route path="/admin/catalog/batches" element={<AdminLots />} />
               <Route path="/admin/system/stock-sync" element={<AdminStockSync />} />
               <Route path="/admin/reports/inventory" element={<AdminInventoryReports />} />
+              <Route path="/admin/configuration/api-clients" element={<AdminApiClients />} />
+              <Route path="/admin/configuration/notifications-out" element={<AdminWebhooks />} />
+              <Route path="/admin/system/outbound-messages" element={<AdminIntegrationMessages />} />
+              <Route path="/admin/configuration/connections" element={<AdminConnectors />} />
+              <Route path="/admin/sales/accounts-posting" element={<AdminPostings />} />
+              <Route path="/admin/reports/government-submissions" element={<AdminSubmissions />} />
+              <Route path="/admin/configuration/integration-console" element={<AdminGatewayConsole />} />
+              <Route path="/seller/notifications" element={<AdminWebhooks sellerView />} />
               <Route path="/admin/customers/support-tickets" element={<AdminSupportTickets />} />
               <Route path="/admin/customers/at-a-glance" element={<AdminCustomer360 />} />
               <Route path="/admin/customers/complaints" element={<AdminComplaints />} />

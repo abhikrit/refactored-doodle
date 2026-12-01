@@ -80,6 +80,13 @@ export async function createShipmentForItemsAsync({
     createdOnUtc: now(),
     storeId: Number(storeId),
   });
+  // the native repository raises the entity event on every insert; AC-INT-003-01-03 names it as
+  // the one event raised by every path, because ShipmentCreatedEvent is published only by the
+  // admin AddShipment action
+  const { publishAsync } = await import('../../../core/events.js');
+  await publishAsync('EntityInsertedEvent<Shipment>', {
+    shipment, shipmentId: shipment.id, orderId: Number(order.id), storeId: Number(storeId),
+  });
   return {
     ok: true,
     shipment,

@@ -572,6 +572,30 @@ export async function registerApiClientAsync({
       nothingCreated: true,
     };
   }
+  // PRD-INT-001 owns the registry: as soon as its host is installed the client is registered
+  // there and CAT keeps no row of its own (one registry, BR-INT-002).
+  const [host] = providers('IC-INT-01');
+  if (host) {
+    const registered = await host.fn({
+      operation: 'RegisterClient',
+      name,
+      token,
+      scopes,
+      storeIds,
+      rateLimit,
+      windowSeconds,
+      storeId,
+    });
+    if (registered?.ok !== true) return registered;
+    return {
+      ok: true,
+      client: registered.client,
+      owner: 'PRD-INT-001',
+      registeredWithHost: true,
+      label: CAT_011_LABEL,
+      note: 'API clients, tokens, scopes and rate limits belong to PRD-INT-001; this call registered it there',
+    };
+  }
   const saved = await clientRepo().insertAsync({
     name,
     token,
@@ -591,8 +615,15 @@ export async function registerApiClientAsync({
   };
 }
 
-export const apiClientsAsync = () => clientRepo().getAllAsync(() => true)
-  .then((rows) => rows.map((r) => ({ ...r, token: '[kept secret]' })));
+export const apiClientsAsync = async () => {
+  const [host] = providers('IC-INT-01');
+  if (host) {
+    const answer = await host.fn({ operation: 'Clients' });
+    if (answer?.ok === true) return answer.clients;
+  }
+  const rows = await clientRepo().getAllAsync(() => true);
+  return rows.map((r) => ({ ...r, token: '[kept secret]' }));
+};
 export const apiCallsAsync = () => callRepo().getAllAsync(() => true);
 
 /** The version policy of BR-INT-003: a published version keeps answering until its retirement. */

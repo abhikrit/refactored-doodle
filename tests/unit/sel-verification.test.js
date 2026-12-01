@@ -108,23 +108,31 @@ async function sellerAsync(label, {
 }
 
 /**
- * A stand-in for an INT-008 bank adapter (IC-INT-04), which is not built in this wave. One
- * provider is registered for the whole file - the host takes the first owner of a contract - and
- * the answers it gives are set per account number by registerBankCheck.
+ * The real INT-008 bank adapter answers IC-INT-04 now that PRD-INT-008 is built, so these tests
+ * drive it instead of a stand-in: the bank connector is switched on or off and the mock bank is
+ * told which holder it holds for an account number.
+ *   - 'Match'       the bank holds that account in the same name
+ *   - 'Mismatch'    the bank holds it in another name
+ *   - 'Unavailable' the bank adapter is not active, so INT cannot answer
  */
-const bankAnswers = new Map();
-let bankCheckRegistered = false;
-function registerBankCheck(answers = {}) {
+async function registerBankCheckAsync(answers = {}) {
+  const { mockRegistry } = await import('../../packages/mocks/src/index.js');
+  const { saveConnectorAsync } = await import('../../packages/server/src/plugins/product-int/services/connectors.js');
+  const bank = mockRegistry['Bank.Statements'];
+  let active = true;
   for (const [accountNumber, answer] of Object.entries(answers)) {
-    bankAnswers.set(String(accountNumber), answer);
+    if (answer.result === 'Match') bank.registerAccount(accountNumber, answer.holderName ?? 'Seller Owner');
+    else if (answer.result === 'Mismatch') bank.registerAccount(accountNumber, 'A Different Holder');
+    else active = false;
   }
-  if (bankCheckRegistered) return;
-  bankCheckRegistered = true;
-  registerProvider('IC-INT-04', {
-    area: 'INT',
-    feature: 'PRD-INT-008 (stand-in: INT-008 is not built in this wave)',
-    name: 'verify account',
-    fn: async ({ accountNumber }) => (bankAnswers.get(String(accountNumber)) ?? { result: 'Unavailable' }),
+  await saveConnectorAsync({
+    systemName: 'Bank.Statements',
+    adapterType: 'Bank',
+    environment: 'Test',
+    endpointUrl: 'https://bank.example/statements',
+    isActive: active,
+    system: true,
+    storeId: 1,
   });
 }
 
@@ -924,7 +932,7 @@ describe('PRD-SEL-005 where the seller is paid', () => {
       accountIdentifier: '9009009009',
       accountName: 'Someone Else',
     });
-    registerBankCheck({ 9009009009: { result: 'Mismatch', reference: 'BNK-551', reason: 'the name does not match' } });
+    await registerBankCheckAsync({ 9009009009: { result: 'Mismatch' } });
     const failed = await verifyPayoutAccountAsync({
       accountId: other.account.id, method: VERIFICATION_METHOD.BankCheck, actor: 'finance@example.com',
     });
@@ -946,7 +954,7 @@ describe('PRD-SEL-005 where the seller is paid', () => {
       accountIdentifier: '4004004004',
       accountName: 'Seller Owner',
     });
-    registerBankCheck({ 4004004004: { result: 'Unavailable' } });
+    await registerBankCheckAsync({ 4004004004: { result: 'Unavailable' } });
     const unavailable = await verifyPayoutAccountAsync({
       accountId: account.account.id, method: VERIFICATION_METHOD.BankCheck, actor: 'finance@example.com',
     });
@@ -955,12 +963,12 @@ describe('PRD-SEL-005 where the seller is paid', () => {
     assert.equal(unavailable.nextMethod, VERIFICATION_METHOD.FinanceConfirmation);
     assert.equal(unavailable.intChangedNoState, true);
 
-    registerBankCheck({ 4004004004: { result: 'Match', reference: 'BNK-77120' } });
+    await registerBankCheckAsync({ 4004004004: { result: 'Match' } });
     const verified = await verifyPayoutAccountAsync({
       accountId: account.account.id, method: VERIFICATION_METHOD.BankCheck, actor: 'finance@example.com',
     });
     assert.equal(verified.status, ACCOUNT_STATE.Verified);
-    assert.equal(verified.reference, 'BNK-77120', 'with the bank reference');
+    assert.match(String(verified.reference), /^VER-/, 'with the bank reference');
     assert.equal(verified.method, VERIFICATION_METHOD.BankCheck);
   });
 

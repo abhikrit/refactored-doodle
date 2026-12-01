@@ -516,7 +516,30 @@
       "contentapprovaltypes": "array",
       "policytopics": "array"
     },
-    "sec.chatconsentrequired": "boolean"
+    "sec.chatconsentrequired": "boolean",
+    "int": {
+      "retry.maxattempts": "number",
+      "retry.delayseconds": "array",
+      "webhook.timeoutseconds": "number",
+      "webhook.autopausethreshold": "number",
+      "health.latencythresholdms": "number",
+      "health.latencyperiodminutes": "number",
+      "health.errorratethreshold": "number",
+      "health.errorrateperiodminutes": "number",
+      "health.expectedintervalminutes": "number",
+      "health.alertrecipients": "array",
+      "api.pagesize": "number",
+      "api.deprecationwindowdays": "number",
+      "api.graphqlenabled": "boolean",
+      "erp.postingmode": "string",
+      "erp.postingperiod": "string",
+      "gateway.enabled": "boolean",
+      "gateway.abusefailurethreshold": "number",
+      "gateway.abuseblockminutes": "number",
+      "gateway.allowedclients": "array",
+      "punchout.sessionminutes": "number",
+      "punchout.unitofmeasurecode": "string"
+    }
   },
   "removedIn500": {
     "customersettings.phonenumbervalidationuseregex": "removed in 5.00: 5.00 validates phone numbers with libphonenumber when CustomerSettings.PhoneNumberValidationEnabled is on",

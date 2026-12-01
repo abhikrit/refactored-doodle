@@ -147,13 +147,15 @@ export async function escalateToRegulatorAsync({
       nothingChanged: true,
     };
   }
-  const [int] = providers('IC-INT-09');
+  // the government connector of PRD-INT-009 carries it (IC-INT-05), not the outbox
+  const [int] = providers('IC-INT-05');
   let submitted = null;
   if (int) {
     submitted = await int.fn({
       operation: 'Submit',
-      target: body ?? 'the regulator',
-      payload: { ticket: ticket.number, category: ticket.category },
+      submissionType: 'complaint escalation',
+      payload: { ticket: ticket.number, category: ticket.category, body: body ?? 'the regulator' },
+      preparedBy: customer?.email ?? null,
       approvedBy,
       storeId,
     }).catch((err) => ({ ok: false, message: err.message }));

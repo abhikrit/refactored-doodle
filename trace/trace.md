@@ -1,6 +1,6 @@
 # Trace report
 
-Generated 2026-12-01T07:33:12.925Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
+Generated 2026-12-01T09:34:12.207Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
 
 ## 1. Reconciliation
 
@@ -11,15 +11,15 @@ its criteria tested and the rest not is partial, and is never counted as built.
 
 | State | Features | Meaning |
 |---|---|---|
-| Built and passing | 315 | Every AC of the feature has a passing test named by the AC ID |
-| Partly covered | 2 | Some ACs have passing tests, the rest have none yet |
-| Held, prototype default | 31 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
-| Mocked externally | 19 | External-system feature standing behind a mock adapter (P-3) |
-| Not built | 67 | Scaffolded in Session 0, built in its own session |
+| Built and passing | 343 | Every AC of the feature has a passing test named by the AC ID |
+| Partly covered | 0 | Some ACs have passing tests, the rest have none yet |
+| Held, prototype default | 26 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
+| Mocked externally | 18 | External-system feature standing behind a mock adapter (P-3) |
+| Not built | 47 | Scaffolded in Session 0, built in its own session |
 | **Total** | **434** | reconciles: yes |
 
 Acceptance criteria in the product: 2850. Criteria with a test in this repository:
-2060 (2058 passing, 2 failing).
+2279 (2279 passing, 0 failing).
 
 ## 2. Coverage by area and wave
 
@@ -29,8 +29,8 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 | 1 Foundation | IAM | Identity, access and accounts | 27 | 27 | 0 | 0 | 0 | 0 |
 | 1 Foundation | PLT | Platform foundation and multi-client configuration | 27 | 9 | 0 | 2 | 4 | 12 |
 | 1 Foundation | SEC | Security, audit and compliance | 15 | 15 | 0 | 0 | 0 | 0 |
-| 2 Catalogue | CAT | Catalogue and listings | 43 | 41 | 2 | 0 | 0 | 0 |
-| 2 Catalogue | INV | Inventory and warehouses | 13 | 0 | 0 | 1 | 0 | 12 |
+| 2 Catalogue | CAT | Catalogue and listings | 43 | 43 | 0 | 0 | 0 | 0 |
+| 2 Catalogue | INV | Inventory and warehouses | 13 | 13 | 0 | 0 | 0 | 0 |
 | 2 Catalogue | SEL | Sellers and marketplace onboarding | 25 | 25 | 0 | 0 | 0 | 0 |
 | 2 Catalogue | SRC | Search, discovery and merchandising | 27 | 27 | 0 | 0 | 0 | 0 |
 | 3 Buy | CHK | Cart and checkout | 19 | 19 | 0 | 0 | 0 | 0 |
@@ -45,7 +45,7 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 | 5 Engage and run | RPT | Reporting and analytics | 12 | 0 | 0 | 5 | 4 | 3 |
 | 6 Reach | AI | AI capabilities | 10 | 0 | 0 | 0 | 5 | 5 |
 | 6 Reach | CHN | Channels: mobile app, PWA, USSD, SMS, WhatsApp, assisted/agent | 13 | 0 | 0 | 2 | 2 | 9 |
-| 6 Reach | INT | Integrations and APIs | 13 | 0 | 0 | 4 | 1 | 8 |
+| 6 Reach | INT | Integrations and APIs | 13 | 13 | 0 | 0 | 0 | 0 |
 | 7 Verticals | EGV | e-Government and service catalogue (optional pack) | 7 | 0 | 0 | 7 | 0 | 0 |
 | 7 Verticals | FIN | Financial products | 5 | 0 | 0 | 1 | 3 | 1 |
 | 7 Verticals | SVC | Services commerce (booking, delivery and completion of services; SVC-007 covers electronically delivered goods) | 12 | 0 | 0 | 8 | 0 | 4 |
@@ -54,8 +54,8 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 
 | Client | Requirements | Mapped to a feature | Demonstrated in the prototype | Project service |
 |---|---|---|---|---|
-| KTDA | 95 | 80 | 58 | 17 |
-| Malawi Post | 411 | 374 | 297 | 38 |
+| KTDA | 95 | 80 | 63 | 17 |
+| Malawi Post | 411 | 374 | 321 | 38 |
 
 "Demonstrated in the prototype" means at least one feature that delivers the requirement has a
 passing AC-named test here. It is not a compliance statement: the compliance status of each
@@ -242,7 +242,7 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-CAT-012-01-03 | PRD-CAT-012 | node (API and rules) | pass |
 | AC-CAT-012-02-01 | PRD-CAT-012 | node (API and rules) | pass |
 | AC-CAT-012-02-02 | PRD-CAT-012 | node (API and rules) | pass |
-| AC-CAT-013-01-01 | PRD-CAT-013 | playwright (browser) | fail |
+| AC-CAT-013-01-01 | PRD-CAT-013 | node (API and rules) | pass |
 | AC-CAT-013-01-02 | PRD-CAT-013 | node (API and rules) | pass |
 | AC-CAT-013-02-01 | PRD-CAT-013 | node (API and rules) | pass |
 | AC-CAT-013-02-02 | PRD-CAT-013 | node (API and rules) | pass |
@@ -347,7 +347,7 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-CAT-027-04-02 | PRD-CAT-027 | node (API and rules) | pass |
 | AC-CAT-027-04-03 | PRD-CAT-027 | node (API and rules) | pass |
 | AC-CAT-027-04-04 | PRD-CAT-027 | node (API and rules) | pass |
-| AC-CAT-028-01-01 | PRD-CAT-028 | playwright (browser) | fail |
+| AC-CAT-028-01-01 | PRD-CAT-028 | node (API and rules) | pass |
 | AC-CAT-028-01-02 | PRD-CAT-028 | node (API and rules) | pass |
 | AC-CAT-028-01-03 | PRD-CAT-028 | node (API and rules) | pass |
 | AC-CAT-029-01-01 | PRD-CAT-029 | node (API and rules) | pass |
@@ -928,6 +928,225 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-IAM-027-01-01 | PRD-IAM-027 | node (API and rules) | pass |
 | AC-IAM-027-01-02 | PRD-IAM-027 | node (API and rules) | pass |
 | AC-IAM-027-01-03 | PRD-IAM-027 | node (API and rules) | pass |
+| AC-INT-001-01-01 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-01-02 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-01-03 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-01-04 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-01-05 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-01-06 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-01-07 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-01-08 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-02-01 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-02-02 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-02-03 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-03-01 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-03-02 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-04-01 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-04-02 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-04-03 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-04-04 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-05-01 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-06-01 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-001-07-01 | PRD-INT-001 | node (API and rules) | pass |
+| AC-INT-002-01-01 | PRD-INT-002 | node (API and rules) | pass |
+| AC-INT-002-01-02 | PRD-INT-002 | node (API and rules) | pass |
+| AC-INT-002-01-03 | PRD-INT-002 | node (API and rules) | pass |
+| AC-INT-002-02-01 | PRD-INT-002 | node (API and rules) | pass |
+| AC-INT-002-02-02 | PRD-INT-002 | node (API and rules) | pass |
+| AC-INT-002-03-01 | PRD-INT-002 | node (API and rules) | pass |
+| AC-INT-002-03-02 | PRD-INT-002 | node (API and rules) | pass |
+| AC-INT-002-03-03 | PRD-INT-002 | node (API and rules) | pass |
+| AC-INT-002-04-01 | PRD-INT-002 | node (API and rules) | pass |
+| AC-INT-002-05-01 | PRD-INT-002 | node (API and rules) | pass |
+| AC-INT-002-06-01 | PRD-INT-002 | node (API and rules) | pass |
+| AC-INT-002-06-02 | PRD-INT-002 | node (API and rules) | pass |
+| AC-INT-002-07-01 | PRD-INT-002 | node (API and rules) | pass |
+| AC-INT-002-08-01 | PRD-INT-002 | node (API and rules) | pass |
+| AC-INT-003-01-01 | PRD-INT-003 | node (API and rules) | pass |
+| AC-INT-003-01-02 | PRD-INT-003 | node (API and rules) | pass |
+| AC-INT-003-01-03 | PRD-INT-003 | node (API and rules) | pass |
+| AC-INT-003-01-04 | PRD-INT-003 | node (API and rules) | pass |
+| AC-INT-003-02-01 | PRD-INT-003 | node (API and rules) | pass |
+| AC-INT-003-02-02 | PRD-INT-003 | node (API and rules) | pass |
+| AC-INT-003-02-03 | PRD-INT-003 | node (API and rules) | pass |
+| AC-INT-003-03-01 | PRD-INT-003 | node (API and rules) | pass |
+| AC-INT-003-03-02 | PRD-INT-003 | node (API and rules) | pass |
+| AC-INT-003-03-03 | PRD-INT-003 | node (API and rules) | pass |
+| AC-INT-003-04-01 | PRD-INT-003 | node (API and rules) | pass |
+| AC-INT-003-04-02 | PRD-INT-003 | node (API and rules) | pass |
+| AC-INT-003-04-03 | PRD-INT-003 | node (API and rules) | pass |
+| AC-INT-003-04-04 | PRD-INT-003 | node (API and rules) | pass |
+| AC-INT-004-01-01 | PRD-INT-004 | node (API and rules) | pass |
+| AC-INT-004-01-02 | PRD-INT-004 | node (API and rules) | pass |
+| AC-INT-004-01-03 | PRD-INT-004 | node (API and rules) | pass |
+| AC-INT-004-01-04 | PRD-INT-004 | node (API and rules) | pass |
+| AC-INT-004-02-01 | PRD-INT-004 | node (API and rules) | pass |
+| AC-INT-004-02-02 | PRD-INT-004 | node (API and rules) | pass |
+| AC-INT-004-02-03 | PRD-INT-004 | node (API and rules) | pass |
+| AC-INT-004-02-04 | PRD-INT-004 | node (API and rules) | pass |
+| AC-INT-004-02-05 | PRD-INT-004 | node (API and rules) | pass |
+| AC-INT-005-01-01 | PRD-INT-005 | node (API and rules) | pass |
+| AC-INT-005-01-02 | PRD-INT-005 | node (API and rules) | pass |
+| AC-INT-005-01-03 | PRD-INT-005 | node (API and rules) | pass |
+| AC-INT-005-01-04 | PRD-INT-005 | node (API and rules) | pass |
+| AC-INT-005-02-01 | PRD-INT-005 | node (API and rules) | pass |
+| AC-INT-005-02-02 | PRD-INT-005 | node (API and rules) | pass |
+| AC-INT-005-02-03 | PRD-INT-005 | node (API and rules) | pass |
+| AC-INT-005-02-04 | PRD-INT-005 | node (API and rules) | pass |
+| AC-INT-005-03-01 | PRD-INT-005 | node (API and rules) | pass |
+| AC-INT-005-04-01 | PRD-INT-005 | node (API and rules) | pass |
+| AC-INT-005-05-01 | PRD-INT-005 | node (API and rules) | pass |
+| AC-INT-005-05-02 | PRD-INT-005 | node (API and rules) | pass |
+| AC-INT-006-01-01 | PRD-INT-006 | node (API and rules) | pass |
+| AC-INT-006-01-02 | PRD-INT-006 | node (API and rules) | pass |
+| AC-INT-006-02-01 | PRD-INT-006 | node (API and rules) | pass |
+| AC-INT-006-02-02 | PRD-INT-006 | node (API and rules) | pass |
+| AC-INT-007-01-01 | PRD-INT-007 | node (API and rules) | pass |
+| AC-INT-007-01-02 | PRD-INT-007 | node (API and rules) | pass |
+| AC-INT-007-02-01 | PRD-INT-007 | node (API and rules) | pass |
+| AC-INT-007-03-01 | PRD-INT-007 | node (API and rules) | pass |
+| AC-INT-007-03-02 | PRD-INT-007 | node (API and rules) | pass |
+| AC-INT-007-04-01 | PRD-INT-007 | node (API and rules) | pass |
+| AC-INT-008-01-01 | PRD-INT-008 | node (API and rules) | pass |
+| AC-INT-008-01-02 | PRD-INT-008 | node (API and rules) | pass |
+| AC-INT-008-01-03 | PRD-INT-008 | node (API and rules) | pass |
+| AC-INT-008-01-04 | PRD-INT-008 | node (API and rules) | pass |
+| AC-INT-009-01-01 | PRD-INT-009 | node (API and rules) | pass |
+| AC-INT-009-01-02 | PRD-INT-009 | node (API and rules) | pass |
+| AC-INT-009-01-03 | PRD-INT-009 | node (API and rules) | pass |
+| AC-INT-009-01-04 | PRD-INT-009 | node (API and rules) | pass |
+| AC-INT-009-02-01 | PRD-INT-009 | node (API and rules) | pass |
+| AC-INT-010-01-01 | PRD-INT-010 | node (API and rules) | pass |
+| AC-INT-010-01-02 | PRD-INT-010 | node (API and rules) | pass |
+| AC-INT-010-01-03 | PRD-INT-010 | node (API and rules) | pass |
+| AC-INT-010-01-04 | PRD-INT-010 | node (API and rules) | pass |
+| AC-INT-010-01-05 | PRD-INT-010 | node (API and rules) | pass |
+| AC-INT-010-01-06 | PRD-INT-010 | node (API and rules) | pass |
+| AC-INT-011-01-01 | PRD-INT-011 | node (API and rules) | pass |
+| AC-INT-011-01-02 | PRD-INT-011 | node (API and rules) | pass |
+| AC-INT-011-01-03 | PRD-INT-011 | node (API and rules) | pass |
+| AC-INT-011-02-01 | PRD-INT-011 | node (API and rules) | pass |
+| AC-INT-011-02-02 | PRD-INT-011 | node (API and rules) | pass |
+| AC-INT-011-03-01 | PRD-INT-011 | node (API and rules) | pass |
+| AC-INT-012-01-01 | PRD-INT-012 | node (API and rules) | pass |
+| AC-INT-012-01-02 | PRD-INT-012 | node (API and rules) | pass |
+| AC-INT-012-01-03 | PRD-INT-012 | node (API and rules) | pass |
+| AC-INT-012-01-04 | PRD-INT-012 | node (API and rules) | pass |
+| AC-INT-012-01-05 | PRD-INT-012 | node (API and rules) | pass |
+| AC-INT-012-01-06 | PRD-INT-012 | node (API and rules) | pass |
+| AC-INT-012-01-07 | PRD-INT-012 | node (API and rules) | pass |
+| AC-INT-013-01-01 | PRD-INT-013 | node (API and rules) | pass |
+| AC-INT-013-01-02 | PRD-INT-013 | node (API and rules) | pass |
+| AC-INV-001-01-01 | PRD-INV-001 | node (API and rules) | pass |
+| AC-INV-001-01-02 | PRD-INV-001 | node (API and rules) | pass |
+| AC-INV-001-01-03 | PRD-INV-001 | node (API and rules) | pass |
+| AC-INV-001-01-04 | PRD-INV-001 | node (API and rules) | pass |
+| AC-INV-001-02-01 | PRD-INV-001 | node (API and rules) | pass |
+| AC-INV-001-02-02 | PRD-INV-001 | node (API and rules) | pass |
+| AC-INV-001-02-03 | PRD-INV-001 | node (API and rules) | pass |
+| AC-INV-001-02-04 | PRD-INV-001 | node (API and rules) | pass |
+| AC-INV-001-03-01 | PRD-INV-001 | node (API and rules) | pass |
+| AC-INV-001-04-01 | PRD-INV-001 | node (API and rules) | pass |
+| AC-INV-002-01-01 | PRD-INV-002 | node (API and rules) | pass |
+| AC-INV-002-01-02 | PRD-INV-002 | node (API and rules) | pass |
+| AC-INV-002-01-03 | PRD-INV-002 | node (API and rules) | pass |
+| AC-INV-002-01-04 | PRD-INV-002 | node (API and rules) | pass |
+| AC-INV-002-02-01 | PRD-INV-002 | node (API and rules) | pass |
+| AC-INV-002-02-02 | PRD-INV-002 | node (API and rules) | pass |
+| AC-INV-002-02-03 | PRD-INV-002 | node (API and rules) | pass |
+| AC-INV-002-02-04 | PRD-INV-002 | node (API and rules) | pass |
+| AC-INV-003-01-01 | PRD-INV-003 | node (API and rules) | pass |
+| AC-INV-003-01-02 | PRD-INV-003 | node (API and rules) | pass |
+| AC-INV-003-01-03 | PRD-INV-003 | node (API and rules) | pass |
+| AC-INV-003-02-01 | PRD-INV-003 | node (API and rules) | pass |
+| AC-INV-003-03-01 | PRD-INV-003 | node (API and rules) | pass |
+| AC-INV-003-03-02 | PRD-INV-003 | node (API and rules) | pass |
+| AC-INV-004-01-01 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-01-02 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-01-03 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-01-04 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-01-05 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-01-06 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-01-07 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-01-08 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-01-09 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-02-01 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-02-02 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-03-01 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-03-02 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-03-03 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-03-04 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-03-05 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-03-06 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-03-07 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-04-01 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-004-05-01 | PRD-INV-004 | node (API and rules) | pass |
+| AC-INV-005-01-01 | PRD-INV-005 | node (API and rules) | pass |
+| AC-INV-005-01-02 | PRD-INV-005 | node (API and rules) | pass |
+| AC-INV-005-01-03 | PRD-INV-005 | node (API and rules) | pass |
+| AC-INV-005-01-04 | PRD-INV-005 | node (API and rules) | pass |
+| AC-INV-005-01-05 | PRD-INV-005 | node (API and rules) | pass |
+| AC-INV-005-01-06 | PRD-INV-005 | node (API and rules) | pass |
+| AC-INV-005-01-07 | PRD-INV-005 | node (API and rules) | pass |
+| AC-INV-005-02-01 | PRD-INV-005 | node (API and rules) | pass |
+| AC-INV-005-02-02 | PRD-INV-005 | node (API and rules) | pass |
+| AC-INV-005-02-03 | PRD-INV-005 | node (API and rules) | pass |
+| AC-INV-005-02-04 | PRD-INV-005 | node (API and rules) | pass |
+| AC-INV-005-03-01 | PRD-INV-005 | node (API and rules) | pass |
+| AC-INV-005-03-02 | PRD-INV-005 | node (API and rules) | pass |
+| AC-INV-006-01-01 | PRD-INV-006 | node (API and rules) | pass |
+| AC-INV-006-01-02 | PRD-INV-006 | node (API and rules) | pass |
+| AC-INV-006-01-03 | PRD-INV-006 | node (API and rules) | pass |
+| AC-INV-006-02-01 | PRD-INV-006 | node (API and rules) | pass |
+| AC-INV-006-02-02 | PRD-INV-006 | node (API and rules) | pass |
+| AC-INV-006-02-03 | PRD-INV-006 | node (API and rules) | pass |
+| AC-INV-006-03-01 | PRD-INV-006 | node (API and rules) | pass |
+| AC-INV-006-04-01 | PRD-INV-006 | node (API and rules) | pass |
+| AC-INV-007-01-01 | PRD-INV-007 | node (API and rules) | pass |
+| AC-INV-007-01-02 | PRD-INV-007 | node (API and rules) | pass |
+| AC-INV-007-01-03 | PRD-INV-007 | node (API and rules) | pass |
+| AC-INV-007-01-04 | PRD-INV-007 | node (API and rules) | pass |
+| AC-INV-007-01-05 | PRD-INV-007 | node (API and rules) | pass |
+| AC-INV-007-01-06 | PRD-INV-007 | node (API and rules) | pass |
+| AC-INV-007-01-07 | PRD-INV-007 | node (API and rules) | pass |
+| AC-INV-008-01-01 | PRD-INV-008 | node (API and rules) | pass |
+| AC-INV-008-01-02 | PRD-INV-008 | node (API and rules) | pass |
+| AC-INV-008-02-01 | PRD-INV-008 | node (API and rules) | pass |
+| AC-INV-008-02-02 | PRD-INV-008 | node (API and rules) | pass |
+| AC-INV-008-02-03 | PRD-INV-008 | node (API and rules) | pass |
+| AC-INV-008-03-01 | PRD-INV-008 | node (API and rules) | pass |
+| AC-INV-009-01-01 | PRD-INV-009 | node (API and rules) | pass |
+| AC-INV-009-01-02 | PRD-INV-009 | node (API and rules) | pass |
+| AC-INV-009-01-03 | PRD-INV-009 | node (API and rules) | pass |
+| AC-INV-009-02-01 | PRD-INV-009 | node (API and rules) | pass |
+| AC-INV-009-02-02 | PRD-INV-009 | node (API and rules) | pass |
+| AC-INV-009-03-01 | PRD-INV-009 | node (API and rules) | pass |
+| AC-INV-009-03-02 | PRD-INV-009 | node (API and rules) | pass |
+| AC-INV-009-03-03 | PRD-INV-009 | node (API and rules) | pass |
+| AC-INV-009-03-04 | PRD-INV-009 | node (API and rules) | pass |
+| AC-INV-010-01-01 | PRD-INV-010 | node (API and rules) | pass |
+| AC-INV-010-01-02 | PRD-INV-010 | node (API and rules) | pass |
+| AC-INV-010-01-03 | PRD-INV-010 | node (API and rules) | pass |
+| AC-INV-010-01-04 | PRD-INV-010 | node (API and rules) | pass |
+| AC-INV-010-01-05 | PRD-INV-010 | node (API and rules) | pass |
+| AC-INV-010-02-01 | PRD-INV-010 | node (API and rules) | pass |
+| AC-INV-011-01-01 | PRD-INV-011 | node (API and rules) | pass |
+| AC-INV-011-02-01 | PRD-INV-011 | node (API and rules) | pass |
+| AC-INV-011-02-02 | PRD-INV-011 | node (API and rules) | pass |
+| AC-INV-011-03-01 | PRD-INV-011 | node (API and rules) | pass |
+| AC-INV-012-01-01 | PRD-INV-012 | node (API and rules) | pass |
+| AC-INV-012-01-02 | PRD-INV-012 | node (API and rules) | pass |
+| AC-INV-012-01-03 | PRD-INV-012 | node (API and rules) | pass |
+| AC-INV-012-01-04 | PRD-INV-012 | node (API and rules) | pass |
+| AC-INV-012-02-01 | PRD-INV-012 | node (API and rules) | pass |
+| AC-INV-012-02-02 | PRD-INV-012 | node (API and rules) | pass |
+| AC-INV-012-03-01 | PRD-INV-012 | node (API and rules) | pass |
+| AC-INV-013-01-01 | PRD-INV-013 | node (API and rules) | pass |
+| AC-INV-013-01-02 | PRD-INV-013 | node (API and rules) | pass |
+| AC-INV-013-01-03 | PRD-INV-013 | node (API and rules) | pass |
+| AC-INV-013-02-01 | PRD-INV-013 | node (API and rules) | pass |
+| AC-INV-013-02-02 | PRD-INV-013 | node (API and rules) | pass |
+| AC-INV-013-03-01 | PRD-INV-013 | node (API and rules) | pass |
 | AC-LOG-001-01-01 | PRD-LOG-001 | node (API and rules) | pass |
 | AC-LOG-001-01-02 | PRD-LOG-001 | node (API and rules) | pass |
 | AC-LOG-001-01-03 | PRD-LOG-001 | node (API and rules) | pass |
@@ -2126,7 +2345,7 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-TRK-012-04-01 | PRD-TRK-012 | node (API and rules) | pass |
 | AC-TRK-012-04-02 | PRD-TRK-012 | node (API and rules) | pass |
 
-## 5. Features held by an open decision (31)
+## 5. Features held by an open decision (26)
 
 Each is built as the PRD's Proposed option and labelled "Prototype default - decision <ID> pending"
 in the user interface and here.
@@ -2253,7 +2472,7 @@ in the user interface and here.
 | PRD-CAT-010 | Import validation report | CAT | P1 | 2 | built | 4 | 4 | - |
 | PRD-CAT-011 | Catalogue API | CAT | P1 | 2 | built | 5 | 5 | API-01 / PAID-STUB / API-GW |
 | PRD-CAT-012 | Price tiers by customer group and quantity | CAT | P1 | 2 | built | 5 | 5 | - |
-| PRD-CAT-013 | Call-for-price / negotiable flag | CAT | P1 | 2 | built-with-failures | 6 | 5 | - |
+| PRD-CAT-013 | Call-for-price / negotiable flag | CAT | P1 | 2 | built | 6 | 6 | - |
 | PRD-CAT-014 | Product tax category | CAT | P1 | 2 | built | 3 | 3 | - |
 | PRD-CAT-015 | Cross-border trade fields | CAT | P1 | 2 | built | 5 | 5 | - |
 | PRD-CAT-016 | Product media | CAT | P1 | 2 | built | 8 | 8 | - |
@@ -2268,7 +2487,7 @@ in the user interface and here.
 | PRD-CAT-025 | Stale listing detection | CAT | P2 | 2 | built | 3 | 3 | - |
 | PRD-CAT-026 | Service listings | CAT | P1 | 2 | built | 6 | 6 | - |
 | PRD-CAT-027 | Service booking | CAT | P1 | 2 | built | 15 | 15 | FG-06 |
-| PRD-CAT-028 | Listing geo-location | CAT | P2 | 2 | built-with-failures | 3 | 2 | - |
+| PRD-CAT-028 | Listing geo-location | CAT | P2 | 2 | built | 3 | 3 | - |
 | PRD-CAT-029 | Product reviews and ratings | CAT | P1 | 2 | built | 7 | 7 | - |
 | PRD-CAT-030 | Product returnability flag | CAT | P1 | 2 | built | 3 | 3 | - |
 | PRD-CAT-031 | Product page delivery promise | CAT | P1 | 2 | built | 7 | 7 | - |
@@ -2284,19 +2503,19 @@ in the user interface and here.
 | PRD-CAT-041 | Units of measure and pack selling | CAT | P1 | 2 | built | 3 | 3 | PH-INF / UOM-01 |
 | PRD-CAT-042 | Fixed prices per currency | CAT | P1 | 2 | built | 15 | 15 | PH-INF |
 | PRD-CAT-043 | Seller listing moderation | CAT | P1 | 2 | built | 5 | 5 | WF-ENG |
-| PRD-INV-001 | Stock tracking | INV | P1 | 2 | not-built | 10 | 0 | - |
-| PRD-INV-002 | Multi-warehouse stock | INV | P1 | 2 | not-built | 8 | 0 | - |
-| PRD-INV-003 | Low-stock thresholds and alerts | INV | P1 | 2 | not-built | 6 | 0 | - |
-| PRD-INV-004 | Stock reservation and hold | INV | P1 | 2 | not-built | 20 | 0 | - |
-| PRD-INV-005 | Stock adjustments with reason codes | INV | P1 | 2 | not-built | 13 | 0 | - |
-| PRD-INV-006 | Goods receiving | INV | P1 | 2 | not-built | 8 | 0 | - |
-| PRD-INV-007 | Warehouse transfers | INV | P2 | 2 | not-built | 7 | 0 | - |
-| PRD-INV-008 | Cycle counts | INV | P2 | 2 | not-built | 6 | 0 | - |
-| PRD-INV-009 | Batch and lot tracking | INV | P2 | 2 | not-built | 9 | 0 | - |
-| PRD-INV-010 | Serial number tracking | INV | P2 | 2 | not-built | 6 | 0 | - |
-| PRD-INV-011 | Expiry management | INV | P2 | 2 | not-built | 4 | 0 | - |
-| PRD-INV-012 | WMS/ERP stock synchronisation | INV | P1 | 2 | held-default | 7 | 0 | PAID-STUB |
-| PRD-INV-013 | Inventory analytics | INV | P1 | 2 | not-built | 6 | 0 | - |
+| PRD-INV-001 | Stock tracking | INV | P1 | 2 | built | 10 | 10 | - |
+| PRD-INV-002 | Multi-warehouse stock | INV | P1 | 2 | built | 8 | 8 | - |
+| PRD-INV-003 | Low-stock thresholds and alerts | INV | P1 | 2 | built | 6 | 6 | - |
+| PRD-INV-004 | Stock reservation and hold | INV | P1 | 2 | built | 20 | 20 | - |
+| PRD-INV-005 | Stock adjustments with reason codes | INV | P1 | 2 | built | 13 | 13 | - |
+| PRD-INV-006 | Goods receiving | INV | P1 | 2 | built | 8 | 8 | - |
+| PRD-INV-007 | Warehouse transfers | INV | P2 | 2 | built | 7 | 7 | - |
+| PRD-INV-008 | Cycle counts | INV | P2 | 2 | built | 6 | 6 | - |
+| PRD-INV-009 | Batch and lot tracking | INV | P2 | 2 | built | 9 | 9 | - |
+| PRD-INV-010 | Serial number tracking | INV | P2 | 2 | built | 6 | 6 | - |
+| PRD-INV-011 | Expiry management | INV | P2 | 2 | built | 4 | 4 | - |
+| PRD-INV-012 | WMS/ERP stock synchronisation | INV | P1 | 2 | built | 7 | 7 | PAID-STUB |
+| PRD-INV-013 | Inventory analytics | INV | P1 | 2 | built | 6 | 6 | - |
 | PRD-SRC-001 | Keyword search | SRC | P1 | 2 | built | 16 | 16 | - |
 | PRD-SRC-002 | Search-as-you-type | SRC | P1 | 2 | built | 5 | 5 | - |
 | PRD-SRC-003 | Faceted filters | SRC | P1 | 2 | built | 8 | 8 | - |
@@ -2536,19 +2755,19 @@ in the user interface and here.
 | PRD-SEC-013 | Bot protection | SEC | P1 | 1 | built | 5 | 5 | - |
 | PRD-SEC-014 | Data classification and masking | SEC | P2 | 1 | built | 6 | 6 | DP-01 |
 | PRD-SEC-015 | Security incident management | SEC | P2 | 1 | built | 2 | 2 | - |
-| PRD-INT-001 | Public REST API | INT | P1 | 6 | held-default | 20 | 0 | API-01 / PAID-STUB / API-GW |
-| PRD-INT-002 | Integration layer (API gateway) | INT | P1 | 6 | held-default | 14 | 0 | API-GW |
-| PRD-INT-003 | Webhooks and events | INT | P1 | 6 | not-built | 14 | 0 | - |
-| PRD-INT-004 | Integration health and retries | INT | P1 | 6 | mocked | 9 | 0 | - |
-| PRD-INT-005 | ERP and finance connector framework | INT | P1 | 6 | held-default | 12 | 0 | PAID-STUB |
-| PRD-INT-006 | SAGE 200 adapter | INT | P1 | 6 | not-built | 4 | 0 | - |
-| PRD-INT-007 | PostGlobal adapter | INT | P1 | 6 | not-built | 6 | 0 | - |
-| PRD-INT-008 | Banking integrations | INT | P1 | 6 | not-built | 4 | 0 | - |
-| PRD-INT-009 | Government system connector framework | INT | P1 | 6 | not-built | 5 | 0 | - |
-| PRD-INT-010 | Master data synchronisation | INT | P1 | 6 | not-built | 6 | 0 | - |
-| PRD-INT-011 | Plugin extensibility | INT | P1 | 6 | not-built | 6 | 0 | - |
-| PRD-INT-012 | Punch-out | INT | P3 | 6 | not-built | 7 | 0 | - |
-| PRD-INT-013 | MANEPS adapter | INT | P1 | 6 | held-default | 2 | 0 | MG-09 |
+| PRD-INT-001 | Public REST API | INT | P1 | 6 | built | 20 | 20 | API-01 / PAID-STUB / API-GW |
+| PRD-INT-002 | Integration layer (API gateway) | INT | P1 | 6 | built | 14 | 14 | API-GW |
+| PRD-INT-003 | Webhooks and events | INT | P1 | 6 | built | 14 | 14 | - |
+| PRD-INT-004 | Integration health and retries | INT | P1 | 6 | built | 9 | 9 | - |
+| PRD-INT-005 | ERP and finance connector framework | INT | P1 | 6 | built | 12 | 12 | PAID-STUB |
+| PRD-INT-006 | SAGE 200 adapter | INT | P1 | 6 | built | 4 | 4 | - |
+| PRD-INT-007 | PostGlobal adapter | INT | P1 | 6 | built | 6 | 6 | - |
+| PRD-INT-008 | Banking integrations | INT | P1 | 6 | built | 4 | 4 | - |
+| PRD-INT-009 | Government system connector framework | INT | P1 | 6 | built | 5 | 5 | - |
+| PRD-INT-010 | Master data synchronisation | INT | P1 | 6 | built | 6 | 6 | - |
+| PRD-INT-011 | Plugin extensibility | INT | P1 | 6 | built | 6 | 6 | - |
+| PRD-INT-012 | Punch-out | INT | P3 | 6 | built | 7 | 7 | - |
+| PRD-INT-013 | MANEPS adapter | INT | P1 | 6 | built | 2 | 2 | MG-09 |
 | PRD-CHN-001 | Native mobile apps | CHN | P1 | 6 | held-default | 5 | 0 | M-19 / PAID-STUB |
 | PRD-CHN-002 | PWA and low-bandwidth mode | CHN | P1 | 6 | not-built | 9 | 0 | - |
 | PRD-CHN-003 | USSD channel | CHN | P1 | 6 | mocked | 8 | 0 | - |

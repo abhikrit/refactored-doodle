@@ -299,6 +299,211 @@ function channelAdapter({
 
 
 /**
+ * The back-office systems of PRD-INT-005 to PRD-INT-013, each behind the contract the chapter
+ * names for it (IC-INT-03 ERP, IC-INT-04 bank account verification, IC-INT-05 government,
+ * IC-INT-06 PostGlobal). Nothing reaches the network: a posting is remembered so that
+ * GetPostingStatus answers it (BR-INT-021 idempotency) and GetTotals reads it back, which is what
+ * the INT-006 reconciliation compares against.
+ */
+function erpAdapter({
+  systemName, name, feature, interfaceName, specificationReceived = true,
+}) {
+  const postings = new Map(); // idempotency key -> { reference, amount, postingType, periodStart }
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'erp',
+    interfaceName,
+    specificationReceived,
+    operations: ['PostDocument', 'GetPostingStatus', 'PullChanges', 'PushChanges', 'GetTotals'],
+    postDocumentAsync: async (request) => guarded(systemName, 'PostDocument', request, async () => {
+      const key = request?.idempotencyKey ?? ref('KEY-');
+      if (postings.has(key)) {
+        return { ...postings.get(key), status: 'Posted', duplicate: true };
+      }
+      const row = {
+        reference: ref(`${systemName.slice(0, 4).toUpperCase()}-`),
+        amount: Number(request?.amount ?? 0),
+        postingType: request?.postingType ?? null,
+        periodStart: request?.periodStart ?? null,
+      };
+      postings.set(key, row);
+      return { ...row, status: 'Posted' };
+    }),
+    getPostingStatusAsync: async (request) => guarded(systemName, 'GetPostingStatus', request, async () => {
+      const row = postings.get(request?.idempotencyKey);
+      return row ? { ...row, status: 'Posted' } : { status: 'NotFound' };
+    }),
+    pullChangesAsync: async (request) => guarded(systemName, 'PullChanges', request, async () => ({
+      records: request?.records ?? [], since: request?.since ?? null,
+    })),
+    pushChangesAsync: async (request) => guarded(systemName, 'PushChanges', request, async () => ({
+      accepted: (request?.records ?? []).length, reference: ref('PUSH-'),
+    })),
+    getTotalsAsync: async (request) => guarded(systemName, 'GetTotals', request, async () => {
+      const rows = [...postings.values()].filter((r) => (request?.postingType
+        ? r.postingType === request.postingType
+        : true) && (request?.periodStart ? r.periodStart === request.periodStart : true));
+      return {
+        postingType: request?.postingType ?? null,
+        periodStart: request?.periodStart ?? null,
+        amount: rows.reduce((sum, r) => sum + Number(r.amount ?? 0), 0),
+        found: rows.length,
+      };
+    }),
+  };
+}
+
+/** IC-INT-04 VerifyAccount, beside the IC-PAY-01 operations of PAY-024. */
+function bankAdapter({
+  systemName, name, feature, verificationOffered = true,
+}) {
+  const accounts = new Map();
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'bank',
+    interfaceName: 'IBankAdapter (IC-PAY-01, IC-INT-04)',
+    verificationOffered,
+    operations: ['InitiatePayment', 'GetStatement', 'Payout', 'VerifyAccount'],
+    registerAccount: (accountNumber, holderName) => accounts.set(String(accountNumber), holderName),
+    initiatePaymentAsync: async (request) => guarded(systemName, 'InitiatePayment', request, async () => ({
+      status: 'accepted', providerRef: ref('BNK-'),
+    })),
+    getStatementAsync: async (request) => guarded(systemName, 'GetStatement', request, async () => ({
+      lines: request?.lines ?? payload('bank-transfer')?.statementLines ?? [],
+      from: request?.from ?? null,
+      to: request?.to ?? null,
+    })),
+    payoutAsync: async (request) => guarded(systemName, 'Payout', request, async () => ({
+      status: 'accepted', providerRef: ref('PAY-'),
+    })),
+    verifyAccountAsync: async (request) => guarded(systemName, 'VerifyAccount', request, async () => {
+      if (!verificationOffered) {
+        return { result: 'NotSupported', bankReference: null };
+      }
+      const held = accounts.get(String(request?.accountNumber));
+      if (held === undefined) {
+        return {
+          result: 'Mismatch', bankReference: ref('VER-'), holderName: null, reason: 'the account is not held at this bank',
+        };
+      }
+      const same = String(held).trim().toLowerCase() === String(request?.holderName ?? '').trim().toLowerCase();
+      return {
+        result: same ? 'Match' : 'Mismatch',
+        bankReference: ref('VER-'),
+        holderName: held,
+        reason: same ? null : 'the holder name does not match the account held at this bank',
+      };
+    }),
+  };
+}
+
+/** IC-INT-06: orders, shipments and tracking with the postal operations system. */
+function postalOperationsAdapter({
+  systemName, name, feature, specificationReceived = false,
+}) {
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'postal',
+    interfaceName: 'IPostalSystemAdapter (IC-INT-06)',
+    specificationReceived,
+    operations: ['SendOrder', 'SendShipment', 'ReceiveEvent'],
+    sendOrderAsync: async (request) => guarded(systemName, 'SendOrder', request, async () => ({
+      reference: ref('PG-O-'), accepted: true,
+    })),
+    sendShipmentAsync: async (request) => guarded(systemName, 'SendShipment', request, async () => ({
+      reference: ref('PG-S-'), itemIdentifier: ref('MW'), accepted: true,
+    })),
+    receiveEventAsync: async (request) => guarded(systemName, 'ReceiveEvent', request, async () => ({
+      events: request?.events ?? [],
+    })),
+  };
+}
+
+/** IC-INT-05: a government or regulator system, submissions only after approval. */
+function governmentAdapter({
+  systemName, name, feature, purposeStated = true, supports = ['Submit', 'GetStatus'],
+  category = 'government', interfaceName = 'IGovernmentAdapter (IC-INT-05)', paymentSwitch = false,
+}) {
+  const submissions = new Map();
+  return {
+    systemName,
+    name,
+    feature,
+    category,
+    interfaceName,
+    purposeStated,
+    operations: paymentSwitch ? [...supports, 'Settle'] : supports,
+    // MANEPS is also the national payment switch PAY settles through, so it keeps that operation
+    settleAsync: paymentSwitch
+      ? async (request) => guarded(systemName, 'Settle', request, async () => ({
+        status: 'accepted', providerRef: ref('SET-'), echo: request,
+      }))
+      : undefined,
+    submitAsync: async (request) => guarded(systemName, 'Submit', request, async () => {
+      if (!purposeStated) {
+        return { status: 'NotConfigured', reference: null, sent: false };
+      }
+      const reference = ref(`${systemName.slice(0, 3).toUpperCase()}-`);
+      submissions.set(reference, { status: 'Sent', submissionType: request?.submissionType ?? null });
+      return { status: 'Sent', reference, response: 'received' };
+    }),
+    getStatusAsync: async (request) => guarded(systemName, 'GetStatus', request, async () => {
+      const row = submissions.get(request?.reference);
+      return row ? { status: 'Acknowledged', reference: request.reference } : { status: 'NotFound' };
+    }),
+  };
+}
+
+/** The master-data sources of PRD-INT-010: outlets, service catalogue and tariffs. */
+function masterDataAdapter({ systemName, name, feature }) {
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'master-data',
+    interfaceName: 'IMasterDataAdapter (IC-INT-03 PullChanges)',
+    operations: ['PullOutlets', 'PullServices', 'PullTariffs'],
+    pullOutletsAsync: async (request) => guarded(systemName, 'PullOutlets', request, async () => ({
+      records: request?.records ?? [],
+    })),
+    pullServicesAsync: async (request) => guarded(systemName, 'PullServices', request, async () => ({
+      records: request?.records ?? [],
+    })),
+    pullTariffsAsync: async (request) => guarded(systemName, 'PullTariffs', request, async () => ({
+      records: request?.records ?? [],
+    })),
+  };
+}
+
+/** The API gateway of PRD-INT-002: an external product, so everything here is its mock. */
+function gatewayAdapter({ systemName, name, feature }) {
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'gateway',
+    interfaceName: 'IApiGateway (INT-002, decision API-GW)',
+    operations: ['Route', 'ValidateToken', 'Egress'],
+    routeAsync: async (request) => guarded(systemName, 'Route', request, async () => ({
+      routed: true, route: request?.route ?? null, viaGateway: true,
+    })),
+    validateTokenAsync: async (request) => guarded(systemName, 'ValidateToken', request, async () => ({
+      valid: Boolean(request?.token) && request.token !== 'expired' && request.token !== 'invalid',
+      issuer: request?.issuer ?? 'the configured authorization server',
+    })),
+    egressAsync: async (request) => guarded(systemName, 'Egress', request, async () => ({
+      sent: true, target: request?.target ?? null, loggedInGatewayTrafficLog: true,
+    })),
+  };
+}
+
+/**
  * Google Cloud Retail Search, as the bundled AIRecommendation.GoogleAI plugin calls it
  * (PRD-SRC-001, AC-SRC-001-02-01 and 02-05). The catalogue rows the plugin synced are passed in
  * with the query, because nothing here reads the shop's store. The understanding of the words is
@@ -683,14 +888,38 @@ const adapters = [
     systemName: 'Ussd.Gateway', name: 'USSD gateway', category: 'channel', feature: 'PRD-CHN-003', interfaceName: 'IUssdGateway',
   }),
   // Back-office systems (INT-005 to INT-013)
-  channelAdapter({
-    systemName: 'SAGE200', name: 'SAGE 200', category: 'erp', feature: 'PRD-INT-006', interfaceName: 'IErpAdapter (IC-INT-05)', operations: ['PostJournal', 'SyncMasterData'],
+  erpAdapter({
+    systemName: 'SAGE200', name: 'SAGE 200', feature: 'PRD-INT-006', interfaceName: 'IErpAdapter (IC-INT-03)', specificationReceived: false,
   }),
-  channelAdapter({
-    systemName: 'MANEPS', name: 'MANEPS', category: 'payments-switch', feature: 'PRD-INT-013', interfaceName: 'IPaymentSwitchAdapter', operations: ['Settle'],
+  erpAdapter({
+    systemName: 'Erp.Generic', name: 'ERP (client ERP, not named - KG-03)', feature: 'PRD-INT-005', interfaceName: 'IErpAdapter (IC-INT-03)',
   }),
-  channelAdapter({
-    systemName: 'Bank.Statements', name: 'Bank statement feed', category: 'bank', feature: 'PRD-INT-008', interfaceName: 'IBankStatementAdapter', operations: ['FetchStatement'],
+  governmentAdapter({
+    systemName: 'MANEPS',
+    name: 'MANEPS (Malawi government e-procurement and national payment switch)',
+    feature: 'PRD-INT-013',
+    purposeStated: false,
+    category: 'payments-switch',
+    interfaceName: 'IPaymentSwitchAdapter / IGovernmentAdapter (IC-INT-05)',
+    paymentSwitch: true,
+  }),
+  governmentAdapter({
+    systemName: 'Regulator.Generic', name: 'Regulator or oversight body (not named - FR-343)', feature: 'PRD-INT-009',
+  }),
+  bankAdapter({
+    systemName: 'Bank.Statements', name: 'Bank statement feed', feature: 'PRD-INT-008',
+  }),
+  bankAdapter({
+    systemName: 'Bank.NoVerification', name: 'Bank without account verification', feature: 'PRD-INT-008', verificationOffered: false,
+  }),
+  postalOperationsAdapter({
+    systemName: 'PostGlobal.System', name: 'PostGlobal (orders, shipments, tracking)', feature: 'PRD-INT-007',
+  }),
+  masterDataAdapter({
+    systemName: 'MasterData.Mpc', name: 'Malawi Post master-data source (systems not named - FR-349)', feature: 'PRD-INT-010',
+  }),
+  gatewayAdapter({
+    systemName: 'Api.Gateway', name: 'API gateway (product not named - API-GW)', feature: 'PRD-INT-002',
   }),
   channelAdapter({
     systemName: 'Identity.Registry', name: 'National ID / tax registry / MNO KYC', category: 'identity', feature: 'PRD-IAM-020', interfaceName: 'IIdentityVerificationAdapter', operations: ['Verify'],
