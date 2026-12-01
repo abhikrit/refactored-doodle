@@ -594,6 +594,7 @@ const ADMIN_NAV = [
       { label: 'Settings', to: '/admin/configuration/settings' },
       { label: 'Configuration packs', to: '/admin/configuration/packs' },
       { label: 'Order stages and reasons', to: '/admin/configuration/order-stages' },
+      { label: 'Order numbers and cancellation', to: '/admin/configuration/order-numbers' },
       { label: 'Change sets', to: '/admin/configuration/change-sets' },
       { label: 'Feature registry', to: '/admin/configuration/feature-registry' },
       { label: 'Product feeds', to: '/admin/configuration/feeds' },

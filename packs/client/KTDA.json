@@ -236,6 +236,11 @@
       "item": "Order stage model, reason codes and acceptance window",
       "source": "PRD-ORD \u00a710.2: \"Not stated (WF-006 logic not stated)\" for the stage model and reason codes; acceptance not stated",
       "prototype": "the baseline of the b2b-trade vertical pack applies; this client pack states no model of its own"
+    },
+    {
+      "item": "Buyer cancellation policy, seller deadline, penalty rule and order number mask",
+      "source": "PRD-ORD \u00a710.2: \"Not stated\" for each of them for this client",
+      "prototype": "no value is set, so the features report that the setting has no value rather than inventing one"
     }
   ],
   "_heldDecisionsVisibleToUsers": [

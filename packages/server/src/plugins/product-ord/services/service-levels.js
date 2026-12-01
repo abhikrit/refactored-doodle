@@ -129,3 +129,59 @@ export function beforeCutOff(level, at) {
   cut.setUTCHours(hours, minutes, 0, 0);
   return when.getTime() < cut.getTime();
 }
+
+/**
+ * BR-ORD-051: the due time of one order = the time of the start event, moved to the next working
+ * day when it is after the cut-off, plus the handling time of the level. The order list reads it
+ * so overdue orders sort first (AC-ORD-001-01-04).
+ */
+export async function dueTimeForOrderAsync({ order, storeId = 1 }) {
+  const row = typeof order === 'object' ? order : await repository('Order').getByIdAsync(Number(order));
+  if (!row) return null;
+  const quote = await repository('OrderDeliveryQuote')
+    .getOneAsync((q) => Number(q.orderId) === Number(row.id));
+  const level = await serviceLevelAsync({
+    shippingMethodId: quote?.shippingMethodId ?? null,
+    serviceCode: row.serviceLevel ?? null,
+    storeId,
+  });
+  if (!level) {
+    return {
+      dueOnUtc: null,
+      overdue: false,
+      from: null,
+      configured: false,
+      note: 'no service level is configured for this order',
+    };
+  }
+  const startedAt = row.paidOnUtc ?? row.createdOnUtc ?? null;
+  if (!startedAt) {
+    return {
+      dueOnUtc: null, overdue: false, from: 'the start event has not happened', configured: true,
+    };
+  }
+  const start = beforeCutOff(level, startedAt)
+    ? new Date(startedAt)
+    : nextWorkingDay(level, startedAt);
+  const handling = level.handlingTimeDays ?? null;
+  if (handling === null || handling === undefined) {
+    return {
+      dueOnUtc: null,
+      overdue: false,
+      configured: true,
+      handlingStated: false,
+      from: 'the level states no handling time',
+    };
+  }
+  const due = addWorkingDays(level, start, Number(handling));
+  const delivered = row.deliveredOnUtc ?? row.completedOnUtc ?? null;
+  return {
+    dueOnUtc: due.toISOString(),
+    overdue: !delivered && due.getTime() < Date.now(),
+    configured: true,
+    handlingStated: true,
+    serviceLevel: level.name ?? level.serviceCode ?? level.shippingMethodId,
+    from: 'the start event, the cut-off and the handling time of the service level',
+    rule: 'BR-ORD-051',
+  };
+}

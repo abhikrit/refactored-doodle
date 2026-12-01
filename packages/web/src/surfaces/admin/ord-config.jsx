@@ -236,3 +236,124 @@ export function AdminOrderInterventions() {
 }
 
 export default AdminOrderStages;
+
+/* ============================================ the carts screen ================== */
+
+/**
+ * AC-ORD-001-03-01: the current shopping carts and wish lists, so staff can help a customer who
+ * is stuck. It is a native screen; the rows come from the console service.
+ */
+export function AdminCurrentCarts() {
+  const [data, setData] = useState(null);
+  useEffect(() => {
+    api.get('/orders/console/current-carts')
+      .then(setData)
+      .catch((err) => setData({ customers: [], denied: err.status === 403 }));
+  }, []);
+  return (
+    <AdminPage
+      title="Current shopping carts"
+      intro="What customers have in their carts and wish lists right now."
+    >
+      {crumb({ label: 'Customers' }, { label: 'Current shopping carts' })}
+      {data === null ? <Spinner /> : null}
+      {data?.denied === true ? <Alert tone="warning">This screen needs the carts permission.</Alert> : null}
+      <Panel title={`Customers with something in a cart or a list (${(data?.customers ?? []).length})`}>
+        <Grid
+          columns={[
+            { header: 'Customer', render: (row) => (row.name || row.email) },
+            { header: 'E-mail', render: (row) => row.email },
+            { header: 'In the cart', render: (row) => row.cart.map((i) => `${i.quantity} × ${i.productName}`).join(', ') || '-' },
+            { header: 'On the wish list', render: (row) => row.wishlist.map((i) => `${i.quantity} × ${i.productName}`).join(', ') || '-' },
+          ]}
+          rows={data?.customers ?? []}
+          empty="No cart or wish list has anything in it."
+        />
+      </Panel>
+    </AdminPage>
+  );
+}
+
+/* ============================================ numbering and cancellation ======= */
+
+/**
+ * Section 11.1: the numbering masks and the cancellation policy on the ORD configuration screen
+ * (PRD-ORD-004, PRD-ORD-007).
+ */
+export function AdminOrderNumbering() {
+  const [settings, setSettings] = useState(null);
+  const [mask, setMask] = useState('');
+  const [orderType, setOrderType] = useState('');
+  const [preview, setPreview] = useState(null);
+  const [notice, setNotice] = useState(null);
+
+  const load = useCallback(() => {
+    api.get('/orders/cancellation-settings').then(setSettings).catch(() => setSettings(null));
+    api.get('/orders/number-preview?sequence=123').then(setPreview).catch(() => setPreview(null));
+  }, []);
+  useEffect(load, [load]);
+
+  const save = async () => {
+    const res = await api.post('/orders/number-masks', { mask, orderType: orderType || null })
+      .catch((err) => err.data ?? { ok: false, message: err.message });
+    setNotice(res?.ok === true
+      ? { tone: 'success', text: `The format is saved. New orders will look like this: ${mask}.` }
+      : { tone: 'warning', text: res?.message ?? 'The format was refused.' });
+    load();
+  };
+
+  return (
+    <AdminPage
+      title="Order numbers and cancellation"
+      intro="How order numbers are built, and when an order may still be cancelled."
+    >
+      {crumb({ label: 'Configuration' }, { label: 'Order numbers and cancellation' })}
+      {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
+      {settings === null ? <Spinner /> : null}
+
+      <Panel title="Order numbers">
+        <div className="grid gap-4 md:grid-cols-4 items-end">
+          <Field label="Format" required>
+            <Input aria-label="Order number format" value={mask} onChange={(e) => setMask(e.target.value)} />
+          </Field>
+          <Field label="For one kind of order only">
+            <Select aria-label="Order kind" value={orderType} onChange={(e) => setOrderType(e.target.value)}>
+              <option value="">Every order of this store</option>
+              {['goods', 'service', 'quote', 'recurring'].map((t) => <option key={t} value={t}>{t}</option>)}
+            </Select>
+          </Field>
+          <Button onClick={save}>Save the format</Button>
+        </div>
+        <p className="mt-3 text-[12.5px]">
+          {preview?.number
+            ? `Order 123 would be numbered ${preview.number}.`
+            : 'No format is set, so orders keep their own identifier.'}
+        </p>
+        <Citation>
+          {`The pieces you can use are ${(settings?.maskTokens ?? []).join(', ')}. Anything else is refused.`}
+        </Citation>
+      </Panel>
+
+      <Panel title="Cancelling an order">
+        <Citation>
+          Customers cancel through this product, not the built-in action, because a cancellation
+          must carry a reason and follow the policy. The built-in automatic cancellation of unpaid
+          orders is used for none of these rules and stays switched off.
+        </Citation>
+        {settings?.nativeAutoCancel ? (
+          <Grid
+            columns={[
+              { header: 'Setting', render: (row) => row.name },
+              { header: 'State', render: (row) => row.value },
+            ]}
+            rows={[
+              { name: 'Built-in automatic cancellation', value: settings.nativeAutoCancel.staysOff ? 'off' : 'on' },
+              { name: 'Used for any rule here', value: settings.nativeAutoCancel.usedForAnyRule ? 'yes' : 'no' },
+              { name: 'Unpaid-order timeout belongs to', value: settings.nativeAutoCancel.unpaidTimeoutOwnedBy },
+            ]}
+          />
+        ) : null}
+      </Panel>
+    </AdminPage>
+  );
+}

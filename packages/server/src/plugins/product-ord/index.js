@@ -21,6 +21,14 @@ import {
   interventionsAsync, deleteOrderNoteAsync, orderAuditAsync, snapshotsAsync,
   registerOrderEditFilter, GUARDED_ACTIONS,
 } from './services/interventions.js';
+import {
+  cancellationStateAsync, cancelByBuyerAsync, rejectBySellerAsync, runSellerDeadlineTaskAsync,
+  rejectionRouteAsync, nativeAutoCancelPositionAsync, saveMaskAsync, orderNumberForAsync,
+  validateMask, MASK_TOKENS,
+} from './services/cancellation.js';
+import {
+  orderListAsync, exportOrdersAsync, currentCartsAsync, orderViewAsync, printOrderAsync,
+} from './services/console.js';
 import { shipmentGuardsRegistered } from './services/shipment-guard.js';
 import { currentCustomerAsync } from '../product-iam/services/identity.js';
 
@@ -230,6 +238,30 @@ export default definePlugin({
         }));
       } catch (err) { next(err); }
     });
+    r.get('/cancellation-settings', async (req, res, next) => {
+      try {
+        res.json({
+          nativeAutoCancel: await nativeAutoCancelPositionAsync({ storeId: req.storeId ?? 1 }),
+          maskTokens: [...MASK_TOKENS, '{ID:n}'],
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/number-masks', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveMaskAsync({ ...(req.body ?? {}), customer, storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/number-preview', async (req, res, next) => {
+      try {
+        res.json(await orderNumberForAsync({
+          sequence: Number(req.query.sequence ?? 123),
+          orderType: req.query.orderType ?? null,
+          storeId: req.storeId ?? 1,
+        }));
+      } catch (err) { next(err); }
+    });
     r.get('/:orderNumber', async (req, res, next) => {
       try {
         const order = await orderAsync(req.params.orderNumber);
@@ -244,11 +276,101 @@ export default definePlugin({
         }));
       } catch (err) { next(err); }
     });
+    /* -- PRD-ORD-001 the console ------------------------------------------------------- */
+    r.get('/console/list', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await orderListAsync({ ...req.query, customer });
+        res.status(out.ok ? 200 : 403).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/console/export', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await exportOrdersAsync({ ...req.query, customer });
+        res.status(out.ok ? 200 : 403).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/console/current-carts', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await currentCartsAsync({ customer, storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : 403).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/console/:orderNumber', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await orderViewAsync({
+          orderNumber: req.params.orderNumber, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 404)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/console/:orderNumber/print', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await printOrderAsync({
+          orderNumber: req.params.orderNumber, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 404)).json(out);
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-ORD-004 cancellation and PRD-ORD-007 numbering ---------------------------- */
+    r.get('/:orderNumber/cancellation', async (req, res, next) => {
+      try {
+        res.json(await cancellationStateAsync({
+          orderNumber: req.params.orderNumber, storeId: req.storeId ?? 1,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/:orderNumber/cancel', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await cancelByBuyerAsync({
+          ...(req.body ?? {}),
+          orderNumber: req.params.orderNumber,
+          customer,
+          storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/:orderNumber/seller-reject', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await rejectBySellerAsync({
+          ...(req.body ?? {}),
+          orderNumber: req.params.orderNumber,
+          customer,
+          storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/seller-deadline-task', async (req, res, next) => {
+      try { res.json(await runSellerDeadlineTaskAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+    r.post('/:orderNumber/rejection-route', async (req, res, next) => {
+      try {
+        res.json(await rejectionRouteAsync({
+          ...(req.body ?? {}), orderNumber: req.params.orderNumber, storeId: req.storeId ?? 1,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/validate-mask', async (req, res, next) => {
+      try {
+        const out = validateMask(req.body?.mask);
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+
     ctx.addRouter('/api/orders', r);
     ctx.declare({
       built: true,
-      owns: ['PRD-ORD-001', 'PRD-ORD-002', 'PRD-ORD-003', 'PRD-ORD-007'],
-      note: 'the order console, the configurable stage model from the pack, interventions with reason codes and order numbering',
+      owns: ['PRD-ORD-001', 'PRD-ORD-002', 'PRD-ORD-003', 'PRD-ORD-004', 'PRD-ORD-007'],
+      note: 'the order console, the configurable stage model from the pack, interventions with reason codes, the cancellation rules and order numbering',
     });
   },
 });

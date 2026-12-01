@@ -114,7 +114,9 @@ import { AdminDeliveryFees } from './surfaces/admin/log-fees.jsx';
 import { AdminFulfilment } from './surfaces/admin/log-fulfilment.jsx';
 import { AdminLogisticsOperations } from './surfaces/admin/log-operations.jsx';
 import { AdminLogisticsTasks, AdminLogisticsKpis, FieldRound } from './surfaces/admin/log-field.jsx';
-import { AdminOrderStages, AdminOrderInterventions } from './surfaces/admin/ord-config.jsx';
+import {
+  AdminOrderStages, AdminOrderInterventions, AdminCurrentCarts, AdminOrderNumbering,
+} from './surfaces/admin/ord-config.jsx';
 import { SellerListingWizard } from './surfaces/admin/cat-wizard.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
@@ -290,6 +292,8 @@ export default function App() {
               <Route path="/admin/sales/orders" element={<AdminOrders />} />
               <Route path="/admin/configuration/order-stages" element={<AdminOrderStages />} />
               <Route path="/admin/sales/order-changes" element={<AdminOrderInterventions />} />
+              <Route path="/admin/sales/current-carts" element={<AdminCurrentCarts />} />
+              <Route path="/admin/configuration/order-numbers" element={<AdminOrderNumbering />} />
               <Route path="/admin/sales/orders/:orderNumber" element={<AdminOrderDetails />} />
               <Route path="/admin/sales/checkout-exceptions" element={<AdminCheckoutExceptions />} />
               <Route path="/admin/sales/assisted-orders" element={<AdminAssistedOrders />} />

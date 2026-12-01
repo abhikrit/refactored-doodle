@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api } from '../../lib/api.js';
+import { api, qs } from '../../lib/api.js';
 import { useProduct, money } from '../../lib/store.jsx';
 import { AdminPage } from '../../ui/nop/shells.jsx';
 import {
@@ -108,7 +108,7 @@ export function Dashboard() {
               { key: 'orderNumber', header: 'Order', render: (o) => <span className="font-mono text-[12px]">{o.orderNumber}</span> },
               { key: 'customerName', header: 'Customer' },
               { key: 'vendorName', header: 'Seller' },
-              { key: 'stage', header: 'Stage', render: (o) => <Badge tone={o.stage === 'Delivered' ? 'green' : 'slate'}>{o.stage}</Badge> },
+              { key: 'stage', header: 'Stage', render: (o) => <Badge tone={o.stage === 'Delivered' ? 'green' : 'slate'}>{o.stageName ?? o.stage}</Badge> },
               { key: 'total', header: 'Total', align: 'right', render: (o) => money(o.total, o.currency) },
             ]}
             rows={orders.slice(0, 8)}
@@ -298,16 +298,29 @@ export function AdminCategories() {
 export function AdminOrders() {
   const [orders, setOrders] = useState(null);
   const [stages, setStages] = useState([]);
-  const [filter, setFilter] = useState({ stage: '', orderNumber: '' });
+  const [filter, setFilter] = useState({
+    stage: '', orderNumber: '', orderStatus: '', paymentStatus: '', billingEmail: '', createdFrom: '',
+  });
+  const [exported, setExported] = useState(null);
   const { content } = useProduct();
 
-  const load = () => api.get('/orders').then(setOrders).catch(() => {});
-  useEffect(() => { load(); api.get('/orders/stages').then(setStages).catch(() => {}); }, [content?.clientName]);
+  const load = () => api.get(`/orders/console/list${qs(filter)}`)
+    .then((d) => setOrders(d.orders ?? []))
+    .catch(() => api.get('/orders').then(setOrders).catch(() => setOrders([])));
+  useEffect(() => {
+    load();
+    api.get('/orders/stages').then((d) => setStages(d.stages ?? [])).catch(() => {});
+  }, [content?.clientName, filter.stage, filter.orderNumber, filter.orderStatus,
+    filter.paymentStatus, filter.billingEmail, filter.createdFrom]);
 
-  const rows = (orders ?? []).filter((o) => (
-    (!filter.stage || o.stage === filter.stage)
-    && (!filter.orderNumber || o.orderNumber.toLowerCase().includes(filter.orderNumber.toLowerCase()))
-  ));
+  const rows = orders ?? [];
+  const exportOrders = async (format) => {
+    const res = await api.get(`/orders/console/export${qs({ ...filter, format })}`)
+      .catch((err) => ({ ok: false, message: err.data?.message ?? err.message }));
+    setExported(res?.ok === true
+      ? `The file ${res.fileName} holds ${res.rows} order(s): exactly the ones listed.`
+      : (res?.message ?? 'The export was refused.'));
+  };
 
   return (
     <AdminPage
@@ -315,15 +328,40 @@ export function AdminOrders() {
       breadcrumb={crumb({ label: 'Sales' }, { label: 'Orders' })}
       intro="The orders of this store. Orders placed in one checkout share a checkout reference."
     >
-      <SearchPanel onClear={() => setFilter({ stage: '', orderNumber: '' })}>
-        <Field label="Order number"><Input value={filter.orderNumber} onChange={(e) => setFilter({ ...filter, orderNumber: e.target.value })} /></Field>
+      <SearchPanel onClear={() => setFilter({
+        stage: '', orderNumber: '', orderStatus: '', paymentStatus: '', billingEmail: '', createdFrom: '',
+      })}
+      >
+        <Field label="Order number"><Input aria-label="Order number" value={filter.orderNumber} onChange={(e) => setFilter({ ...filter, orderNumber: e.target.value })} /></Field>
         <Field label="Stage">
-          <Select value={filter.stage} onChange={(e) => setFilter({ ...filter, stage: e.target.value })}>
+          <Select aria-label="Stage" value={filter.stage} onChange={(e) => setFilter({ ...filter, stage: e.target.value })}>
             <option value="">All</option>
-            {stages.map((s) => <option key={s.stage} value={s.stage}>{s.stage}</option>)}
+            {stages.map((s) => <option key={s.code ?? s.stage} value={s.code ?? s.stage}>{s.name ?? s.stage}</option>)}
           </Select>
         </Field>
+        <Field label="Order status">
+          <Select aria-label="Order status" value={filter.orderStatus} onChange={(e) => setFilter({ ...filter, orderStatus: e.target.value })}>
+            <option value="">All</option>
+            {['Pending', 'Processing', 'Complete', 'Cancelled'].map((v) => <option key={v} value={v}>{v}</option>)}
+          </Select>
+        </Field>
+        <Field label="Payment status">
+          <Select aria-label="Payment status" value={filter.paymentStatus} onChange={(e) => setFilter({ ...filter, paymentStatus: e.target.value })}>
+            <option value="">All</option>
+            {['Pending', 'Authorized', 'Paid', 'Refunded', 'Voided'].map((v) => <option key={v} value={v}>{v}</option>)}
+          </Select>
+        </Field>
+        <Field label="Customer e-mail"><Input aria-label="Customer e-mail" value={filter.billingEmail} onChange={(e) => setFilter({ ...filter, billingEmail: e.target.value })} /></Field>
+        <Field label="Placed on or after"><Input aria-label="Placed on or after" type="date" value={filter.createdFrom} onChange={(e) => setFilter({ ...filter, createdFrom: e.target.value })} /></Field>
       </SearchPanel>
+      {exported && <Alert tone="info">{exported}</Alert>}
+      <div className="flex flex-wrap gap-2 mb-3">
+        <Button size="sm" onClick={() => exportOrders('excel')}>Export the list to Excel</Button>
+        <Button size="sm" onClick={() => exportOrders('xml')}>Export the list to XML</Button>
+        <Link to="/admin/sales/current-carts" className="text-[12.5px] brand-text hover:underline self-center">
+          Current shopping carts and wish lists
+        </Link>
+      </div>
       <Panel bodyClass="p-0">
         {!orders ? <Spinner /> : (
           <Grid
@@ -334,7 +372,18 @@ export function AdminOrders() {
               { key: 'vendorName', header: 'Seller' },
               { key: 'fulfilment', header: 'Fulfilment', render: (o) => <Badge tone={o.fulfilment === 'pickup' ? 'amber' : 'blue'}>{o.fulfilment}</Badge> },
               { key: 'paymentStatus', header: 'Payment', render: (o) => <Badge tone={o.paymentStatus === 'Paid' ? 'green' : 'amber'}>{o.paymentStatus}</Badge> },
-              { key: 'stage', header: 'Stage', render: (o) => <Badge tone={o.stage === 'Delivered' ? 'green' : 'slate'}>{o.stage}</Badge> },
+              { key: 'stage', header: 'Stage', render: (o) => <Badge tone={o.stage === 'Delivered' ? 'green' : 'slate'}>{o.stageName ?? o.stage}</Badge> },
+              {
+                key: 'dueOnUtc',
+                header: 'Due',
+                render: (o) => (o.dueOnUtc
+                  ? (
+                    <span className={o.overdue ? 'text-nop-red font-semibold' : undefined}>
+                      {new Date(o.dueOnUtc).toLocaleString('en-GB')}
+                    </span>
+                  )
+                  : <span className="text-nop-muted">-</span>),
+              },
               { key: 'total', header: 'Total', align: 'right', render: (o) => money(o.total, o.currency) },
             ]}
             rows={rows}

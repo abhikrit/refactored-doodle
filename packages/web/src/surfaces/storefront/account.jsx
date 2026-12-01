@@ -427,6 +427,66 @@ export function AccountOrders() {
 }
 
 /**
+ * PRD-ORD-004 on the storefront order page: the buyer cancels with a reason while nothing has been
+ * fulfilled and the window the shop set is still open. The button is not offered otherwise.
+ */
+function CancelOrder({ order, onDone }) {
+  const [state, setState] = useState(null);
+  const [reasons, setReasons] = useState([]);
+  const [reasonCode, setReasonCode] = useState('');
+  const [comment, setComment] = useState('');
+  const [answer, setAnswer] = useState(null);
+
+  useEffect(() => {
+    api.get(`/orders/${order.orderNumber}/cancellation`).then(setState).catch(() => setState(null));
+    api.get('/orders/reason-codes').then((d) => setReasons(d.codes ?? [])).catch(() => setReasons([]));
+  }, [order.orderNumber, order.stage]);
+
+  const cancel = async () => {
+    const res = await api.post(`/orders/${order.orderNumber}/cancel`, { reasonCode, comment: comment || null })
+      .catch((err) => err.data ?? { ok: false, message: err.message });
+    setAnswer(res);
+    if (res?.ok === true && onDone) onDone();
+  };
+
+  if (!state?.ok) return null;
+  const chosen = reasons.find((r) => r.code === reasonCode) ?? null;
+  return (
+    <Panel title="Cancel this order">
+      {answer && (
+        <Alert tone={answer.ok === true ? 'success' : 'warning'}>
+          {answer.ok === true
+            ? 'Your order has been cancelled. Any money you paid is returned to you.'
+            : (answer.message ?? 'The order could not be cancelled.')}
+        </Alert>
+      )}
+      {state.allowed !== true ? (
+        <p className="text-[12.5px] text-nop-muted">{state.message}</p>
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Why are you cancelling?">
+              <Select aria-label="Why are you cancelling" value={reasonCode} onChange={(e) => setReasonCode(e.target.value)}>
+                <option value="">Choose a reason</option>
+                {reasons.map((r) => <option key={r.code} value={r.code}>{r.text}</option>)}
+              </Select>
+            </Field>
+            {chosen?.commentRequired ? (
+              <Field label="Tell us a little more">
+                <Input aria-label="Tell us a little more" value={comment} onChange={(e) => setComment(e.target.value)} />
+              </Field>
+            ) : null}
+          </div>
+          <div className="mt-3">
+            <Button variant="brand" size="sm" onClick={cancel} disabled={!reasonCode}>Cancel this order</Button>
+          </div>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+/**
  * PRD-ORD-002 on the storefront order page: the stage the shop shows customers, with its date,
  * and - where the shop asks for it - the button with which the buyer accepts a delivered order,
  * which is what lets the seller be paid.
@@ -678,6 +738,8 @@ export function AccountOrderDetails() {
         )}
 
         <OrderStageAndAcceptance order={order} onDone={load} />
+
+        <CancelOrder order={order} onDone={load} />
 
         <DeliveryChanges order={order} onDone={load} />
 

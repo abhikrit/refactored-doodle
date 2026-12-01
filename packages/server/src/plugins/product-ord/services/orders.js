@@ -24,13 +24,15 @@ export async function initialStageAsync(args = {}) {
   return modelInitialStageAsync(args);
 }
 
-export async function nextOrderNumberAsync(storeId = 1) {
-  const mask = await getSettingAsync('ordersettings.customordernumbermask', storeId, '{ID:000000}');
-  const count = (await orderRepo().getAllAsync()).length + 1;
-  return mask
-    .replace('{YYYY}', String(new Date().getUTCFullYear()))
-    .replace(/\{ID:(0+)\}/, (_, zeros) => String(count).padStart(zeros.length, '0'))
-    .replace('{ID}', String(count));
+/**
+ * PRD-ORD-007: the next order number. The mask, its tokens and the padding are the numbering
+ * service's (BR-ORD-040), so this is one call rather than a second copy of the rules.
+ */
+export async function nextOrderNumberAsync(storeId = 1, orderType = null) {
+  const { orderNumberForAsync } = await import('./cancellation.js');
+  const sequence = (await orderRepo().getAllAsync()).length + 1;
+  const answer = await orderNumberForAsync({ sequence, orderType, storeId });
+  return answer.number;
 }
 
 /**

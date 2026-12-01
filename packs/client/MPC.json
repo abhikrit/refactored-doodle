@@ -29,7 +29,7 @@
     "storeinformationsettings.defaultstoretheme": "mpc",
     "ordersettings.anonymouscheckoutallowed": false,
     "ordersettings.termsofserviceonorderconfirmpage": true,
-    "ordersettings.customordernumbermask": "MP-{YYYY}-{ID:000000}",
+    "ordersettings.customordernumbermask": "MP-{YYYY}-{ID:6}",
     "ordersettings.isreorderallowed": true,
     "ordersettings.completeorderwhendelivered": true,
     "shoppingcartsettings.allowmultiplewishlist": true,
@@ -78,7 +78,16 @@
     ],
     "chk.pickup.failurelimit": 3,
     "cat.questions.enabled": true,
-    "cat.crossborder.enabled": true
+    "cat.crossborder.enabled": true,
+    "ord.buyercancellationenabled": true,
+    "ord.cancellationwindowhours": 24,
+    "ord.selleracceptancedeadlinehours": 48,
+    "ord.selleracceptancedeadlinefrom": "payment",
+    "ord.penaltytype": "percent",
+    "ord.penaltyamount": 5,
+    "ord.ordernumbermask.service": "MPS-{YYYY}-{ID:6}",
+    "ordersettings.allowcustomerscancelorders": false,
+    "ordersettings.autocancelenabled": false
   },
   "content": {
     "clientName": "Malawi Posts Corporation",
@@ -740,6 +749,16 @@
       "item": "Order acceptance window",
       "source": "PRD-ORD \u00a710.2 \"Acceptance enabled; acceptance window\": not stated for either client",
       "prototype": "entities.orderStages.acceptanceWindowDays of this pack"
+    },
+    {
+      "item": "Cancellation window, seller acceptance deadline and penalty rule",
+      "source": "PRD-ORD \u00a710.2: the policy is configurable (FR-154, FR-170) but no window, deadline or penalty value is stated",
+      "prototype": "the ord.* settings of this pack"
+    },
+    {
+      "item": "Order number mask",
+      "source": "PRD-ORD \u00a710.2 names the example MP-2026-000123 and the prefixes of FR-172",
+      "prototype": "ordersettings.customordernumbermask of this pack, with the padded token of BR-ORD-040"
     }
   ],
   "_heldDecisionsVisibleToUsers": [
