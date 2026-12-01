@@ -247,15 +247,37 @@ export async function saveS10SeriesAsync({
       nothingChanged: true,
     };
   }
+  // BR-LOG-050: serials are taken in order from the configured range, so a range has to be able
+  // to give one: whole numbers, and an end that is not before the start
+  const from = Number(rangeFrom);
+  const to = Number(rangeTo);
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0) {
+    return {
+      ok: false,
+      message: 'the serial range is two whole numbers',
+      nothingChanged: true,
+      rule: 'BR-LOG-050',
+    };
+  }
+  if (to < from) {
+    return {
+      ok: false,
+      message: 'the last serial of the range cannot come before the first',
+      rangeFrom: from,
+      rangeTo: to,
+      nothingChanged: true,
+      rule: 'BR-LOG-050',
+    };
+  }
   const existing = await seriesRepo()
     .getOneAsync((s) => s.serviceIndicator === String(serviceIndicator).toUpperCase()
       && s.countryCode === String(countryCode).toUpperCase());
   const row = {
     serviceIndicator: String(serviceIndicator).toUpperCase(),
     countryCode: String(countryCode).toUpperCase(),
-    rangeFrom: Number(rangeFrom),
-    rangeTo: Number(rangeTo),
-    nextSerial: existing?.nextSerial ?? Number(rangeFrom),
+    rangeFrom: from,
+    rangeTo: to,
+    nextSerial: existing?.nextSerial ?? from,
     storeId: Number(storeId),
   };
   const saved = existing

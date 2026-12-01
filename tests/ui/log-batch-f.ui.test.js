@@ -83,8 +83,10 @@ describe('PRD-LOG-020 the S10 series, in the browser', { skip }, () => {
     await page.waitForTimeout(1600);
     await page.getByLabel('Service indicator').fill('RZ');
     await page.getByLabel('Country code').fill('MW');
-    await page.getByLabel('Serial from').fill(`9${m}`);
-    await page.getByLabel('Serial to').fill(`9${Number(m) + 5}`);
+    // a real range: the end comes after the start, which the service now insists on
+    const first = Number(`9${m}`);
+    await page.getByLabel('Serial from').fill(String(first));
+    await page.getByLabel('Serial to').fill(String(first + 5));
     await page.getByRole('button', { name: 'Add S10 series' }).click();
     await page.waitForTimeout(1600);
     const body = await page.locator('main').innerText();

@@ -45,7 +45,23 @@ before(async () => {
   mkdirSync(SHOTS, { recursive: true });
   browser = await chromium.launch({ args: ['--no-sandbox'] });
 });
-after(async () => { await browser?.close(); });
+// A suite that switches the client pack re-seeds the store, so it puts the default pack back
+// before it finishes. Without this, every suite that runs after it reads another client's store
+// and fails for a reason that has nothing to do with the feature it tests.
+async function restoreDefaultPackAsync() {
+  try {
+    await fetch(`${BASE}/api/platform/packs/apply`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-session': 'ui-pack-restore', 'x-store-id': '1' },
+      body: JSON.stringify({ clientId: 'MPC', storeId: 1 }),
+    });
+  } catch { /* the prototype is already gone; nothing to restore */ }
+}
+
+after(async () => {
+  await restoreDefaultPackAsync();
+  await browser?.close();
+});
 
 async function applyAsync(page, client) {
   await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });

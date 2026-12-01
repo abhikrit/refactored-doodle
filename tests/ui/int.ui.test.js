@@ -125,7 +125,7 @@ describe('PRD-INT in the browser', { skip }, () => {
     try {
       await signInAsync(page, 'admin@example.com');
       await page.goto(`${BASE}/admin/configuration/api-clients`, { waitUntil: 'networkidle' });
-      await page.getByRole('button', { name: 'Versions', exact: true }).click();
+      await page.getByRole('tab', { name: 'Versions', exact: true }).click();
       await page.waitForTimeout(500);
       const v1 = page.locator('tr:has-text("v1")').first();
       assert.equal(await v1.count(), 1, 'v1 is published');
@@ -195,7 +195,7 @@ describe('PRD-INT in the browser', { skip }, () => {
       });
       await call('POST', '/api/integrations/delivery-task', { channel: `browser-health-${m}` });
       await page.reload({ waitUntil: 'networkidle' });
-      await page.getByRole('button', { name: 'How they are going', exact: true }).click();
+      await page.getByRole('tab', { name: 'How they are going', exact: true }).click();
       await page.waitForTimeout(700);
       const row = page.locator(`tr:has-text("browser-health-${m}")`).first();
       assert.equal(await row.count(), 1, 'the connection is listed');
@@ -220,7 +220,7 @@ describe('PRD-INT in the browser', { skip }, () => {
         permanentFailChannel: `browser-dead-${m}`, channel: `browser-dead-${m}`,
       });
       await page.reload({ waitUntil: 'networkidle' });
-      await page.getByRole('button', { name: 'Not delivered', exact: true }).click();
+      await page.getByRole('tab', { name: 'Not delivered', exact: true }).click();
       await page.waitForTimeout(700);
       const row = page.locator(`tr:has-text("browser-dead-${m}")`).first();
       assert.equal(await row.count(), 1, 'it is kept for investigation');

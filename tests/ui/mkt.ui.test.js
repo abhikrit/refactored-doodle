@@ -156,7 +156,7 @@ describe('PRD-MKT in the browser', { skip }, () => {
       const products = await call('GET', '/api/catalogue/products?pageSize=1');
       const productId = (products.products ?? products)[0].id;
       await page.reload({ waitUntil: 'networkidle' });
-      await page.getByRole('button', { name: 'Buy X get Y', exact: true }).click();
+      await page.getByRole('tab', { name: 'Buy X get Y', exact: true }).click();
       await page.waitForTimeout(600);
       await page.getByLabel('Discount').fill(String(discount.discount.id));
       await page.getByLabel('Items').fill(String(productId));
@@ -303,7 +303,7 @@ describe('PRD-MKT in the browser', { skip }, () => {
       });
       assert.equal(decided.ok, true, JSON.stringify(decided).slice(0, 300));
       await page.goto(`${BASE}/admin/content/approval`, { waitUntil: 'networkidle' });
-      await page.getByRole('button', { name: 'Policy versions', exact: true }).click();
+      await page.getByRole('tab', { name: 'Policy versions', exact: true }).click();
       await page.waitForTimeout(800);
       const row = page.locator(`tr:has-text("${policy}")`).first();
       assert.equal(await row.count(), 1, 'the version is listed');
@@ -320,7 +320,7 @@ describe('PRD-MKT in the browser', { skip }, () => {
     try {
       await signInAsync(page, 'admin@example.com');
       await page.goto(`${BASE}/admin/configuration/search-engines`, { waitUntil: 'networkidle' });
-      await page.getByRole('button', { name: 'Measurement tags', exact: true }).click();
+      await page.getByRole('tab', { name: 'Measurement tags', exact: true }).click();
       await page.waitForTimeout(800);
       const row = page.locator('tr:has-text("Widgets.GoogleAnalytics")').first();
       assert.equal(await row.count(), 1, 'the tag tool is listed');

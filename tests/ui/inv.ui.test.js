@@ -196,7 +196,7 @@ describe('PRD-INV in the browser', { skip }, () => {
       await page.goto(`${BASE}/admin/catalog/stock`, { waitUntil: 'networkidle' });
       await page.getByLabel('Item').selectOption(String(product.id));
       await page.waitForTimeout(800);
-      await page.getByRole('button', { name: 'History', exact: true }).click();
+      await page.getByRole('tab', { name: 'History', exact: true }).click();
       await page.waitForTimeout(400);
       const body = await page.locator('body').textContent();
       assert.match(body, /Adjustment ADJ-/, 'the history shows the document reference');
@@ -339,7 +339,7 @@ describe('PRD-INV in the browser', { skip }, () => {
         assert.ok((await page.locator(`th:has-text("${header}")`).count()) >= 1,
           `${header} is a column of the sell-rate report`);
       }
-      await page.getByRole('button', { name: 'ABC', exact: true }).click();
+      await page.getByRole('tab', { name: 'ABC', exact: true }).click();
       await page.waitForTimeout(500);
       assert.ok((await page.locator('th:has-text("Class")').count()) >= 1,
         'and the ABC report puts each item in a class');

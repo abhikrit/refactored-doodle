@@ -253,6 +253,17 @@ describe('PRD-LOG-020 the S10 identifiers', () => {
       customer: await adminAsync(),
     });
     assert.equal(series.ok, true, JSON.stringify(series));
+    // BR-LOG-050: a range serials are taken from in order has to be able to give one
+    const backwards = await saveS10SeriesAsync({
+      serviceIndicator: 'RB',
+      countryCode: 'MW',
+      rangeFrom: 10000009,
+      rangeTo: 10000001,
+      customer: await adminAsync(),
+    });
+    assert.equal(backwards.ok, false, 'a range that ends before it starts is refused');
+    assert.equal(backwards.nothingChanged, true);
+    assert.equal(backwards.rule, 'BR-LOG-050');
     const { shipment } = await shipmentAsync(m, { international: true });
     const issued = await nextS10Async({
       seriesId: series.series.id, shipmentId: shipment.id, actor: 'warehouse',
