@@ -29,6 +29,12 @@ import {
 import {
   orderListAsync, exportOrdersAsync, currentCartsAsync, orderViewAsync, printOrderAsync,
 } from './services/console.js';
+import {
+  sellerDashboardAsync, acceptTaskAsync, packTaskAsync, handOverTaskAsync, sellerNoticesAsync,
+  batchPrintAsync, proposePartialSupplyAsync, decidePartialSupplyAsync, runPartialSupplyTaskAsync,
+  proposalsAsync, proposalLinesAsync, reorderAsync, sampleStateAsync, sampleLimitCheckAsync,
+  registerSampleCartCheck,
+} from './services/seller-orders.js';
 import { shipmentGuardsRegistered } from './services/shipment-guard.js';
 import { currentCustomerAsync } from '../product-iam/services/identity.js';
 
@@ -88,6 +94,8 @@ export default definePlugin({
     registerLineStageContract();
     // BR-ORD-012: the auto-advance consumers of the native events
     registerStageConsumers();
+    // AC-ORD-027-02-01: the sample limit is a cart check of the PRD-CHK-003 owner (IC-CHK-01)
+    registerSampleCartCheck();
 
     const r = Router();
     r.get('/stages', async (req, res, next) => {
@@ -262,6 +270,19 @@ export default definePlugin({
         }));
       } catch (err) { next(err); }
     });
+    r.get('/partial-supply', async (req, res, next) => {
+      try {
+        const rows = await proposalsAsync({
+          storeId: req.storeId ?? 1, status: req.query.status ?? null,
+        });
+        const out = [];
+        for (const row of rows) {
+          // eslint-disable-next-line no-await-in-loop
+          out.push({ ...row, lines: await proposalLinesAsync(row.id) });
+        }
+        res.json({ proposals: out });
+      } catch (err) { next(err); }
+    });
     r.get('/:orderNumber', async (req, res, next) => {
       try {
         const order = await orderAsync(req.params.orderNumber);
@@ -366,10 +387,97 @@ export default definePlugin({
       } catch (err) { next(err); }
     });
 
+    /* -- PRD-ORD-005 the seller dashboard ---------------------------------------------- */
+    r.get('/seller/dashboard', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await sellerDashboardAsync({ customer, storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    for (const [path, fn] of [['accept', acceptTaskAsync], ['pack', packTaskAsync], ['hand-over', handOverTaskAsync]]) {
+      r.post(`/seller/tasks/:id/${path}`, async (req, res, next) => {
+        try {
+          const customer = await currentCustomerAsync(req.sessionId);
+          const out = await fn({
+            ...(req.body ?? {}), taskId: req.params.id, customer, storeId: req.storeId ?? 1,
+          });
+          res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+        } catch (err) { next(err); }
+      });
+    }
+    r.post('/seller/batch-print', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await batchPrintAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/seller/notices/:orderId', async (req, res, next) => {
+      try {
+        res.json(await sellerNoticesAsync({
+          orderId: req.params.orderId, event: req.query.event ?? 'OrderPlaced', storeId: req.storeId ?? 1,
+        }));
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-ORD-006 partial supply ---------------------------------------------------- */
+    r.post('/seller/tasks/:id/partial-supply', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await proposePartialSupplyAsync({
+          ...(req.body ?? {}), taskId: req.params.id, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/partial-supply/:id/decide', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await decidePartialSupplyAsync({
+          ...(req.body ?? {}), proposalId: req.params.id, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/partial-supply-task', async (req, res, next) => {
+      try { res.json(await runPartialSupplyTaskAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+
+    /* -- PRD-ORD-008 reorder and PRD-ORD-027 samples ----------------------------------- */
+    r.post('/:orderNumber/reorder', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await reorderAsync({
+          orderNumber: req.params.orderNumber,
+          customer: customer ? { ...customer, sessionId: req.sessionId } : null,
+          storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/samples/:productId', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const state = await sampleStateAsync({
+          productId: req.params.productId, storeId: req.storeId ?? 1,
+        });
+        const limit = await sampleLimitCheckAsync({
+          customer, productId: req.params.productId, quantity: 1, storeId: req.storeId ?? 1,
+        });
+        res.json({ ...state, limit });
+      } catch (err) { next(err); }
+    });
+
     ctx.addRouter('/api/orders', r);
     ctx.declare({
       built: true,
-      owns: ['PRD-ORD-001', 'PRD-ORD-002', 'PRD-ORD-003', 'PRD-ORD-004', 'PRD-ORD-007'],
+      owns: [
+        'PRD-ORD-001', 'PRD-ORD-002', 'PRD-ORD-003', 'PRD-ORD-004', 'PRD-ORD-005', 'PRD-ORD-006',
+        'PRD-ORD-007', 'PRD-ORD-008', 'PRD-ORD-027',
+      ],
       note: 'the order console, the configurable stage model from the pack, interventions with reason codes, the cancellation rules and order numbering',
     });
   },

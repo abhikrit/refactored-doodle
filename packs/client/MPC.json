@@ -87,7 +87,17 @@
     "ord.penaltyamount": 5,
     "ord.ordernumbermask.service": "MPS-{YYYY}-{ID:6}",
     "ordersettings.allowcustomerscancelorders": false,
-    "ordersettings.autocancelenabled": false
+    "ordersettings.autocancelenabled": false,
+    "ord.partialsupplyenabled": true,
+    "ord.partialsupplydecisionhours": 48,
+    "ord.partialsupplydefaultaction": "reject",
+    "ord.fulfilbeforepaymentmethods": [
+      "Payments.CashOnDelivery",
+      "Payments.OnAccount"
+    ],
+    "ord.deadlinereminderleadhours": 6,
+    "ord.samplelimitperperiod": 2,
+    "ord.samplelimitperioddays": 30
   },
   "content": {
     "clientName": "Malawi Posts Corporation",
@@ -759,6 +769,16 @@
       "item": "Order number mask",
       "source": "PRD-ORD \u00a710.2 names the example MP-2026-000123 and the prefixes of FR-172",
       "prototype": "ordersettings.customordernumbermask of this pack, with the padded token of BR-ORD-040"
+    },
+    {
+      "item": "Partial supply: whether it is offered, the buyer's decision time and the default action",
+      "source": "PRD-ORD \u00a710.2: \"As configured\" (FR-158); values not stated",
+      "prototype": "the ord.partialsupply* settings of this pack"
+    },
+    {
+      "item": "Payment methods fulfilled before payment, the deadline reminder lead time and the sample limit",
+      "source": "PRD-ORD \u00a710.2: \"Not stated\" for each",
+      "prototype": "the ord.* settings of this pack"
     }
   ],
   "_heldDecisionsVisibleToUsers": [

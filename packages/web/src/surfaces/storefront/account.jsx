@@ -241,6 +241,8 @@ export const ACCOUNT_NAV = [
   { to: '/account/statement', label: 'Statement' },
   // SEL-012: the buyer rates the seller of a completed order
   { to: '/account/rate-a-seller', label: 'Rate a seller' },
+  // ORD-005 and ORD-006: the seller's own orders to work
+  { to: '/account/seller/orders', label: 'Orders to work (seller)' },
 ];
 
 /**
@@ -423,6 +425,68 @@ export function AccountOrders() {
         )}
       </Panel>
     </AccountLayout>
+  );
+}
+
+/**
+ * PRD-ORD-006 and PRD-ORD-008 on the storefront order page: the buyer decides what to do about a
+ * shortfall, and orders the same things again.
+ */
+function PartialSupplyAndReorder({ order, onDone }) {
+  const [proposals, setProposals] = useState([]);
+  const [answer, setAnswer] = useState(null);
+
+  const load = () => api.get('/orders/partial-supply?status=Open')
+    .then((d) => setProposals((d.proposals ?? []).filter((p) => p.orderNumber === order.orderNumber)))
+    .catch(() => setProposals([]));
+  useEffect(() => { load(); }, [order.orderNumber]);
+
+  const decide = async (proposal, decision) => {
+    const res = await api.post(`/orders/partial-supply/${proposal.id}/decide`, { decision })
+      .catch((err) => err.data ?? { ok: false, message: err.message });
+    setAnswer(res?.ok === true
+      ? (decision === 'accept'
+        ? 'Thank you. We will send what is available and return the rest of your money.'
+        : 'Your order has been cancelled and your money is being returned.')
+      : (res?.message ?? 'That could not be done.'));
+    load();
+    if (onDone) onDone();
+  };
+
+  const reorder = async () => {
+    const res = await api.post(`/orders/${order.orderNumber}/reorder`, {})
+      .catch((err) => err.data ?? { ok: false, message: err.message });
+    setAnswer(res?.ok === true
+      ? `${res.added.length} item(s) are back in your basket${res.skipped.length > 0 ? `; ${res.skipped.length} could not be added` : ''}.`
+      : (res?.message ?? 'The items could not be added.'));
+  };
+
+  return (
+    <Panel title="Your choices">
+      {answer && <Alert tone="info">{answer}</Alert>}
+      {proposals.map((proposal) => (
+        <div key={proposal.id} className="mb-3">
+          <Alert tone="warning" title="Some items are not available">
+            <ul className="text-[12.5px] mt-1 space-y-1">
+              {(proposal.lines ?? []).map((line) => (
+                <li key={line.id}>
+                  {`${line.productName}: ${line.unavailableQty} of them, worth ${line.amount}`}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button variant="brand" size="sm" onClick={() => decide(proposal, 'accept')}>
+                Send what is available
+              </Button>
+              <Button size="sm" onClick={() => decide(proposal, 'reject')}>
+                Cancel the order instead
+              </Button>
+            </div>
+          </Alert>
+        </div>
+      ))}
+      <Button size="sm" onClick={reorder}>Order these items again</Button>
+    </Panel>
   );
 }
 
@@ -740,6 +804,8 @@ export function AccountOrderDetails() {
         <OrderStageAndAcceptance order={order} onDone={load} />
 
         <CancelOrder order={order} onDone={load} />
+
+        <PartialSupplyAndReorder order={order} onDone={load} />
 
         <DeliveryChanges order={order} onDone={load} />
 
