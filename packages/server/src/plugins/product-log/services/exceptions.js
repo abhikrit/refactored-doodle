@@ -289,8 +289,13 @@ export async function returnToSenderAsync({
 /** AC-LOG-013-03-01: an incident of type lost, damaged or delayed, with its evidence. */
 export async function recordIncidentAsync({
   shipmentId, type, note = null, evidence = [], customer = null, actor = null, storeId = 1,
+  system = false,
 }) {
-  if (!await authorizeAsync(EXCEPTION_PERMISSION, customer)) return denied(EXCEPTION_PERMISSION);
+  // A scheduled task has no signed-in user, so it opens an incident as the system; every path a
+  // person can reach still carries the permission (the task itself is started by the scheduler).
+  if (!system && !await authorizeAsync(EXCEPTION_PERMISSION, customer)) {
+    return denied(EXCEPTION_PERMISSION);
+  }
   if (!INCIDENT_TYPES.includes(type)) {
     return {
       ok: false, message: `${type} is not an incident type`, types: INCIDENT_TYPES, nothingChanged: true,

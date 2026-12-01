@@ -416,7 +416,7 @@ export async function findByReferenceAsync({ value }) {
 
 /** AC-LOG-020-02-01 and BR-LOG-160: the filter on the native tracking-number fields. */
 export function registerS10Filter() {
-  return registerProvider('IC-LOG-08', {
+  return registerProvider('BR-LOG-160 action filter', {
     area: 'LOG',
     feature: 'PRD-LOG-020',
     name: 'the action filter on the native tracking-number fields',

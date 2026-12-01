@@ -301,7 +301,7 @@ describe('PRD-LOG-020 the S10 identifiers', () => {
   test('AC-LOG-020-02-01', async () => {
     const m = mark();
     const { shipment } = await shipmentAsync(m, { international: true });
-    const filters = providers('IC-LOG-08').filter((f) => f.kind === 'action-filter');
+    const filters = providers('BR-LOG-160 action filter').filter((f) => f.kind === 'action-filter');
     const ask = async (trackingNumber) => {
       const answers = [];
       for (const filter of filters) {

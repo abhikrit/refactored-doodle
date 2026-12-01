@@ -40,6 +40,10 @@ export function AdminFulfilment() {
   const [manifest, setManifest] = useState(null);
   const [operator, setOperator] = useState('');
   const [carriers, setCarriers] = useState([]);
+
+  // PRD-LOG-019: the special-handling flags of a carrier
+  const [handlingCarrier, setHandlingCarrier] = useState('');
+  const [hazardClasses, setHazardClasses] = useState('');
   const [bookShipment, setBookShipment] = useState('');
   const [bookCarrier, setBookCarrier] = useState('');
 
@@ -93,6 +97,16 @@ export function AdminFulfilment() {
     say(res, res?.alreadyBooked
       ? 'That parcel already has an active booking with this carrier.'
       : `Booked. The carrier reference is ${res?.trackingNumber ?? ''}.`);
+  };
+
+  const saveHandling = async (isColdChain) => {
+    const res = await api.post(`/logistics/carriers/${handlingCarrier}/handling`, {
+      isColdChain,
+      hazardClasses: hazardClasses
+        ? hazardClasses.split(',').map((c) => c.trim()).filter(Boolean)
+        : null,
+    }).catch((err) => ({ ok: false, message: err.data?.message ?? err.message }));
+    say(res, 'The handling this carrier is certified for is saved.');
   };
 
   const pollCarriers = async () => {
@@ -258,6 +272,14 @@ export function AdminFulfilment() {
                       ? <Badge tone="info">polled</Badge>
                       : <Badge tone="warning">not available</Badge>)),
                 },
+                {
+                  header: 'Cold chain',
+                  render: (row) => (row.isColdChain ? <Badge tone="info">capable</Badge> : '-'),
+                },
+                {
+                  header: 'Hazard classes',
+                  render: (row) => ((row.hazardClasses ?? []).join(', ') || '-'),
+                },
               ]}
               rows={carriers}
               empty="No carrier adapter is installed."
@@ -275,6 +297,27 @@ export function AdminFulfilment() {
               <Button onClick={book}>Book the carrier</Button>
               <Button tone="secondary" onClick={pollCarriers}>Poll the carriers now</Button>
             </div>
+            <div className="grid gap-4 md:grid-cols-4 items-end mt-4">
+              <Field label="Carrier">
+                <Select aria-label="Handling carrier" value={handlingCarrier} onChange={(e) => setHandlingCarrier(e.target.value)}>
+                  <option value="">Choose a carrier</option>
+                  {carriers.map((c) => <option key={c.systemName} value={c.systemName}>{c.systemName}</option>)}
+                </Select>
+              </Field>
+              <Field label="Hazard classes it is certified for">
+                <Input
+                  aria-label="Hazard classes"
+                  value={hazardClasses}
+                  onChange={(e) => setHazardClasses(e.target.value)}
+                />
+              </Field>
+              <Button tone="secondary" onClick={() => saveHandling(true)}>Cold-chain capable</Button>
+              <Button tone="secondary" onClick={() => saveHandling(false)}>Not cold-chain capable</Button>
+            </div>
+            <Citation>
+              A chilled or a hazardous item may only go with a carrier flagged for it, and a
+              hazardous parcel waits for its documents before it is dispatched.
+            </Citation>
             <Citation>
               An operation a carrier does not support is answered plainly, and the screen offers the
               manual path instead: enter the waybill, or upload the carrier label.

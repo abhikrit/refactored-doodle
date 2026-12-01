@@ -234,7 +234,7 @@ export async function deliverWithProofAsync({
 
 /** AC-LOG-012-02-02 and BR-LOG-160: the filter on the native "Set as delivered" action. */
 export function registerDeliveredFilter() {
-  return registerProvider('IC-LOG-08', {
+  return registerProvider('BR-LOG-160 action filter', {
     area: 'LOG',
     feature: 'PRD-LOG-012',
     name: 'the action filter on the native set-as-delivered action',
@@ -311,6 +311,24 @@ export async function handOverAtOutletAsync({
         nothingHandedOver: true,
         proofStored: false,
         attemptsCountedBy: 'PRD-CHK-012',
+      };
+    }
+    // BR-LOG-111 (PRD-LOG-017): a parcel that has run past its free storage days is handed over
+    // once the holding charge is paid with a receipt or waived with a reason. A parcel with no
+    // charge answers "allowed", so an ordinary collection is unaffected.
+    const { handOverCheckAsync } = await import('./holding.js');
+    const charge = await handOverCheckAsync({ shipmentId, storeId });
+    if (charge.allowed === false) {
+      return {
+        ok: false,
+        verdict: 'Valid',
+        heldForCharge: true,
+        accrued: charge.accrued,
+        message: charge.shownToStaff,
+        reason: charge.reason,
+        nothingHandedOver: true,
+        label: charge.label,
+        rule: 'BR-LOG-111',
       };
     }
     const recorded = await recordProofAsync({

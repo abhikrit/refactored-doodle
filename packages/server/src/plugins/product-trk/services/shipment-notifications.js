@@ -6,6 +6,7 @@
 // event sends which message, and with what in it.
 // BR-TRK-022: the same event applied twice sends nothing a second time.
 
+import { providers } from '../../../core/providers.js';
 import { repository } from '../../../core/repository.js';
 import { getSettingAsync } from '../../../core/settings.js';
 import { auditAsync } from '../../../core/audit.js';
@@ -267,7 +268,16 @@ export async function runPickupReminderTaskAsync({
     const deadline = await deadlineOf(order, storeId);
     if (!deadline) continue;
     const tokens = await shipmentTokensAsync({ shipment, order });
-    const charge = await getSettingAsync('trk.pickup.holdingchargeperday', storeId, null);
+    // AC-LOG-017-02-01: PRD-LOG-017 owns the storage charge (BR-LOG-111), so the reminder asks
+    // it for the amount due and only falls back to this module's own setting where that feature
+    // is not installed.
+    const [holding] = providers('PRD-LOG-017 holding charge');
+    const fromLog = holding
+      ? await holding.fn({ shipmentId: shipment.id, storeId }).catch(() => null)
+      : null;
+    const charge = fromLog?.chargeable === true
+      ? fromLog.accrued
+      : await getSettingAsync('trk.pickup.holdingchargeperday', storeId, null);
 
     if (new Date(deadline) <= at) {
       if (order.uncollectedNotifiedOnUtc) continue;
@@ -316,7 +326,11 @@ export async function runPickupReminderTaskAsync({
         tokens: {
           ...tokens,
           'Pickup.Deadline': new Date(deadline).toDateString(),
-          'Pickup.HoldingChargeLine': charge === null ? '' : `A holding charge of ${charge} a day applies after the deadline.`,
+          'Pickup.HoldingChargeLine': charge === null
+            ? ''
+            : (fromLog?.chargeable === true
+              ? fromLog.message
+              : `A holding charge of ${charge} a day applies after the deadline.`),
         },
         order,
         shipment,

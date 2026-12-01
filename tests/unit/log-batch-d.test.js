@@ -818,7 +818,7 @@ describe('PRD-LOG-010 shipments', () => {
     assert.equal(entry.after.reason, 'the parcel left the day before the system was updated');
 
     // the action filter answers the same way for the native page
-    const [filter] = providers('IC-LOG-08');
+    const [filter] = providers('BR-LOG-160 action filter');
     assert.ok(filter, 'the filter is registered');
     const refused = await filter.fn({ action: 'EditShipmentDate', field: 'shippedDateUtc' });
     assert.equal(refused.allowed, false);

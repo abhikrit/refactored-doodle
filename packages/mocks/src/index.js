@@ -423,6 +423,51 @@ function analyticsAdapter({
   };
 }
 
+/**
+ * Cross-border postal systems (PRD-LOG-016): the customs declaration system, the global
+ * monitoring exchange and the duty lookup. Each is external and not named in the kit beyond its
+ * role, so the mock answers in the shape the chapter describes and records what it was sent.
+ */
+function postalSystemAdapter({
+  systemName, name, feature, operations,
+}) {
+  return {
+    systemName,
+    name,
+    category: 'postal',
+    feature,
+    interfaceName: 'IPostalSystemAdapter',
+    operations,
+    async submitDeclarationAsync({ declaration }) {
+      return guarded(systemName, 'SubmitDeclaration', { lines: (declaration?.lines ?? []).length }, async () => {
+        const missing = (declaration?.lines ?? []).filter((l) => !l.hsCode || !l.countryOfOrigin);
+        if (missing.length > 0) {
+          return {
+            accepted: false,
+            reference: null,
+            reasons: missing.map((l) => `${l.productName}: the tariff code and the country of origin are needed`),
+          };
+        }
+        return { accepted: true, reference: ref('CDS-'), reasons: [] };
+      });
+    },
+    async exchangeAsync() {
+      return guarded(systemName, 'Exchange', {}, async () => ({
+        sent: { items: 0, bags: 0 },
+        received: { items: 0, bags: 0 },
+        note: 'the data set of the interface specification is not stated in the kit',
+      }));
+    },
+    async dutyAsync({ order }) {
+      return guarded(systemName, 'GetDuty', { orderNumber: order?.orderNumber ?? null }, async () => ({
+        amount: Number((Number(order?.total ?? 0) * 0.12).toFixed(2)),
+        currency: order?.currency ?? null,
+        source: name,
+      }));
+    },
+  };
+}
+
 function antivirusAdapter({ systemName, name, feature }) {
   return {
     systemName,
@@ -678,6 +723,25 @@ const adapters = [
     payloadName: 'facebook-pixel',
     idField: 'pixelId',
     events: ['PageView', 'ViewContent', 'AddToCart', 'AddToWishlist', 'InitiateCheckout', 'Search', 'Purchase'],
+  }),
+  // Cross-border postal systems (LOG-016: customs, the monitoring exchange and duties)
+  postalSystemAdapter({
+    systemName: 'Customs.CDS',
+    name: 'Customs declaration system',
+    feature: 'PRD-LOG-016',
+    operations: ['SubmitDeclaration'],
+  }),
+  postalSystemAdapter({
+    systemName: 'Post.GMS',
+    name: 'Global monitoring exchange',
+    feature: 'PRD-LOG-016',
+    operations: ['Exchange'],
+  }),
+  postalSystemAdapter({
+    systemName: 'Customs.Duty',
+    name: 'Duty lookup',
+    feature: 'PRD-LOG-016',
+    operations: ['GetDuty'],
   }),
   // Administration (ADM-008 upload scanning, ADM-005 sanctions screening)
   antivirusAdapter({ systemName: 'Antivirus.Engine', name: 'Antivirus engine', feature: 'PRD-ADM-008' }),

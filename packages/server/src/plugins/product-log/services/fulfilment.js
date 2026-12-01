@@ -512,7 +512,7 @@ export async function stageAsync({
  */
 export async function dispatchAsync({
   taskId, carrier = null, routeListId = null, trackingNumber = null, customer = null,
-  actor = null, storeId = 1,
+  actor = null, storeId = 1, international = false,
 }) {
   if (!await authorizeAsync(FULFILMENT_PERMISSION, customer)) return denied();
   const task = await taskRepo().getByIdAsync(Number(taskId));
@@ -581,10 +581,33 @@ export async function dispatchAsync({
     routeListId: routeListId === null ? null : Number(routeListId),
     items,
     totalWeight: parcel?.weightKg ?? null,
+    international: international === true || parcel?.international === true,
+    documentDownloadIds: parcel?.documentDownloadIds ?? [],
     createdOnUtc: now(),
     storeId: Number(storeId),
   });
   if (parcel) await packageRepo().updateAsync({ ...parcel, shipmentId: shipment.id });
+
+  // BR-LOG-150 (PRD-LOG-016) and BR-LOG-040 (PRD-LOG-019): a cross-border parcel waits for the
+  // customs answer, and a hazardous parcel waits for its documents. Both gates answer "allowed"
+  // where the rule does not apply, so an ordinary domestic parcel is unaffected.
+  const { customsGateAsync, hazardDocumentGateAsync } = await import('./holding.js');
+  for (const gate of [
+    await customsGateAsync({ shipmentId: shipment.id, storeId }),
+    await hazardDocumentGateAsync({ shipmentId: shipment.id, storeId }),
+  ]) {
+    if (gate.allowed === false) {
+      return {
+        ok: false,
+        shipment,
+        held: true,
+        messageKey: gate.messageKey ?? null,
+        message: gate.message ?? gate.reason,
+        rule: gate.rule,
+        state: task.status,
+      };
+    }
+  }
   if (inventory && captureLines.length > 0) {
     await inventory.fn({
       operation: 'Confirm', shipmentId: shipment.id, lines: captureLines, storeId,

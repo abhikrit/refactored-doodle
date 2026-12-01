@@ -426,6 +426,95 @@ export function AccountOrders() {
   );
 }
 
+/**
+ * PRD-LOG-017 on the storefront order page (section 11.1: "change address or instructions before
+ * dispatch; holding charge due"). The form is only offered while nothing has left the warehouse
+ * and the change window the client set is still open; a change that would change the delivery fee
+ * is refused, and the amount owed for storage at an outlet is shown here as well as in the
+ * reminders. PRD-LOG-016 adds the duty line where a connected system returns one.
+ */
+function DeliveryChanges({ order, onDone }) {
+  const [address1, setAddress1] = useState(order.shippingAddress?.address1 ?? '');
+  const [city, setCity] = useState(order.shippingAddress?.city ?? '');
+  const [instructions, setInstructions] = useState(order.deliveryInstructions ?? '');
+  const [answer, setAnswer] = useState(null);
+  const [charge, setCharge] = useState(null);
+  const [duty, setDuty] = useState(null);
+
+  useEffect(() => {
+    const shipment = order.shipments?.[0];
+    if (shipment) {
+      api.get(`/logistics/shipments/${shipment.id}/holding-charge`)
+        .then(setCharge)
+        .catch(() => setCharge(null));
+    }
+    api.get(`/logistics/orders/${order.id}/duty`).then(setDuty).catch(() => setDuty(null));
+  }, [order.id, order.shipments]);
+
+  const submit = async () => {
+    const res = await api.post(`/logistics/orders/${order.id}/address-change`, {
+      newAddress: address1 === (order.shippingAddress?.address1 ?? '') && city === (order.shippingAddress?.city ?? '')
+        ? null
+        : { ...(order.shippingAddress ?? {}), address1, city },
+      newInstructions: instructions === (order.deliveryInstructions ?? '') ? null : instructions,
+    }).catch((err) => err.data ?? { ok: false, message: err.message });
+    setAnswer(res);
+    if (res?.ok === true && onDone) onDone();
+  };
+
+  const dispatched = (order.shipments ?? []).some((s) => s.shippedDateUtc || s.readyForPickupDateUtc);
+
+  return (
+    <Panel title="Delivery details">
+      {charge?.chargeable === true && (
+        <Alert tone="warning" title="Storage charge due at collection">
+          <p>{charge.message}</p>
+          <p className="mt-1 text-[11.5px] text-nop-muted">
+            Your parcel has been waiting {charge.daysAtOutlet} day(s). The first {charge.terms?.freeDays} are free.
+          </p>
+        </Alert>
+      )}
+      {duty?.shown === true && (
+        <Alert tone="info" title="Import duty">
+          {`${duty.amount} ${duty.currency ?? ''} was returned by ${duty.source}.`}
+        </Alert>
+      )}
+      {answer && (
+        <Alert tone={answer.ok === true ? 'success' : 'warning'}>
+          {answer.ok === true
+            ? 'Your delivery details have been changed.'
+            : (answer.message ?? 'That change could not be made.')}
+        </Alert>
+      )}
+      {dispatched ? (
+        <p className="text-[12.5px] text-nop-muted">
+          This order is already on its way, so the delivery address can no longer be changed.
+        </p>
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2 mt-2">
+            <Field label="Street address">
+              <Input aria-label="Street address" value={address1} onChange={(e) => setAddress1(e.target.value)} />
+            </Field>
+            <Field label="City / town">
+              <Input aria-label="City or town" value={city} onChange={(e) => setCity(e.target.value)} />
+            </Field>
+            <Field label="Instructions for the courier">
+              <Input aria-label="Instructions for the courier" value={instructions} onChange={(e) => setInstructions(e.target.value)} />
+            </Field>
+          </div>
+          <div className="mt-3">
+            <Button variant="brand" size="sm" onClick={submit}>Save the delivery details</Button>
+          </div>
+          <p className="mt-2 text-[11.5px] text-nop-muted">
+            A change that would change the delivery charge cannot be made here; please contact us.
+          </p>
+        </>
+      )}
+    </Panel>
+  );
+}
+
 export function AccountOrderDetails() {
   const { orderNumber } = useParams();
   const [order, setOrder] = useState(null);
@@ -540,6 +629,8 @@ export function AccountOrderDetails() {
             </p>
 </Panel>
         )}
+
+        <DeliveryChanges order={order} onDone={load} />
 
         <Panel title="Products" bodyClass="p-0">
           <Grid

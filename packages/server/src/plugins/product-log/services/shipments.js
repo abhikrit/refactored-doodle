@@ -269,7 +269,7 @@ export async function packingSlipAsync({ shipmentId, customer = null }) {
 
 /** The LOG filters on the native shipment pages (BR-LOG-160). */
 export function registerShipmentFilters() {
-  return registerProvider('IC-LOG-08', {
+  return registerProvider('BR-LOG-160 action filter', {
     area: 'LOG',
     feature: 'PRD-LOG-010',
     name: 'the action filter on the native shipment date fields',

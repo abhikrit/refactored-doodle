@@ -4,6 +4,7 @@
 // which calls CHK-012 for the pickup code (IC-CHK-09). LOG-011/022/023/024/032 are held by FG-06.
 
 import { Router } from 'express';
+import { mockRegistry } from '@product/mocks';
 import { definePlugin } from '../../core/plugin-host.js';
 import { currentCustomerAsync } from '../product-iam/services/identity.js';
 import { estimateAsync } from './services/estimates.js';
@@ -67,6 +68,14 @@ import {
   labelAsync, sellerLabelsAsync, returnLabelAsync, symbologyAsync,
 } from './services/labels.js';
 import {
+  requestAddressChangeAsync, registerAddressFilter, parcelAtOutletAsync, holdingChargeAsync,
+  recordHoldingChargeAsync, handOverCheckAsync, runUncollectedTaskAsync, outletParcelsAsync,
+  draftDeclarationAsync, submitDeclarationAsync, customsGateAsync, submitIpsEventsAsync,
+  runGmsExchangeAsync, dutyForOrderAsync, declarationsAsync, eligibleCarriersAsync,
+  setCarrierHandlingAsync, telemetryReadingAsync, hazardDocumentGateAsync,
+  registerHoldingChargeProvider,
+} from './services/holding.js';
+import {
   installCarriersAsync, carriersAsync, capabilityOfAsync, saveCarrierRuleAsync, carrierRulesAsync,
   assignCarrierAsync, reassignCarrierAsync, bookCarrierAsync, cancelBookingAsync, bookingsAsync,
   uploadCarrierLabelAsync, carrierCallbackAsync, runCarrierPollTaskAsync, shipmentTrackerAsync,
@@ -129,6 +138,36 @@ export default definePlugin({
     registerS10Filter();
     // AC-LOG-021-01-01: every carrier adapter declares what it can do when it is installed
     await installCarriersAsync({ storeId: 1 });
+    // AC-LOG-017-01-04: the filter on the native order-address edit while a booking is active
+    registerAddressFilter();
+    registerHoldingChargeProvider();
+
+    // PRD-LOG-016: the cross-border systems are external, so each is a mock behind its own
+    // contract (P-3): the customs declaration system, the monitoring exchange and the duty lookup
+    // IC-LOG-02 holds the customs declaration system and the monitoring exchange; the duty
+    // lookup has no contract of its own in the kit, so it is registered under its feature.
+    for (const [contract, mock, operation, method] of [
+      ['IC-LOG-02', 'Customs.CDS', 'SubmitCustomsDeclaration', 'submitDeclarationAsync'],
+      ['IC-LOG-02', 'Post.GMS', 'ExchangeData', 'exchangeAsync'],
+      ['PRD-LOG-016 duty lookup', 'Customs.Duty', 'GetDuty', 'dutyAsync'],
+    ]) {
+      ctx.providers.registerProvider(contract, {
+        area: 'LOG',
+        feature: 'PRD-LOG-016',
+        name: `${mock} (mock)`,
+        systemName: mock,
+        operations: [operation],
+        fn: async (args) => {
+          if (args.operation !== operation) {
+            return { ok: false, message: `${mock} has no operation ${args.operation}` };
+          }
+          const adapter = mockRegistry[mock];
+          if (!adapter) return { ok: false, message: `${mock} is not installed` };
+          const answer = await adapter[method](args);
+          return { ok: true, ...answer };
+        },
+      });
+    }
     const r = Router();
     r.get('/methods', async (req, res, next) => {
       try { res.json(await shippingMethodsAsync()); } catch (err) { next(err); }
@@ -770,7 +809,13 @@ export default definePlugin({
         const out = [];
         for (const row of rows) {
           // eslint-disable-next-line no-await-in-loop
-          out.push(await capabilityOfAsync(row.systemName));
+          const capability = await capabilityOfAsync(row.systemName);
+          // PRD-LOG-019: the special-handling flags the carrier rule reads (BR-LOG-040)
+          out.push({
+            ...capability,
+            isColdChain: row.isColdChain === true,
+            hazardClasses: row.hazardClasses ?? [],
+          });
         }
         res.json({ carriers: out, rules: await carrierRulesAsync({ storeId: req.storeId }) });
       } catch (err) { next(err); }
@@ -871,6 +916,127 @@ export default definePlugin({
         });
         res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
       } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-017 the changes and the holding charge -------------------------------- */
+    r.post('/orders/:orderId/address-change', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await requestAddressChangeAsync({
+          ...body(req), orderId: req.params.orderId, customer,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/parcels/at-outlet', async (req, res, next) => {
+      try { res.json(await parcelAtOutletAsync(body(req))); } catch (err) { next(err); }
+    });
+    r.get('/parcels', async (req, res, next) => {
+      try {
+        const parcels = await outletParcelsAsync({
+          storeId: req.storeId, status: req.query.status ?? null,
+        });
+        // the charge is what has accrued by now, so the counter reads one figure (BR-LOG-111)
+        const rows = [];
+        for (const parcel of parcels) {
+          // eslint-disable-next-line no-await-in-loop
+          const due = await holdingChargeAsync({ shipmentId: parcel.shipmentId, storeId: req.storeId });
+          rows.push({
+            ...parcel,
+            accrued: due.accrued ?? 0,
+            chargeable: due.chargeable === true,
+            daysAtOutlet: due.daysAtOutlet ?? null,
+            message: due.message ?? null,
+            termsStated: due.terms?.stated ?? null,
+            label: due.label,
+          });
+        }
+        res.json({ parcels: rows });
+      } catch (err) { next(err); }
+    });
+    r.get('/shipments/:id/holding-charge', async (req, res, next) => {
+      try {
+        const out = await holdingChargeAsync({ shipmentId: req.params.id, storeId: req.storeId });
+        res.status(out.ok ? 200 : 404).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/shipments/:id/holding-charge', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await recordHoldingChargeAsync({
+          ...body(req), shipmentId: req.params.id, customer,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/shipments/:id/hand-over-check', async (req, res, next) => {
+      try { res.json(await handOverCheckAsync({ shipmentId: req.params.id, storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.post('/uncollected-task', async (req, res, next) => {
+      try { res.json(await runUncollectedTaskAsync({ storeId: req.storeId })); } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-016 the cross-border shipping ----------------------------------------- */
+    r.get('/declarations', async (req, res, next) => {
+      try {
+        res.json({ declarations: await declarationsAsync({ storeId: req.storeId }) });
+      } catch (err) { next(err); }
+    });
+    r.post('/shipments/:id/declaration', async (req, res, next) => {
+      try {
+        const out = await draftDeclarationAsync({ shipmentId: req.params.id, storeId: req.storeId });
+        res.status(out.ok ? 200 : 404).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/declarations/:id/submit', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await submitDeclarationAsync({
+          declarationId: req.params.id, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/shipments/:id/customs-gate', async (req, res, next) => {
+      try { res.json(await customsGateAsync({ shipmentId: req.params.id, storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.post('/ips-events', async (req, res, next) => {
+      try { res.json(await submitIpsEventsAsync({ events: req.body?.events ?? [], storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.post('/gms-exchange', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await runGmsExchangeAsync({ customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/orders/:orderId/duty', async (req, res, next) => {
+      try { res.json(await dutyForOrderAsync({ orderId: req.params.orderId, storeId: req.storeId })); } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-019 the specialised logistics ----------------------------------------- */
+    r.post('/eligible-carriers', async (req, res, next) => {
+      try { res.json(await eligibleCarriersAsync(body(req))); } catch (err) { next(err); }
+    });
+    r.post('/carriers/:systemName/handling', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await setCarrierHandlingAsync({
+          ...body(req), systemName: req.params.systemName, customer,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/shipments/:id/telemetry', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await telemetryReadingAsync({
+          ...body(req), shipmentId: req.params.id, customer,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.get('/shipments/:id/hazard-gate', async (req, res, next) => {
+      try { res.json(await hazardDocumentGateAsync({ shipmentId: req.params.id, storeId: req.storeId })); } catch (err) { next(err); }
     });
 
     ctx.addRouter('/api/logistics', r);

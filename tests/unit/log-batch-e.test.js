@@ -201,7 +201,7 @@ describe('PRD-LOG-012 the proof of delivery record', () => {
       shippingMethodId: method.id, methods: ['signature'], customer: await adminAsync(),
     });
     const { shipment } = await shipmentAsync(m, { shippingMethodId: method.id });
-    const filters = providers('IC-LOG-08').filter((f) => f.kind === 'action-filter');
+    const filters = providers('BR-LOG-160 action filter').filter((f) => f.kind === 'action-filter');
     assert.ok(filters.length >= 1, 'the filters are registered');
     const answers = [];
     for (const filter of filters) {
