@@ -195,6 +195,36 @@ export default definePlugin({
       name: 'release the delivery window',
       fn: slotCancellationAsync,
     });
+    // IC-CHK-10: the assisted-order read contract CHK-013 owns. AC-CHN-009-01-01 has CHN-009 read
+    // the agent, the outlet and the order through it, so the contract is registered here, where the
+    // record lives, rather than read out of CHK's tables by another module.
+    ctx.providers.registerProvider('IC-CHK-10', {
+      area: 'CHK',
+      feature: 'PRD-CHK-013',
+      name: 'GetAssistedOrder, ListAssistedOrders',
+      operations: ['GetAssistedOrder', 'ListAssistedOrders'],
+      fn: async ({ operation, orderId = null, ...args }) => {
+        if (operation === 'GetAssistedOrder') {
+          const record = await getAssistedOrderAsync(orderId);
+          return {
+            ok: true,
+            assistedOrder: record.assisted === true ? record : null,
+            assisted: record.assisted === true,
+            reason: record.reason ?? null,
+            servedThrough: 'IC-CHK-10',
+          };
+        }
+        if (operation === 'ListAssistedOrders') {
+          return {
+            ok: true,
+            assistedOrders: await listAssistedOrdersAsync(args),
+            servedThrough: 'IC-CHK-10',
+          };
+        }
+        return { ok: false, message: `IC-CHK-10 has no operation ${operation}` };
+      },
+    });
+
     ctx.providers.registerProvider('IC-CHK-11', {
       area: 'CHK',
       feature: 'PRD-CHK-004',

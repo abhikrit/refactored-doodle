@@ -241,6 +241,8 @@ export const ACCOUNT_NAV = [
   { to: '/account/finance-consents', label: 'Data sharing' },
   { to: '/account/finance-referrals', label: 'Finance applications' },
   { to: '/account/insurance', label: 'Insurance' },
+  // PRD-CHN section 11.1: linking Telegram, allowing notifications, text messages on or off
+  { to: '/account/channels', label: 'Phone and chat' },
   // SRC-011 and SRC-012: what the shopper asked to be told about, and what they searched for
   { to: '/account/saved-searches', label: 'Saved searches and watches' },
   { to: '/account/search-history', label: 'Recent searches' },

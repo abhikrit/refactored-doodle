@@ -4,7 +4,22 @@
   "name": "Channels pack",
   "version": "0.1.0",
   "description": "Mobile app, USSD, IVR, WhatsApp/WeChat/Telegram, push (CHN-001, CHN-003, CHN-004, CHN-006, CHN-013).",
-  "settings": {},
+  "settings": {
+    "channelssettings.smsretrycount": 2,
+    "channelssettings.smscommandkeywords": {
+      "orderStatus": "STATUS"
+    },
+    "channelssettings.smsoptoutkeywords": [
+      "STOP"
+    ],
+    "channelssettings.smsoptinkeywords": [
+      "START"
+    ],
+    "channelssettings.ussdordercount": 3,
+    "channelssettings.ussdsessiontimeoutseconds": 120,
+    "channelssettings.telegramordercount": 3,
+    "channelssettings.lightmodepicturesize": 120
+  },
   "features": {
     "PRD-CHN-001": true,
     "PRD-CHN-003": true,
@@ -29,5 +44,8 @@
       "P2": 2,
       "P3": 1
     }
-  }
+  },
+  "_notStatedInSource": [
+    "CHN section 10.2 states no value for either client on any CHN setting. The eight values here are prototype values and nothing falls back to them: unset, each function reports the gap and does nothing - the keyed menu says the option is not configured (AC-CHN-003-01-02), the Telegram bot says the channel is not set up (AC-CHN-008-01-01), the retry count is reported as not configured before a message fails (AC-CHN-005-01-02) and the light-mode picture size falls through to the shop's own thumbnail size (AC-CHN-002-02-01). channelssettings.smssenderid stays unset here because no source names a sender ID for either client (AC-CHN-012-01-01); until a client sets one, an SMS carries none. channelssettings.pwa is per store and lives in the store layer, not here (AC-CHN-002-01-02). channelssettings.chatbotchannels and channelssettings.inboundrouting are client values: Malawi Post states a chatbot on WhatsApp (FR-256) and KTDA states nothing (KG-24). The page-weight and load-time target of NFR-CHN-004 and the gateway response limit of NFR-CHN-005 are both \"Not stated in source\" and are held, not guessed. Every provider key, token and app secret is declared secret, so a pack that carries one is refused (BR-CHN-003, CFG-01): the keys live on the instance."
+  ]
 }

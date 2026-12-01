@@ -438,10 +438,28 @@
       "instancecountry": "string",
       "analyticsinuse": "boolean"
     },
-    "chn": {
-      "sms.senderidrequired": "boolean",
-      "appchannelactive": "boolean"
-    },
+    "chn": [
+      "channelssettings.smsretrycount",
+      "channelssettings.smscommandkeywords",
+      "channelssettings.smsoptoutkeywords",
+      "channelssettings.smsoptinkeywords",
+      "channelssettings.smssenderid",
+      "channelssettings.ussdordercount",
+      "channelssettings.ussdsessiontimeoutseconds",
+      "channelssettings.lightmodepicturesize",
+      "channelssettings.lightmodeenabled",
+      "channelssettings.pwa",
+      "channelssettings.chatbotchannels",
+      "channelssettings.telegramordercount",
+      "channelssettings.inboundrouting",
+      "chn.pageweighttarget",
+      "chn.mobileapplicensed",
+      "chn.mobileappsupportedpaymentmethods",
+      "chn.mobileapphomecontent",
+      "chn.twilioconfirmedbyclient",
+      "sms.senderidrequired",
+      "appchannelactive"
+    ],
     "adm": {
       "workdraftretentiondays": "number"
     },

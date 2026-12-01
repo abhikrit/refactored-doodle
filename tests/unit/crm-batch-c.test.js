@@ -218,56 +218,53 @@ describe('PRD-CRM-008 live chat and conversational channels', () => {
       'the conversation arrives from the CHN-006 adapter');
     const ticket = await ticketAsync(arrived.ticketId);
     assert.equal(ticket.channel, 'WhatsApp', 'in the live chat console');
-    let sentThrough = null;
-    await withProvider('IC-CHN-04', {
-      area: 'CHN',
-      feature: 'PRD-CHN-006',
-      name: `the WhatsApp adapter of this test ${m}`,
-      fn: async (request) => {
-        sentThrough = request;
-        return { ok: true, messageId: `wa-out-${m}` };
-      },
-    }, async () => {
-      const replied = await replyOnChannelAsync({
-        ticketId: arrived.ticketId,
-        body: 'here is the delivery note',
-        customer: await supportAsync(),
-      });
-      assert.equal(replied.ok, true, JSON.stringify(replied).slice(0, 200));
-      assert.equal(replied.delivered, true, 'and the reply goes back through the adapter');
-      assert.equal(replied.sentThrough, 'IC-CHN-04 SendReply');
-      assert.equal(replied.throughTrk005, false, 'outside TRK-005');
-      assert.equal(replied.optOutChecked, true, 'respecting the TRK-006 opt-out record');
-      assert.equal(replied.rule, 'BR-CRM-004');
+    // PRD-CHN-006 is delivered, so the reply goes through its real IC-CHN-04 adapter rather than
+    // a probe of this test; what it recorded is what proves the hand-over. A WhatsApp reply needs
+    // a connected account, which is the AC's own precondition.
+    await repository('ChannelAccount').insertAsync({
+      channel: 'whatsapp', accountRef: 'the business number', chatRoutingOn: true, templates: [], storeId: 1,
     });
-    assert.equal(sentThrough.operation, 'SendReply');
-    assert.equal(sentThrough.channel, 'WhatsApp');
-    assert.equal(sentThrough.to, phone);
+    const replied = await replyOnChannelAsync({
+      ticketId: arrived.ticketId,
+      body: 'here is the delivery note',
+      customer: await supportAsync(),
+    });
+    assert.equal(replied.ok, true, JSON.stringify(replied).slice(0, 200));
+    assert.equal(replied.delivered, true, 'and the reply goes back through the adapter');
+    assert.equal(replied.sentThrough, 'IC-CHN-04 SendReply');
+    assert.equal(replied.throughTrk005, false, 'outside TRK-005');
+    assert.equal(replied.optOutChecked, true, 'respecting the TRK-006 opt-out record');
+    assert.equal(replied.rule, 'BR-CRM-004');
+    const { messagesAsync } = await import('../../packages/server/src/plugins/product-chn/services/messaging.js');
+    const outbound = (await messagesAsync({ channel: 'whatsapp', direction: 'outbound' }))
+      .find((row) => row.to === phone);
+    assert.ok(outbound, 'PRD-CHN-006 recorded the outbound reply');
+    assert.equal(outbound.text, 'here is the delivery note');
   });
 
   test('AC-CRM-008-02-02', async () => {
     const m = mark();
     const phone = `+8613${m.slice(-8)}`;
+    await repository('ChannelAccount').insertAsync({
+      channel: 'wechat', accountRef: 'the official account', chatRoutingOn: true, templates: [], storeId: 1,
+    });
     const arrived = await receiveInboundAsync({
       channel: 'WeChat', channelMessageId: `wc-${m}`, senderPhone: phone, body: 'a WeChat message',
     });
     assert.equal(arrived.ok, true, JSON.stringify(arrived).slice(0, 200));
     const ticket = await ticketAsync(arrived.ticketId);
     assert.equal(ticket.channel, 'WeChat', 'a WeChat conversation is handled the same way');
-    let request = null;
-    await withProvider('IC-CHN-04', {
-      area: 'CHN',
-      feature: 'PRD-CHN-007',
-      name: `the WeChat adapter of this test ${m}`,
-      fn: async (payload) => { request = payload; return { ok: true }; },
-    }, async () => {
-      const replied = await replyOnChannelAsync({
-        ticketId: arrived.ticketId, body: 'we will send it again', customer: await supportAsync(),
-      });
-      assert.equal(replied.delivered, true);
-      assert.equal(replied.sentThrough, 'IC-CHN-04 SendReply');
+    // the same real IC-CHN-04 adapter carries a WeChat reply, which is the point of the AC
+    const replied = await replyOnChannelAsync({
+      ticketId: arrived.ticketId, body: 'we will send it again', customer: await supportAsync(),
     });
-    assert.equal(request.channel, 'WeChat', 'through the CHN-007 adapter');
+    assert.equal(replied.delivered, true, JSON.stringify(replied).slice(0, 220));
+    assert.equal(replied.sentThrough, 'IC-CHN-04 SendReply');
+    const { messagesAsync } = await import('../../packages/server/src/plugins/product-chn/services/messaging.js');
+    const outbound = (await messagesAsync({ channel: 'wechat', direction: 'outbound' }))
+      .find((row) => row.to === phone);
+    assert.ok(outbound, 'through the CHN-007 adapter');
+    assert.equal(outbound.text, 'we will send it again');
     const channels = await conversationalChannelsAsync({ storeId: 1 });
     assert.match(channels.weChat, /PRD-CHN-007/);
   });

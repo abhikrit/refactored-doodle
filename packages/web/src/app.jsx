@@ -180,6 +180,10 @@ import {
   AdminMoversReport, AdminExtracts, AdminKpiCatalogue, AdminAdSpend, AdminBiConnections,
   AdminOperatorMetrics, AdminPublicMetrics,
 } from './surfaces/admin/rpt.jsx';
+import {
+  AdminSmsChannel, AdminChannelAccounts, AdminVoiceMenus, AdminPwaSettings, AdminAgentNetworks,
+} from './surfaces/admin/chn.jsx';
+import { InstallableSite, OfflinePage, AccountChannels } from './surfaces/storefront/chn.jsx';
 import { PublicTransparency } from './surfaces/storefront/transparency.jsx';
 import {
   AccountServiceOrders, AccountBookings, AccountVouchers, AccountDownloads,
@@ -396,6 +400,16 @@ export default function App() {
               <Route path="/admin/reports/operator-metrics" element={<AdminOperatorMetrics />} />
               <Route path="/admin/content/public-figures" element={<AdminPublicMetrics />} />
               <Route path="/in-numbers" element={<PublicTransparency />} />
+
+              {/* PRD-CHN section 11.1: the channel screens */}
+              <Route path="/admin/configuration/sms" element={<AdminSmsChannel />} />
+              <Route path="/admin/configuration/channel-accounts" element={<AdminChannelAccounts />} />
+              <Route path="/admin/configuration/phone-menus" element={<AdminVoiceMenus />} />
+              <Route path="/admin/configuration/installable-website" element={<AdminPwaSettings />} />
+              <Route path="/admin/customers/agent-networks" element={<AdminAgentNetworks />} />
+              <Route path="/use-on-your-phone" element={<InstallableSite />} />
+              <Route path="/offline" element={<OfflinePage />} />
+              <Route path="/account/channels" element={<AccountChannels />} />
 
               {/* PRD-SVC section 11.1: the services screens */}
               <Route path="/admin/configuration/service-policies" element={<AdminServicePolicies />} />

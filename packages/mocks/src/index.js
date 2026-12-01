@@ -1400,6 +1400,17 @@ const adapters = [
   channelAdapter({
     systemName: 'Ussd.Gateway', name: 'USSD gateway', category: 'channel', feature: 'PRD-CHN-003', interfaceName: 'IUssdGateway',
   }),
+  // the channels PRD-CHN names and the source does not: a WeChat official account (KG-24), the
+  // Telegram Bot API and an IVR or voice platform
+  channelAdapter({
+    systemName: 'WeChat.OfficialAccount', name: 'WeChat official account (account type not stated, KG-24)', category: 'messaging', feature: 'PRD-CHN-007', interfaceName: 'IChannelAdapter (IC-CHN-04)',
+  }),
+  channelAdapter({
+    systemName: 'Telegram.Bot', name: 'Telegram Bot API', category: 'messaging', feature: 'PRD-CHN-008', interfaceName: 'IChannelAdapter (IC-CHN-04)',
+  }),
+  channelAdapter({
+    systemName: 'Ivr.Platform', name: 'IVR and voice platform (not named)', category: 'channel', feature: 'PRD-CHN-004', interfaceName: 'IVoiceAdapter (IC-CHN-03)',
+  }),
   // Back-office systems (INT-005 to INT-013)
   erpAdapter({
     systemName: 'SAGE200', name: 'SAGE 200', feature: 'PRD-INT-006', interfaceName: 'IErpAdapter (IC-INT-03)', specificationReceived: false,
@@ -1600,6 +1611,9 @@ export const messageGateways = {
   email: mockRegistry['Email.Smtp'],
   sms: mockRegistry['Sms.Gateway'],
   whatsapp: mockRegistry['WhatsApp.Business'],
+  wechat: mockRegistry['WeChat.OfficialAccount'],
+  telegram: mockRegistry['Telegram.Bot'],
+  voice: mockRegistry['Ivr.Platform'],
   push: mockRegistry['Push.Provider'],
   inapp: {
     async sendAsync() { return { status: 'sent', providerRef: 'inapp' }; },

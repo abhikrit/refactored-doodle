@@ -179,12 +179,16 @@ export function Checkbox({ label, hint, ...rest }) {
 
 /** The native admin tab strip. */
 export function Tabs({ tabs, active, onChange }) {
+  // native nopCommerce renders a tab strip as a nav-tabs list, which assistive software reads as
+  // a tab list; the roles and aria-selected say the same thing here
   return (
-    <div className="border-b border-nop-border flex gap-0.5 overflow-x-auto">
+    <div className="border-b border-nop-border flex gap-0.5 overflow-x-auto" role="tablist">
       {tabs.map((t) => (
         <button
           key={t.id}
           type="button"
+          role="tab"
+          aria-selected={active === t.id}
           onClick={() => onChange(t.id)}
           className={`px-4 py-2 text-[13px] whitespace-nowrap border border-b-0 rounded-t-sm -mb-px
             ${active === t.id

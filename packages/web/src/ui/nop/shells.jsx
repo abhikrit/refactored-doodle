@@ -667,6 +667,8 @@ const ADMIN_NAV = [
       { label: 'Supplier panels', to: '/admin/customers/supplier-panels' },
       { label: 'Participant import', to: '/admin/customers/participant-import' },
       { label: 'Block, watch and allow lists', to: '/admin/customers/platform-lists' },
+      // PRD-CHN section 11.1: the agents who sell on the shop's behalf
+      { label: 'Agent networks', to: '/admin/customers/agent-networks' },
       // CRM: the support, complaint, fraud, feedback and account-manager pages
       { label: 'Support tickets', to: '/admin/customers/support-tickets' },
       { label: 'Customer at a glance', to: '/admin/customers/at-a-glance' },
@@ -721,6 +723,11 @@ const ADMIN_NAV = [
       { label: 'Service policies', to: '/admin/configuration/service-policies' },
       { label: 'Data extracts', to: '/admin/configuration/extracts' },
       { label: 'Reporting connections', to: '/admin/configuration/reporting-connections' },
+      // PRD-CHN section 11.1: the channel screens
+      { label: 'SMS', to: '/admin/configuration/sms' },
+      { label: 'Channel accounts', to: '/admin/configuration/channel-accounts' },
+      { label: 'Phone menus', to: '/admin/configuration/phone-menus' },
+      { label: 'Installable website', to: '/admin/configuration/installable-website' },
       { label: 'Payment methods', to: '/admin/configuration/payment-methods' },
       { label: 'Payment methods and routing rules', to: '/admin/configuration/payment-routing' },
       { label: 'Fee schedules', to: '/admin/configuration/fee-schedules' },
