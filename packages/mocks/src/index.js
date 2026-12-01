@@ -746,6 +746,17 @@ const adapters = [
   // Administration (ADM-008 upload scanning, ADM-005 sanctions screening)
   antivirusAdapter({ systemName: 'Antivirus.Engine', name: 'Antivirus engine', feature: 'PRD-ADM-008' }),
   sanctionsAdapter({ systemName: 'Sanctions.Provider', name: 'Sanctions-list provider', feature: 'PRD-ADM-005' }),
+  // The e-signature service of PRD-ORD-017 (IC-ORD-06). The PRD does not name a provider, so the
+  // mock is the shape of the contract only: an envelope per signer, and a callback carrying the
+  // signer evidence the provider returns.
+  channelAdapter({
+    systemName: 'Esignature.Provider',
+    name: 'E-signature service (provider not named)',
+    category: 'esignature',
+    feature: 'PRD-ORD-017',
+    interfaceName: 'IESignatureAdapter (IC-ORD-06)',
+    operations: ['SendForSigning', 'VerifyCallback'],
+  }),
 ];
 
 export const mockRegistry = Object.fromEntries(adapters.map((a) => [a.systemName, a]));

@@ -105,7 +105,14 @@
     "rfqsettings.showcaptchaonrequestpage": false,
     "rfqsettings.allowcustomergeneratequotepdf": false,
     "ord.negotiationmaxrounds": 3,
-    "ord.negotiationtotalhours": 168
+    "ord.negotiationtotalhours": 168,
+    "ord.invoice.companylegalname": "Malawi Posts Corporation",
+    "ord.invoice.companyaddress": "Not stated in source - Malawi Post head office address",
+    "ord.invoice.companytaxnumber": "Not stated in source - MRA taxpayer number",
+    "ord.proforma.paymentinstructions": "Not stated in source - Malawi Post bank details",
+    "ordersettings.attachpdfinvoicetoorderplacedemail": false,
+    "ordersettings.attachpdfinvoicetoorderpaidemail": true,
+    "ordersettings.attachpdfinvoicetoordercompletedemail": false
   },
   "content": {
     "clientName": "Malawi Posts Corporation",
@@ -715,7 +722,7 @@
       ]
     },
     "incoterms": {
-      "note": "PRD-ORD \u00a710.2 \"Incoterm list\": not stated for this client (PH-INF), so these are the common terms as prototype data, each with whether the seller arranges the main carriage.",
+      "note": "PRD-ORD §10.2 \"Incoterm list\": not stated for this client (PH-INF), so these are the common terms as prototype data, each with whether the seller arranges the main carriage.",
       "terms": [
         {
           "code": "EXW",
@@ -744,7 +751,7 @@
       ]
     },
     "schemes": {
-      "note": "PRD-ORD \u00a710.1 \"Agri-finance and schemes pack settings\": the scheme definitions, eligibility rules, budgets and targeting are pack rows; no source states values, so this scheme is prototype data (P-5).",
+      "note": "PRD-ORD §10.1 \"Agri-finance and schemes pack settings\": the scheme definitions, eligibility rules, budgets and targeting are pack rows; no source states values, so this scheme is prototype data (P-5).",
       "schemes": [
         {
           "code": "input-subsidy",
@@ -837,59 +844,63 @@
     "Warehouses, their districts and their coordinates are not stated (INV-002); the rows here are synthetic and serve PRD-SRC-004 and PRD-LOG",
     {
       "item": "Order stage codes, allowed moves, native-status mapping, auto-advance events and operational codes",
-      "source": "PRD-ORD \u00a710.2 \"Stage model and auto-advance rules\": FR-153 states the stage names only",
+      "source": "PRD-ORD §10.2 \"Stage model and auto-advance rules\": FR-153 states the stage names only",
       "prototype": "entities.orderStages of this pack"
     },
     {
       "item": "Reason codes and which interventions need approval",
-      "source": "PRD-ORD \u00a710.2 \"Reason codes; interventions needing approval; snapshot stages\": required by FR-156, list not stated",
+      "source": "PRD-ORD §10.2 \"Reason codes; interventions needing approval; snapshot stages\": required by FR-156, list not stated",
       "prototype": "entities.reasonCodes of this pack"
     },
     {
       "item": "Order acceptance window",
-      "source": "PRD-ORD \u00a710.2 \"Acceptance enabled; acceptance window\": not stated for either client",
+      "source": "PRD-ORD §10.2 \"Acceptance enabled; acceptance window\": not stated for either client",
       "prototype": "entities.orderStages.acceptanceWindowDays of this pack"
     },
     {
       "item": "Cancellation window, seller acceptance deadline and penalty rule",
-      "source": "PRD-ORD \u00a710.2: the policy is configurable (FR-154, FR-170) but no window, deadline or penalty value is stated",
+      "source": "PRD-ORD §10.2: the policy is configurable (FR-154, FR-170) but no window, deadline or penalty value is stated",
       "prototype": "the ord.* settings of this pack"
     },
     {
       "item": "Order number mask",
-      "source": "PRD-ORD \u00a710.2 names the example MP-2026-000123 and the prefixes of FR-172",
+      "source": "PRD-ORD §10.2 names the example MP-2026-000123 and the prefixes of FR-172",
       "prototype": "ordersettings.customordernumbermask of this pack, with the padded token of BR-ORD-040"
     },
     {
       "item": "Partial supply: whether it is offered, the buyer's decision time and the default action",
-      "source": "PRD-ORD \u00a710.2: \"As configured\" (FR-158); values not stated",
+      "source": "PRD-ORD §10.2: \"As configured\" (FR-158); values not stated",
       "prototype": "the ord.partialsupply* settings of this pack"
     },
     {
       "item": "Payment methods fulfilled before payment, the deadline reminder lead time and the sample limit",
-      "source": "PRD-ORD \u00a710.2: \"Not stated\" for each",
+      "source": "PRD-ORD §10.2: \"Not stated\" for each",
       "prototype": "the ord.* settings of this pack"
     },
     {
       "item": "The service-level start event and the recurring-order settings",
-      "source": "PRD-ORD \u00a710.2: \"Not stated\" for the start event and for the recurring task settings; the native notice days install default is 1",
+      "source": "PRD-ORD §10.2: \"Not stated\" for the start event and for the recurring task settings; the native notice days install default is 1",
       "prototype": "the settings of this pack"
     },
     {
       "item": "The negotiation limits and the bundled plugin's settings",
-      "source": "PRD-ORD \u00a710.2: \"Not stated\" for the RFQ routing and negotiation limits; the plugin's install defaults are enabled on, captcha off, buyer PDF off",
+      "source": "PRD-ORD §10.2: \"Not stated\" for the RFQ routing and negotiation limits; the plugin's install defaults are enabled on, captcha off, buyer PDF off",
       "prototype": "the settings of this pack"
     },
     {
       "item": "Scheme definitions, eligibility rules, budgets and targeting",
-      "source": "PRD-ORD \u00a710.1 names the pack rows; no values are stated",
+      "source": "PRD-ORD §10.1 names the pack rows; no values are stated",
       "prototype": "entities.schemes of this pack"
     },
     {
       "item": "The Incoterm list and its edition",
-      "source": "PRD-ORD \u00a710.2: not stated",
+      "source": "PRD-ORD §10.2: not stated",
       "prototype": "entities.incoterms of this pack"
-    }
+    },
+    "ord.invoice.companylegalname / .companyaddress / .companytaxnumber - PRD-ORD section 10 \"Invoice company and tax fields | ORD settings (new) | ... values not stated\": the pack states them explicitly as placeholders so an invoice can be demonstrated and AC-ORD-009-02-02 can be shown; the client supplies the registered wording.",
+    "ord.proforma.paymentinstructions - AC-ORD-025-01-01 requires payment instructions on the proforma; the text is not stated in source (T-MISS).",
+    "ordersettings.attachpdfinvoicetoorderplacedemail / paidemail / completedemail - AC-ORD-009-03-01: the client chooses the issue point and section 10 states none, so the pack states one (order paid) instead of a hidden default.",
+    "rfqsettings.allowcustomergeneratequotepdf - section 10 gives the install default (off); the pack states it so no hidden value applies."
   ],
   "_heldDecisionsVisibleToUsers": [
     "FG-06",

@@ -60,6 +60,23 @@ import {
   proposalsAsync, proposalLinesAsync, reorderAsync, sampleStateAsync, sampleLimitCheckAsync,
   registerSampleCartCheck,
 } from './services/seller-orders.js';
+import {
+  invoiceFieldsAsync, invoiceTokensAsync, registerInvoiceTokenProvider, issueInvoiceAsync,
+  enqueueInvoiceJobAsync, runInvoiceTaskAsync, consolidatedReceiptAsync,
+  issueCheckoutInvoicesAsync, invoicesAsync, draftContractAsync, sendForReviewAsync,
+  reviewQueueAsync, reviewContractAsync, contractsAsync, contractVersionsAsync,
+  saveContractTemplateAsync, contractTemplatesAsync, signingSecretKeyNames,
+  saveSigningCredentialAsync, signingAdapterConfiguredAsync, registerSigningAdapter,
+  sendForSigningAsync, recordSignatureAsync, handleSignatureCallbackAsync, signaturesAsync,
+  proposeAmendmentAsync, decideAmendmentAsync, compareVersionsAsync, searchContractsAsync,
+  exportContractAsync, issueLetterAsync, acceptLetterAsync, runLetterTaskAsync, lettersAsync,
+  recordSecurityAsync, runSecurityTaskAsync, releaseSecurityAsync, invokeSecurityAsync,
+  securitiesAsync, saveScheduleLineAsync, saveMilestoneAsync, milestonesAsync,
+  completeContractAsync, runCallOffTaskAsync, drawdownAsync, completeMilestoneAsync,
+  contractOrdersAsync, callOffLinesAsync, issueProformaAsync, useProformaAsync,
+  linkProformaToLetterOfCreditAsync, quotePdfAsync,
+} from './services/contracts.js';
+import { declareSettingKeys } from '../../core/pack-loader.js';
 import { shipmentGuardsRegistered } from './services/shipment-guard.js';
 import { currentCustomerAsync } from '../product-iam/services/identity.js';
 
@@ -130,6 +147,43 @@ export default definePlugin({
     await registerRfqUploadsAsync();
     // AC-ORD-023-01-02: the group price reaches the cart through the catalogue's price seam
     registerGroupPriceProvider();
+    // PRD-ORD-009 and PRD-ORD-025: the ORD tokens PRD-DOC-001 prints (IC-ORD-07 through
+    // IC-DOC-02), and the e-signature adapter of PRD-ORD-017 (IC-ORD-06) over its mock
+    registerInvoiceTokenProvider();
+    registerSigningAdapter(ctx.mocks ?? null);
+    // BR-PLT-013 / CFG-01: every signing credential is declared secret, so a configuration pack
+    // that states one is refused and an export omits it
+    declareSettingKeys({
+      owner: 'Product.ORD',
+      prefixes: ['ord.'],
+      keys: [
+        'ordersettings.attachpdfinvoicetoorderplacedemail',
+        'ordersettings.attachpdfinvoicetoorderpaidemail',
+        'ordersettings.attachpdfinvoicetoordercompletedemail',
+        'rfqsettings.allowcustomergeneratequotepdf',
+      ],
+      secretKeys: signingSecretKeyNames(),
+    });
+    // BR-ORD-012: a paid, dispatched or completed order enqueues its invoice job
+    for (const [event, point] of [
+      ['OrderPlacedEvent', 'OrderPlaced'],
+      ['OrderPaidEvent', 'OrderPaid'],
+      ['OrderStatusChangedEvent:Complete', 'OrderCompleted'],
+    ]) {
+      ctx.events.subscribe(event, {
+        area: 'ORD',
+        feature: 'PRD-ORD-009',
+        name: `enqueue the invoice job at ${point}`,
+        // a consumer only enqueues (CLAUDE.md): the scheduled task issues the invoice
+        fn: async (payload) => {
+          await enqueueInvoiceJobAsync({
+            orderId: payload?.orderId ?? payload?.order?.id,
+            event: point,
+            storeId: payload?.storeId ?? 1,
+          });
+        },
+      });
+    }
 
     const r = Router();
     r.get('/stages', async (req, res, next) => {
@@ -877,6 +931,327 @@ export default definePlugin({
         res.status(out.ok ? 200 : 404).json(out);
       } catch (err) { next(err); }
     });
+    // ---- PRD-ORD-009 the invoices, PRD-ORD-025 the proforma ------------------------------
+    r.get('/invoice-fields', async (req, res, next) => {
+      try { res.json(await invoiceFieldsAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+    r.get('/invoices', async (req, res, next) => {
+      try {
+        res.json({
+          invoices: await invoicesAsync({
+            storeId: req.storeId ?? 1,
+            orderId: req.query.orderId ? Number(req.query.orderId) : null,
+          }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/invoices/issue', async (req, res, next) => {
+      try {
+        const out = await issueInvoiceAsync({ ...(req.body ?? {}), storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/invoices/run-task', async (req, res, next) => {
+      try { res.json(await runInvoiceTaskAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+    r.post('/invoices/checkout', async (req, res, next) => {
+      try {
+        const out = await issueCheckoutInvoicesAsync({
+          ...(req.body ?? {}), storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/invoice-tokens/:orderId', async (req, res, next) => {
+      try {
+        const out = await invoiceTokensAsync({
+          orderId: req.params.orderId, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 404).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/consolidated-receipt/:reference', async (req, res, next) => {
+      try {
+        const out = await consolidatedReceiptAsync({
+          checkoutReference: req.params.reference, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 404).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/proformas', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await issueProformaAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/proformas/use', async (req, res, next) => {
+      try {
+        const out = await useProformaAsync({ ...(req.body ?? {}), storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/proformas/letter-of-credit', async (req, res, next) => {
+      try {
+        const out = await linkProformaToLetterOfCreditAsync({
+          ...(req.body ?? {}), storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/quote-pdf/:quoteId', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await quotePdfAsync({
+          quoteId: req.params.quoteId, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    // ---- PRD-ORD-016 to ORD-022 the contracts --------------------------------------------
+    r.get('/contracts', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await searchContractsAsync({
+          party: req.query.party ?? null,
+          valueFrom: req.query.valueFrom ?? null,
+          valueTo: req.query.valueTo ?? null,
+          dateFrom: req.query.dateFrom ?? null,
+          dateTo: req.query.dateTo ?? null,
+          termsText: req.query.termsText ?? null,
+          status: req.query.status ?? null,
+          type: req.query.type ?? null,
+          customer,
+          storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 403).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/contracts', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await draftContractAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/contract-templates', async (req, res, next) => {
+      try {
+        res.json({
+          templates: await contractTemplatesAsync({
+            storeId: req.storeId ?? 1, documentType: req.query.documentType ?? null,
+          }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/contract-templates', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveContractTemplateAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/contract-review-queue', async (req, res, next) => {
+      try { res.json({ contracts: await reviewQueueAsync({ storeId: req.storeId ?? 1 }) }); } catch (err) { next(err); }
+    });
+    r.post('/contracts/review', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = (req.body ?? {}).send === true
+          ? await sendForReviewAsync({ ...(req.body ?? {}), customer, storeId: req.storeId ?? 1 })
+          : await reviewContractAsync({ ...(req.body ?? {}), customer, storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/contracts/signing', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await sendForSigningAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/contracts/signing-callback', async (req, res, next) => {
+      try {
+        const out = await handleSignatureCallbackAsync({
+          ...(req.body ?? {}), storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/contracts/signing-credential', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveSigningCredentialAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/contracts/signing-adapter', async (req, res, next) => {
+      try { res.json(await signingAdapterConfiguredAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+    r.post('/contracts/amendments', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await proposeAmendmentAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/contracts/amendments/decide', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await decideAmendmentAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/contracts/:contractId/versions', async (req, res, next) => {
+      try {
+        res.json({
+          versions: await contractVersionsAsync(req.params.contractId),
+          signatures: await signaturesAsync(req.params.contractId),
+          milestones: await milestonesAsync(req.params.contractId),
+          callOffLines: await callOffLinesAsync(req.params.contractId),
+        });
+      } catch (err) { next(err); }
+    });
+    r.get('/contracts/:contractId/compare', async (req, res, next) => {
+      try {
+        const out = await compareVersionsAsync({
+          contractId: req.params.contractId, from: req.query.from, to: req.query.to,
+        });
+        res.status(out.ok ? 200 : 404).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/contracts/:contractId/export', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await exportContractAsync({
+          contractId: req.params.contractId, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 404)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/contracts/schedule', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveScheduleLineAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/contracts/milestones', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveMilestoneAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/contracts/milestones/complete', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await completeMilestoneAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/contracts/complete', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await completeContractAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/contracts/drawdown', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await drawdownAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/contracts/call-off-task', async (req, res, next) => {
+      try { res.json(await runCallOffTaskAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+    r.get('/contract-orders', async (req, res, next) => {
+      try { res.json(await contractOrdersAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+    // ---- PRD-ORD-020 the letters, PRD-ORD-021 the securities ------------------------------
+    r.get('/letters', async (req, res, next) => {
+      try { res.json({ letters: await lettersAsync({ storeId: req.storeId ?? 1 }) }); } catch (err) { next(err); }
+    });
+    r.post('/letters', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await issueLetterAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/letters/accept', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await acceptLetterAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/letters/run-task', async (req, res, next) => {
+      try { res.json(await runLetterTaskAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+    r.get('/securities', async (req, res, next) => {
+      try { res.json({ securities: await securitiesAsync({ storeId: req.storeId ?? 1 }) }); } catch (err) { next(err); }
+    });
+    r.post('/securities', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await recordSecurityAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/securities/release', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await releaseSecurityAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/securities/invoke', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await invokeSecurityAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/securities/run-task', async (req, res, next) => {
+      try { res.json(await runSecurityTaskAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+
     // declared last: a one-segment GET must not be captured by this parameterised route
     r.get('/:orderNumber', async (req, res, next) => {
       try {
@@ -894,6 +1269,8 @@ export default definePlugin({
         'PRD-ORD-007', 'PRD-ORD-008', 'PRD-ORD-010', 'PRD-ORD-011', 'PRD-ORD-012',
         'PRD-ORD-013', 'PRD-ORD-014', 'PRD-ORD-015', 'PRD-ORD-023', 'PRD-ORD-024',
         'PRD-ORD-026', 'PRD-ORD-027', 'PRD-ORD-028',
+        'PRD-ORD-009', 'PRD-ORD-016', 'PRD-ORD-017', 'PRD-ORD-018', 'PRD-ORD-019',
+        'PRD-ORD-020', 'PRD-ORD-021', 'PRD-ORD-022', 'PRD-ORD-025',
       ],
       note: 'the order console, the configurable stage model from the pack, interventions with reason codes, the cancellation rules and order numbering',
     });

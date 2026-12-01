@@ -246,6 +246,9 @@ export const ACCOUNT_NAV = [
   // ORD-012 and ORD-013: the buyer's requests for a quote and the seller's invitations
   { to: '/account/quote-requests', label: 'Requests for a quote' },
   { to: '/account/seller/quotes', label: 'Requests to quote (seller)' },
+  // ORD-016, ORD-017, ORD-022 and ORD-025: the buyer's own contracts, drawdowns and proformas
+  { to: '/account/contracts', label: 'My contracts' },
+  { to: '/account/proformas', label: 'Proformas and invoices' },
 ];
 
 /**

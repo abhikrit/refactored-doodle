@@ -25,7 +25,10 @@
       "autocanceldelay": "number",
       "autocancelignoredpaymentmethods": "array",
       "nextrecurringpaymentnotificationdays": "number",
-      "autoupdateordertotalsonediting": "boolean"
+      "autoupdateordertotalsonediting": "boolean",
+      "attachpdfinvoicetoorderplacedemail": "boolean",
+      "attachpdfinvoicetoorderpaidemail": "boolean",
+      "attachpdfinvoicetoordercompletedemail": "boolean"
     },
     "catalogsettings": {
       "enablespecificationattributefiltering": "boolean",

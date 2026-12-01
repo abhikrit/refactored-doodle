@@ -1,6 +1,6 @@
 # Trace report
 
-Generated 2026-12-01T00:27:12.408Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
+Generated 2026-12-01T04:52:27.636Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
 
 ## 1. Reconciliation
 
@@ -11,15 +11,15 @@ its criteria tested and the rest not is partial, and is never counted as built.
 
 | State | Features | Meaning |
 |---|---|---|
-| Built and passing | 225 | Every AC of the feature has a passing test named by the AC ID |
-| Partly covered | 3 | Some ACs have passing tests, the rest have none yet |
-| Held, prototype default | 55 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
-| Mocked externally | 22 | External-system feature standing behind a mock adapter (P-3) |
-| Not built | 129 | Scaffolded in Session 0, built in its own session |
+| Built and passing | 284 | Every AC of the feature has a passing test named by the AC ID |
+| Partly covered | 1 | Some ACs have passing tests, the rest have none yet |
+| Held, prototype default | 38 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
+| Mocked externally | 20 | External-system feature standing behind a mock adapter (P-3) |
+| Not built | 91 | Scaffolded in Session 0, built in its own session |
 | **Total** | **434** | reconciles: yes |
 
 Acceptance criteria in the product: 2850. Criteria with a test in this repository:
-1477 (1477 passing, 0 failing).
+1813 (1812 passing, 1 failing).
 
 ## 2. Coverage by area and wave
 
@@ -34,10 +34,10 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 | 2 Catalogue | SEL | Sellers and marketplace onboarding | 25 | 25 | 0 | 0 | 0 | 0 |
 | 2 Catalogue | SRC | Search, discovery and merchandising | 27 | 27 | 0 | 0 | 0 | 0 |
 | 3 Buy | CHK | Cart and checkout | 19 | 19 | 0 | 0 | 0 | 0 |
-| 3 Buy | ORD | Orders and B2B transactions (RFQ, contracts, requisitions, offers, group buying) | 28 | 0 | 2 | 11 | 0 | 15 |
+| 3 Buy | ORD | Orders and B2B transactions (RFQ, contracts, requisitions, offers, group buying) | 28 | 28 | 0 | 0 | 0 | 0 |
 | 3 Buy | PAY | Payments, tax, settlement and reconciliation | 36 | 36 | 0 | 0 | 0 | 0 |
 | 4 Fulfil | DOC | Documents and records | 6 | 0 | 0 | 2 | 1 | 3 |
-| 4 Fulfil | LOG | Shipping, logistics and fulfilment | 32 | 0 | 1 | 6 | 2 | 23 |
+| 4 Fulfil | LOG | Shipping, logistics and fulfilment | 32 | 31 | 1 | 0 | 0 | 0 |
 | 4 Fulfil | RET | Returns, refunds and disputes | 11 | 0 | 0 | 4 | 0 | 7 |
 | 4 Fulfil | TRK | Tracking and notifications | 12 | 12 | 0 | 0 | 0 | 0 |
 | 5 Engage and run | CRM | Customer service, help desk and chat | 15 | 0 | 0 | 1 | 0 | 14 |
@@ -54,8 +54,8 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 
 | Client | Requirements | Mapped to a feature | Demonstrated in the prototype | Project service |
 |---|---|---|---|---|
-| KTDA | 95 | 80 | 47 | 17 |
-| Malawi Post | 411 | 374 | 199 | 38 |
+| KTDA | 95 | 80 | 54 | 17 |
+| Malawi Post | 411 | 374 | 250 | 38 |
 
 "Demonstrated in the prototype" means at least one feature that delivers the requirement has a
 passing AC-named test here. It is not a compliance statement: the compliance status of each
@@ -771,9 +771,345 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-IAM-027-01-01 | PRD-IAM-027 | node (API and rules) | pass |
 | AC-IAM-027-01-02 | PRD-IAM-027 | node (API and rules) | pass |
 | AC-IAM-027-01-03 | PRD-IAM-027 | node (API and rules) | pass |
+| AC-LOG-001-01-01 | PRD-LOG-001 | playwright (browser) | fail |
+| AC-LOG-001-01-02 | PRD-LOG-001 | node (API and rules) | pass |
+| AC-LOG-001-01-03 | PRD-LOG-001 | node (API and rules) | pass |
+| AC-LOG-001-01-04 | PRD-LOG-001 | node (API and rules) | pass |
+| AC-LOG-001-02-01 | PRD-LOG-001 | node (API and rules) | pass |
+| AC-LOG-001-02-02 | PRD-LOG-001 | node (API and rules) | pass |
+| AC-LOG-001-03-01 | PRD-LOG-001 | node (API and rules) | pass |
+| AC-LOG-002-01-01 | PRD-LOG-002 | node (API and rules) | pass |
+| AC-LOG-002-01-02 | PRD-LOG-002 | node (API and rules) | pass |
+| AC-LOG-002-01-03 | PRD-LOG-002 | node (API and rules) | pass |
+| AC-LOG-002-01-04 | PRD-LOG-002 | node (API and rules) | pass |
+| AC-LOG-002-01-05 | PRD-LOG-002 | node (API and rules) | pass |
+| AC-LOG-002-01-06 | PRD-LOG-002 | node (API and rules) | pass |
+| AC-LOG-002-02-01 | PRD-LOG-002 | node (API and rules) | pass |
+| AC-LOG-002-02-02 | PRD-LOG-002 | node (API and rules) | pass |
+| AC-LOG-002-03-01 | PRD-LOG-002 | node (API and rules) | pass |
+| AC-LOG-002-03-02 | PRD-LOG-002 | node (API and rules) | pass |
+| AC-LOG-002-03-03 | PRD-LOG-002 | node (API and rules) | pass |
+| AC-LOG-002-04-01 | PRD-LOG-002 | node (API and rules) | pass |
+| AC-LOG-002-04-02 | PRD-LOG-002 | node (API and rules) | pass |
+| AC-LOG-003-01-01 | PRD-LOG-003 | node (API and rules) | pass |
+| AC-LOG-003-01-02 | PRD-LOG-003 | node (API and rules) | pass |
+| AC-LOG-003-02-01 | PRD-LOG-003 | node (API and rules) | pass |
+| AC-LOG-003-02-02 | PRD-LOG-003 | node (API and rules) | pass |
+| AC-LOG-003-02-03 | PRD-LOG-003 | node (API and rules) | pass |
+| AC-LOG-003-03-01 | PRD-LOG-003 | node (API and rules) | pass |
+| AC-LOG-003-03-02 | PRD-LOG-003 | node (API and rules) | pass |
+| AC-LOG-003-03-03 | PRD-LOG-003 | node (API and rules) | pass |
+| AC-LOG-003-03-04 | PRD-LOG-003 | node (API and rules) | pass |
+| AC-LOG-004-01-01 | PRD-LOG-004 | node (API and rules) | pass |
+| AC-LOG-004-02-01 | PRD-LOG-004 | node (API and rules) | pass |
+| AC-LOG-004-02-02 | PRD-LOG-004 | node (API and rules) | pass |
+| AC-LOG-004-03-01 | PRD-LOG-004 | node (API and rules) | pass |
+| AC-LOG-004-03-02 | PRD-LOG-004 | node (API and rules) | pass |
+| AC-LOG-004-03-03 | PRD-LOG-004 | node (API and rules) | pass |
+| AC-LOG-004-03-04 | PRD-LOG-004 | node (API and rules) | pass |
+| AC-LOG-004-03-05 | PRD-LOG-004 | node (API and rules) | pass |
+| AC-LOG-005-01-01 | PRD-LOG-005 | node (API and rules) | pass |
+| AC-LOG-005-01-02 | PRD-LOG-005 | node (API and rules) | pass |
+| AC-LOG-005-01-03 | PRD-LOG-005 | node (API and rules) | pass |
+| AC-LOG-005-01-04 | PRD-LOG-005 | node (API and rules) | pass |
+| AC-LOG-005-01-05 | PRD-LOG-005 | node (API and rules) | pass |
+| AC-LOG-005-01-06 | PRD-LOG-005 | node (API and rules) | pass |
+| AC-LOG-005-01-07 | PRD-LOG-005 | node (API and rules) | pass |
+| AC-LOG-005-02-01 | PRD-LOG-005 | node (API and rules) | pass |
+| AC-LOG-006-01-01 | PRD-LOG-006 | node (API and rules) | pass |
+| AC-LOG-006-01-02 | PRD-LOG-006 | node (API and rules) | pass |
+| AC-LOG-006-01-03 | PRD-LOG-006 | node (API and rules) | pass |
+| AC-LOG-006-01-04 | PRD-LOG-006 | node (API and rules) | pass |
+| AC-LOG-007-01-01 | PRD-LOG-007 | node (API and rules) | pass |
+| AC-LOG-007-01-02 | PRD-LOG-007 | node (API and rules) | pass |
+| AC-LOG-007-01-03 | PRD-LOG-007 | node (API and rules) | pass |
+| AC-LOG-007-01-04 | PRD-LOG-007 | node (API and rules) | pass |
+| AC-LOG-007-01-05 | PRD-LOG-007 | node (API and rules) | pass |
+| AC-LOG-007-02-01 | PRD-LOG-007 | node (API and rules) | pass |
+| AC-LOG-007-03-01 | PRD-LOG-007 | node (API and rules) | pass |
+| AC-LOG-008-01-01 | PRD-LOG-008 | node (API and rules) | pass |
+| AC-LOG-008-01-02 | PRD-LOG-008 | node (API and rules) | pass |
+| AC-LOG-008-01-03 | PRD-LOG-008 | node (API and rules) | pass |
+| AC-LOG-008-02-01 | PRD-LOG-008 | node (API and rules) | pass |
+| AC-LOG-008-02-02 | PRD-LOG-008 | node (API and rules) | pass |
+| AC-LOG-008-03-01 | PRD-LOG-008 | node (API and rules) | pass |
+| AC-LOG-009-01-01 | PRD-LOG-009 | node (API and rules) | pass |
+| AC-LOG-009-01-02 | PRD-LOG-009 | node (API and rules) | pass |
+| AC-LOG-009-02-01 | PRD-LOG-009 | node (API and rules) | pass |
+| AC-LOG-009-03-01 | PRD-LOG-009 | node (API and rules) | pass |
+| AC-LOG-009-03-02 | PRD-LOG-009 | node (API and rules) | pass |
+| AC-LOG-009-03-03 | PRD-LOG-009 | node (API and rules) | pass |
+| AC-LOG-009-03-04 | PRD-LOG-009 | node (API and rules) | pass |
+| AC-LOG-009-03-05 | PRD-LOG-009 | node (API and rules) | pass |
+| AC-LOG-009-04-01 | PRD-LOG-009 | node (API and rules) | pass |
+| AC-LOG-009-05-01 | PRD-LOG-009 | node (API and rules) | pass |
+| AC-LOG-009-06-01 | PRD-LOG-009 | node (API and rules) | pass |
+| AC-LOG-009-06-02 | PRD-LOG-009 | node (API and rules) | pass |
+| AC-LOG-010-01-01 | PRD-LOG-010 | node (API and rules) | pass |
+| AC-LOG-010-01-02 | PRD-LOG-010 | node (API and rules) | pass |
+| AC-LOG-010-01-03 | PRD-LOG-010 | node (API and rules) | pass |
+| AC-LOG-010-02-01 | PRD-LOG-010 | node (API and rules) | pass |
+| AC-LOG-010-03-01 | PRD-LOG-010 | node (API and rules) | pass |
+| AC-LOG-011-01-01 | PRD-LOG-011 | node (API and rules) | pass |
+| AC-LOG-011-01-02 | PRD-LOG-011 | node (API and rules) | pass |
+| AC-LOG-011-01-03 | PRD-LOG-011 | node (API and rules) | pass |
+| AC-LOG-011-01-04 | PRD-LOG-011 | node (API and rules) | pass |
+| AC-LOG-011-02-01 | PRD-LOG-011 | node (API and rules) | pass |
+| AC-LOG-011-02-02 | PRD-LOG-011 | node (API and rules) | pass |
+| AC-LOG-011-02-03 | PRD-LOG-011 | node (API and rules) | pass |
+| AC-LOG-012-01-01 | PRD-LOG-012 | node (API and rules) | pass |
+| AC-LOG-012-01-02 | PRD-LOG-012 | node (API and rules) | pass |
+| AC-LOG-012-01-03 | PRD-LOG-012 | node (API and rules) | pass |
+| AC-LOG-012-01-04 | PRD-LOG-012 | node (API and rules) | pass |
+| AC-LOG-012-02-01 | PRD-LOG-012 | node (API and rules) | pass |
+| AC-LOG-012-02-02 | PRD-LOG-012 | node (API and rules) | pass |
+| AC-LOG-012-02-03 | PRD-LOG-012 | node (API and rules) | pass |
+| AC-LOG-012-02-04 | PRD-LOG-012 | node (API and rules) | pass |
 | AC-LOG-012-03-01 | PRD-LOG-012 | node (API and rules) | pass |
+| AC-LOG-012-03-02 | PRD-LOG-012 | node (API and rules) | pass |
+| AC-LOG-013-01-01 | PRD-LOG-013 | node (API and rules) | pass |
+| AC-LOG-013-01-02 | PRD-LOG-013 | node (API and rules) | pass |
+| AC-LOG-013-01-03 | PRD-LOG-013 | node (API and rules) | pass |
+| AC-LOG-013-02-01 | PRD-LOG-013 | node (API and rules) | pass |
+| AC-LOG-013-02-02 | PRD-LOG-013 | node (API and rules) | pass |
+| AC-LOG-013-03-01 | PRD-LOG-013 | node (API and rules) | pass |
+| AC-LOG-013-03-02 | PRD-LOG-013 | node (API and rules) | pass |
+| AC-LOG-013-03-03 | PRD-LOG-013 | node (API and rules) | pass |
+| AC-LOG-014-01-01 | PRD-LOG-014 | node (API and rules) | pass |
+| AC-LOG-014-01-02 | PRD-LOG-014 | node (API and rules) | pass |
+| AC-LOG-014-01-03 | PRD-LOG-014 | node (API and rules) | pass |
+| AC-LOG-014-01-04 | PRD-LOG-014 | node (API and rules) | pass |
+| AC-LOG-014-01-05 | PRD-LOG-014 | node (API and rules) | pass |
+| AC-LOG-015-01-01 | PRD-LOG-015 | node (API and rules) | pass |
+| AC-LOG-015-01-02 | PRD-LOG-015 | node (API and rules) | pass |
+| AC-LOG-015-02-01 | PRD-LOG-015 | node (API and rules) | pass |
+| AC-LOG-015-02-02 | PRD-LOG-015 | node (API and rules) | pass |
+| AC-LOG-015-03-01 | PRD-LOG-015 | node (API and rules) | pass |
+| AC-LOG-016-01-01 | PRD-LOG-016 | node (API and rules) | pass |
+| AC-LOG-016-01-02 | PRD-LOG-016 | node (API and rules) | pass |
+| AC-LOG-016-01-03 | PRD-LOG-016 | node (API and rules) | pass |
+| AC-LOG-016-02-01 | PRD-LOG-016 | node (API and rules) | pass |
+| AC-LOG-016-03-01 | PRD-LOG-016 | node (API and rules) | pass |
+| AC-LOG-016-04-01 | PRD-LOG-016 | node (API and rules) | pass |
+| AC-LOG-016-05-01 | PRD-LOG-016 | node (API and rules) | pass |
+| AC-LOG-017-01-01 | PRD-LOG-017 | node (API and rules) | pass |
+| AC-LOG-017-01-02 | PRD-LOG-017 | node (API and rules) | pass |
+| AC-LOG-017-01-03 | PRD-LOG-017 | node (API and rules) | pass |
+| AC-LOG-017-01-04 | PRD-LOG-017 | node (API and rules) | pass |
+| AC-LOG-017-02-01 | PRD-LOG-017 | node (API and rules) | pass |
+| AC-LOG-017-02-02 | PRD-LOG-017 | node (API and rules) | pass |
+| AC-LOG-017-02-03 | PRD-LOG-017 | node (API and rules) | pass |
+| AC-LOG-017-03-01 | PRD-LOG-017 | node (API and rules) | pass |
+| AC-LOG-018-01-01 | PRD-LOG-018 | node (API and rules) | pass |
+| AC-LOG-018-01-02 | PRD-LOG-018 | node (API and rules) | pass |
+| AC-LOG-018-01-03 | PRD-LOG-018 | node (API and rules) | pass |
+| AC-LOG-018-01-04 | PRD-LOG-018 | node (API and rules) | pass |
+| AC-LOG-018-01-05 | PRD-LOG-018 | node (API and rules) | pass |
+| AC-LOG-019-01-01 | PRD-LOG-019 | node (API and rules) | pass |
+| AC-LOG-019-01-02 | PRD-LOG-019 | node (API and rules) | pass |
+| AC-LOG-019-02-01 | PRD-LOG-019 | node (API and rules) | pass |
+| AC-LOG-020-01-01 | PRD-LOG-020 | node (API and rules) | pass |
+| AC-LOG-020-01-02 | PRD-LOG-020 | node (API and rules) | pass |
+| AC-LOG-020-02-01 | PRD-LOG-020 | node (API and rules) | pass |
+| AC-LOG-020-03-01 | PRD-LOG-020 | node (API and rules) | pass |
+| AC-LOG-021-01-01 | PRD-LOG-021 | node (API and rules) | pass |
+| AC-LOG-021-01-02 | PRD-LOG-021 | node (API and rules) | pass |
+| AC-LOG-021-01-03 | PRD-LOG-021 | node (API and rules) | pass |
+| AC-LOG-021-01-04 | PRD-LOG-021 | node (API and rules) | pass |
+| AC-LOG-021-01-05 | PRD-LOG-021 | node (API and rules) | pass |
+| AC-LOG-021-02-01 | PRD-LOG-021 | node (API and rules) | pass |
+| AC-LOG-021-02-02 | PRD-LOG-021 | node (API and rules) | pass |
+| AC-LOG-021-03-01 | PRD-LOG-021 | node (API and rules) | pass |
+| AC-LOG-021-04-01 | PRD-LOG-021 | node (API and rules) | pass |
+| AC-LOG-021-04-02 | PRD-LOG-021 | node (API and rules) | pass |
+| AC-LOG-022-01-01 | PRD-LOG-022 | node (API and rules) | pass |
+| AC-LOG-022-02-01 | PRD-LOG-022 | node (API and rules) | pass |
+| AC-LOG-022-02-02 | PRD-LOG-022 | node (API and rules) | pass |
+| AC-LOG-022-02-03 | PRD-LOG-022 | node (API and rules) | pass |
+| AC-LOG-023-01-01 | PRD-LOG-023 | node (API and rules) | pass |
+| AC-LOG-023-01-02 | PRD-LOG-023 | node (API and rules) | pass |
+| AC-LOG-023-01-03 | PRD-LOG-023 | node (API and rules) | pass |
+| AC-LOG-024-01-01 | PRD-LOG-024 | node (API and rules) | pass |
+| AC-LOG-024-01-02 | PRD-LOG-024 | node (API and rules) | pass |
+| AC-LOG-024-02-01 | PRD-LOG-024 | node (API and rules) | pass |
+| AC-LOG-024-02-02 | PRD-LOG-024 | node (API and rules) | pass |
+| AC-LOG-024-02-03 | PRD-LOG-024 | node (API and rules) | pass |
+| AC-LOG-025-01-01 | PRD-LOG-025 | node (API and rules) | pass |
+| AC-LOG-025-01-02 | PRD-LOG-025 | node (API and rules) | pass |
+| AC-LOG-025-01-03 | PRD-LOG-025 | node (API and rules) | pass |
+| AC-LOG-026-01-01 | PRD-LOG-026 | node (API and rules) | pass |
+| AC-LOG-026-01-02 | PRD-LOG-026 | node (API and rules) | pass |
+| AC-LOG-026-01-03 | PRD-LOG-026 | node (API and rules) | pass |
+| AC-LOG-027-01-01 | PRD-LOG-027 | node (API and rules) | pass |
+| AC-LOG-027-01-02 | PRD-LOG-027 | node (API and rules) | pass |
+| AC-LOG-027-01-03 | PRD-LOG-027 | node (API and rules) | pass |
+| AC-LOG-028-01-01 | PRD-LOG-028 | node (API and rules) | pass |
+| AC-LOG-028-01-02 | PRD-LOG-028 | node (API and rules) | pass |
+| AC-LOG-028-01-03 | PRD-LOG-028 | node (API and rules) | pass |
+| AC-LOG-029-01-01 | PRD-LOG-029 | node (API and rules) | pass |
+| AC-LOG-029-01-02 | PRD-LOG-029 | node (API and rules) | pass |
+| AC-LOG-029-01-03 | PRD-LOG-029 | node (API and rules) | pass |
+| AC-LOG-030-01-01 | PRD-LOG-030 | node (API and rules) | pass |
+| AC-LOG-030-01-02 | PRD-LOG-030 | node (API and rules) | pass |
+| AC-LOG-030-01-03 | PRD-LOG-030 | node (API and rules) | pass |
+| AC-LOG-031-01-01 | PRD-LOG-031 | node (API and rules) | pass |
+| AC-LOG-031-01-02 | PRD-LOG-031 | node (API and rules) | pass |
+| AC-LOG-032-01-01 | PRD-LOG-032 | node (API and rules) | pass |
+| AC-LOG-032-01-02 | PRD-LOG-032 | node (API and rules) | pass |
+| AC-LOG-032-01-03 | PRD-LOG-032 | node (API and rules) | pass |
+| AC-LOG-032-01-04 | PRD-LOG-032 | node (API and rules) | pass |
+| AC-ORD-001-01-01 | PRD-ORD-001 | node (API and rules) | pass |
+| AC-ORD-001-01-02 | PRD-ORD-001 | node (API and rules) | pass |
+| AC-ORD-001-01-03 | PRD-ORD-001 | node (API and rules) | pass |
+| AC-ORD-001-01-04 | PRD-ORD-001 | node (API and rules) | pass |
+| AC-ORD-001-02-01 | PRD-ORD-001 | node (API and rules) | pass |
+| AC-ORD-001-02-02 | PRD-ORD-001 | node (API and rules) | pass |
+| AC-ORD-001-03-01 | PRD-ORD-001 | node (API and rules) | pass |
+| AC-ORD-001-04-01 | PRD-ORD-001 | node (API and rules) | pass |
+| AC-ORD-002-01-01 | PRD-ORD-002 | node (API and rules) | pass |
+| AC-ORD-002-01-02 | PRD-ORD-002 | node (API and rules) | pass |
+| AC-ORD-002-01-03 | PRD-ORD-002 | node (API and rules) | pass |
+| AC-ORD-002-01-04 | PRD-ORD-002 | node (API and rules) | pass |
+| AC-ORD-002-01-05 | PRD-ORD-002 | node (API and rules) | pass |
+| AC-ORD-002-01-06 | PRD-ORD-002 | node (API and rules) | pass |
 | AC-ORD-002-02-01 | PRD-ORD-002 | node (API and rules) | pass |
+| AC-ORD-002-02-02 | PRD-ORD-002 | node (API and rules) | pass |
+| AC-ORD-002-02-03 | PRD-ORD-002 | node (API and rules) | pass |
+| AC-ORD-002-03-01 | PRD-ORD-002 | node (API and rules) | pass |
+| AC-ORD-002-03-02 | PRD-ORD-002 | node (API and rules) | pass |
+| AC-ORD-002-04-01 | PRD-ORD-002 | node (API and rules) | pass |
+| AC-ORD-002-04-02 | PRD-ORD-002 | node (API and rules) | pass |
+| AC-ORD-002-04-03 | PRD-ORD-002 | node (API and rules) | pass |
+| AC-ORD-002-05-01 | PRD-ORD-002 | node (API and rules) | pass |
+| AC-ORD-003-01-01 | PRD-ORD-003 | node (API and rules) | pass |
+| AC-ORD-003-01-02 | PRD-ORD-003 | node (API and rules) | pass |
+| AC-ORD-003-02-01 | PRD-ORD-003 | node (API and rules) | pass |
+| AC-ORD-003-02-02 | PRD-ORD-003 | node (API and rules) | pass |
+| AC-ORD-003-03-01 | PRD-ORD-003 | node (API and rules) | pass |
+| AC-ORD-003-04-01 | PRD-ORD-003 | node (API and rules) | pass |
+| AC-ORD-003-05-01 | PRD-ORD-003 | node (API and rules) | pass |
+| AC-ORD-004-01-01 | PRD-ORD-004 | node (API and rules) | pass |
+| AC-ORD-004-01-02 | PRD-ORD-004 | node (API and rules) | pass |
+| AC-ORD-004-02-01 | PRD-ORD-004 | node (API and rules) | pass |
+| AC-ORD-004-02-02 | PRD-ORD-004 | node (API and rules) | pass |
+| AC-ORD-004-02-03 | PRD-ORD-004 | node (API and rules) | pass |
+| AC-ORD-004-03-01 | PRD-ORD-004 | node (API and rules) | pass |
+| AC-ORD-004-03-02 | PRD-ORD-004 | node (API and rules) | pass |
+| AC-ORD-004-03-03 | PRD-ORD-004 | node (API and rules) | pass |
+| AC-ORD-005-01-01 | PRD-ORD-005 | node (API and rules) | pass |
+| AC-ORD-005-01-02 | PRD-ORD-005 | node (API and rules) | pass |
+| AC-ORD-005-01-03 | PRD-ORD-005 | node (API and rules) | pass |
+| AC-ORD-005-01-04 | PRD-ORD-005 | node (API and rules) | pass |
+| AC-ORD-005-01-05 | PRD-ORD-005 | node (API and rules) | pass |
+| AC-ORD-005-02-01 | PRD-ORD-005 | node (API and rules) | pass |
+| AC-ORD-005-03-01 | PRD-ORD-005 | node (API and rules) | pass |
+| AC-ORD-006-01-01 | PRD-ORD-006 | node (API and rules) | pass |
+| AC-ORD-006-01-02 | PRD-ORD-006 | node (API and rules) | pass |
+| AC-ORD-006-01-03 | PRD-ORD-006 | node (API and rules) | pass |
+| AC-ORD-006-02-01 | PRD-ORD-006 | node (API and rules) | pass |
+| AC-ORD-006-02-02 | PRD-ORD-006 | node (API and rules) | pass |
+| AC-ORD-007-01-01 | PRD-ORD-007 | node (API and rules) | pass |
 | AC-ORD-007-01-02 | PRD-ORD-007 | node (API and rules) | pass |
+| AC-ORD-007-01-03 | PRD-ORD-007 | node (API and rules) | pass |
+| AC-ORD-007-01-04 | PRD-ORD-007 | node (API and rules) | pass |
+| AC-ORD-007-01-05 | PRD-ORD-007 | node (API and rules) | pass |
+| AC-ORD-008-01-01 | PRD-ORD-008 | node (API and rules) | pass |
+| AC-ORD-008-01-02 | PRD-ORD-008 | node (API and rules) | pass |
+| AC-ORD-009-01-01 | PRD-ORD-009 | node (API and rules) | pass |
+| AC-ORD-009-01-02 | PRD-ORD-009 | node (API and rules) | pass |
+| AC-ORD-009-02-01 | PRD-ORD-009 | node (API and rules) | pass |
+| AC-ORD-009-02-02 | PRD-ORD-009 | node (API and rules) | pass |
+| AC-ORD-009-02-03 | PRD-ORD-009 | node (API and rules) | pass |
+| AC-ORD-009-03-01 | PRD-ORD-009 | node (API and rules) | pass |
+| AC-ORD-010-01-01 | PRD-ORD-010 | node (API and rules) | pass |
+| AC-ORD-010-01-02 | PRD-ORD-010 | node (API and rules) | pass |
+| AC-ORD-010-01-03 | PRD-ORD-010 | node (API and rules) | pass |
+| AC-ORD-010-02-01 | PRD-ORD-010 | node (API and rules) | pass |
+| AC-ORD-010-03-01 | PRD-ORD-010 | node (API and rules) | pass |
+| AC-ORD-010-04-01 | PRD-ORD-010 | node (API and rules) | pass |
+| AC-ORD-010-04-02 | PRD-ORD-010 | node (API and rules) | pass |
+| AC-ORD-010-04-03 | PRD-ORD-010 | node (API and rules) | pass |
+| AC-ORD-011-01-01 | PRD-ORD-011 | node (API and rules) | pass |
+| AC-ORD-011-02-01 | PRD-ORD-011 | node (API and rules) | pass |
+| AC-ORD-011-03-01 | PRD-ORD-011 | node (API and rules) | pass |
+| AC-ORD-011-03-02 | PRD-ORD-011 | node (API and rules) | pass |
+| AC-ORD-011-04-01 | PRD-ORD-011 | node (API and rules) | pass |
+| AC-ORD-012-01-01 | PRD-ORD-012 | node (API and rules) | pass |
+| AC-ORD-012-01-02 | PRD-ORD-012 | node (API and rules) | pass |
+| AC-ORD-012-01-03 | PRD-ORD-012 | node (API and rules) | pass |
+| AC-ORD-012-02-01 | PRD-ORD-012 | node (API and rules) | pass |
+| AC-ORD-012-02-02 | PRD-ORD-012 | node (API and rules) | pass |
+| AC-ORD-012-03-01 | PRD-ORD-012 | node (API and rules) | pass |
+| AC-ORD-012-04-01 | PRD-ORD-012 | node (API and rules) | pass |
+| AC-ORD-012-05-01 | PRD-ORD-012 | node (API and rules) | pass |
+| AC-ORD-012-06-01 | PRD-ORD-012 | node (API and rules) | pass |
+| AC-ORD-013-01-01 | PRD-ORD-013 | node (API and rules) | pass |
+| AC-ORD-013-02-01 | PRD-ORD-013 | node (API and rules) | pass |
+| AC-ORD-013-02-02 | PRD-ORD-013 | node (API and rules) | pass |
+| AC-ORD-013-02-03 | PRD-ORD-013 | node (API and rules) | pass |
+| AC-ORD-013-03-01 | PRD-ORD-013 | node (API and rules) | pass |
+| AC-ORD-013-03-02 | PRD-ORD-013 | node (API and rules) | pass |
+| AC-ORD-013-04-01 | PRD-ORD-013 | node (API and rules) | pass |
+| AC-ORD-013-04-02 | PRD-ORD-013 | node (API and rules) | pass |
+| AC-ORD-014-01-01 | PRD-ORD-014 | node (API and rules) | pass |
+| AC-ORD-014-01-02 | PRD-ORD-014 | node (API and rules) | pass |
+| AC-ORD-014-02-01 | PRD-ORD-014 | node (API and rules) | pass |
+| AC-ORD-014-03-01 | PRD-ORD-014 | node (API and rules) | pass |
+| AC-ORD-014-04-01 | PRD-ORD-014 | node (API and rules) | pass |
+| AC-ORD-015-01-01 | PRD-ORD-015 | node (API and rules) | pass |
+| AC-ORD-015-02-01 | PRD-ORD-015 | node (API and rules) | pass |
+| AC-ORD-015-03-01 | PRD-ORD-015 | node (API and rules) | pass |
+| AC-ORD-015-04-01 | PRD-ORD-015 | node (API and rules) | pass |
+| AC-ORD-015-05-01 | PRD-ORD-015 | node (API and rules) | pass |
+| AC-ORD-016-01-01 | PRD-ORD-016 | node (API and rules) | pass |
+| AC-ORD-016-02-01 | PRD-ORD-016 | node (API and rules) | pass |
+| AC-ORD-016-03-01 | PRD-ORD-016 | node (API and rules) | pass |
+| AC-ORD-016-04-01 | PRD-ORD-016 | node (API and rules) | pass |
+| AC-ORD-016-05-01 | PRD-ORD-016 | node (API and rules) | pass |
+| AC-ORD-017-01-01 | PRD-ORD-017 | node (API and rules) | pass |
+| AC-ORD-017-02-01 | PRD-ORD-017 | node (API and rules) | pass |
+| AC-ORD-017-03-01 | PRD-ORD-017 | node (API and rules) | pass |
+| AC-ORD-018-01-01 | PRD-ORD-018 | node (API and rules) | pass |
+| AC-ORD-018-02-01 | PRD-ORD-018 | node (API and rules) | pass |
+| AC-ORD-018-03-01 | PRD-ORD-018 | node (API and rules) | pass |
+| AC-ORD-018-04-01 | PRD-ORD-018 | node (API and rules) | pass |
+| AC-ORD-019-01-01 | PRD-ORD-019 | node (API and rules) | pass |
+| AC-ORD-019-02-01 | PRD-ORD-019 | node (API and rules) | pass |
+| AC-ORD-020-01-01 | PRD-ORD-020 | node (API and rules) | pass |
+| AC-ORD-020-02-01 | PRD-ORD-020 | node (API and rules) | pass |
+| AC-ORD-020-03-01 | PRD-ORD-020 | node (API and rules) | pass |
+| AC-ORD-021-01-01 | PRD-ORD-021 | node (API and rules) | pass |
+| AC-ORD-021-01-02 | PRD-ORD-021 | node (API and rules) | pass |
+| AC-ORD-021-02-01 | PRD-ORD-021 | node (API and rules) | pass |
+| AC-ORD-021-02-02 | PRD-ORD-021 | node (API and rules) | pass |
+| AC-ORD-022-01-01 | PRD-ORD-022 | node (API and rules) | pass |
+| AC-ORD-022-01-02 | PRD-ORD-022 | node (API and rules) | pass |
+| AC-ORD-022-02-01 | PRD-ORD-022 | node (API and rules) | pass |
+| AC-ORD-022-03-01 | PRD-ORD-022 | node (API and rules) | pass |
+| AC-ORD-022-04-01 | PRD-ORD-022 | node (API and rules) | pass |
+| AC-ORD-023-01-01 | PRD-ORD-023 | node (API and rules) | pass |
+| AC-ORD-023-01-02 | PRD-ORD-023 | node (API and rules) | pass |
+| AC-ORD-023-01-03 | PRD-ORD-023 | node (API and rules) | pass |
+| AC-ORD-023-02-01 | PRD-ORD-023 | node (API and rules) | pass |
+| AC-ORD-024-01-01 | PRD-ORD-024 | node (API and rules) | pass |
+| AC-ORD-024-02-01 | PRD-ORD-024 | node (API and rules) | pass |
+| AC-ORD-024-02-02 | PRD-ORD-024 | node (API and rules) | pass |
+| AC-ORD-024-03-01 | PRD-ORD-024 | node (API and rules) | pass |
+| AC-ORD-024-03-02 | PRD-ORD-024 | node (API and rules) | pass |
+| AC-ORD-025-01-01 | PRD-ORD-025 | node (API and rules) | pass |
+| AC-ORD-025-01-02 | PRD-ORD-025 | node (API and rules) | pass |
+| AC-ORD-025-01-03 | PRD-ORD-025 | node (API and rules) | pass |
+| AC-ORD-025-02-01 | PRD-ORD-025 | node (API and rules) | pass |
+| AC-ORD-026-01-01 | PRD-ORD-026 | node (API and rules) | pass |
+| AC-ORD-026-02-01 | PRD-ORD-026 | node (API and rules) | pass |
+| AC-ORD-027-01-01 | PRD-ORD-027 | node (API and rules) | pass |
+| AC-ORD-027-02-01 | PRD-ORD-027 | node (API and rules) | pass |
+| AC-ORD-028-01-01 | PRD-ORD-028 | node (API and rules) | pass |
+| AC-ORD-028-01-02 | PRD-ORD-028 | node (API and rules) | pass |
+| AC-ORD-028-01-03 | PRD-ORD-028 | node (API and rules) | pass |
+| AC-ORD-028-02-01 | PRD-ORD-028 | node (API and rules) | pass |
+| AC-ORD-028-02-02 | PRD-ORD-028 | node (API and rules) | pass |
+| AC-ORD-028-02-03 | PRD-ORD-028 | node (API and rules) | pass |
 | AC-PAY-001-01-01 | PRD-PAY-001 | node (API and rules) | pass |
 | AC-PAY-001-01-02 | PRD-PAY-001 | node (API and rules) | pass |
 | AC-PAY-001-02-01 | PRD-PAY-001 | node (API and rules) | pass |
@@ -1543,7 +1879,7 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-TRK-012-04-01 | PRD-TRK-012 | node (API and rules) | pass |
 | AC-TRK-012-04-02 | PRD-TRK-012 | node (API and rules) | pass |
 
-## 5. Features held by an open decision (55)
+## 5. Features held by an open decision (38)
 
 Each is built as the PRD's Proposed option and labelled "Prototype default - decision <ID> pending"
 in the user interface and here.
@@ -1796,66 +2132,66 @@ in the user interface and here.
 | PRD-PAY-034 | Outlet receipt printing and cash-up | PAY | P1 | 3 | built | 4 | 4 | PH-INF |
 | PRD-PAY-035 | Direct payment to the seller | PAY | P2 | 3 | built | 5 | 5 | PO-REC-v8 / PAY-DIRECT / LIC-01 |
 | PRD-PAY-036 | Offline direct payment confirmation | PAY | P2 | 3 | built | 4 | 4 | WF-ENG / PO-REC-v8 / PAY-DIRECT / LIC-01 |
-| PRD-ORD-001 | Order management console | ORD | P1 | 3 | not-built | 8 | 0 | - |
-| PRD-ORD-002 | Configurable order status model | ORD | P1 | 3 | partial | 15 | 1 | - |
-| PRD-ORD-003 | Order interventions with reason codes and audit | ORD | P1 | 3 | not-built | 7 | 0 | - |
-| PRD-ORD-004 | Cancellation rules | ORD | P1 | 3 | not-built | 8 | 0 | - |
-| PRD-ORD-005 | Seller order processing | ORD | P1 | 3 | not-built | 7 | 0 | - |
-| PRD-ORD-006 | Partial fulfilment approval | ORD | P1 | 3 | not-built | 5 | 0 | - |
-| PRD-ORD-007 | Order numbering | ORD | P1 | 3 | partial | 5 | 1 | - |
-| PRD-ORD-008 | Reorder | ORD | P1 | 3 | not-built | 2 | 0 | - |
-| PRD-ORD-009 | Invoices | ORD | P1 | 3 | held-default | 6 | 0 | DOC-LIB |
-| PRD-ORD-010 | Order holds | ORD | P1 | 3 | not-built | 8 | 0 | - |
-| PRD-ORD-011 | Cut-offs and service levels | ORD | P1 | 3 | not-built | 5 | 0 | - |
-| PRD-ORD-012 | Request for quotation | ORD | P1 | 3 | not-built | 9 | 0 | - |
-| PRD-ORD-013 | Quote negotiation and conversion | ORD | P1 | 3 | not-built | 8 | 0 | - |
-| PRD-ORD-014 | Seller offers | ORD | P1 | 3 | held-default | 5 | 0 | K-01 |
-| PRD-ORD-015 | Configurable requisition workflows | ORD | P1 | 3 | held-default | 5 | 0 | WF-ENG |
-| PRD-ORD-016 | Contract drafting | ORD | P1 | 3 | held-default | 5 | 0 | DOC-LIB |
-| PRD-ORD-017 | Contract e-signature | ORD | P2 | 3 | held-default | 3 | 0 | DOC-LIB |
-| PRD-ORD-018 | Contract amendments | ORD | P2 | 3 | held-default | 4 | 0 | WF-ENG |
-| PRD-ORD-019 | Contract repository | ORD | P2 | 3 | not-built | 2 | 0 | - |
-| PRD-ORD-020 | Award and acceptance letters | ORD | P2 | 3 | held-default | 3 | 0 | DOC-LIB |
-| PRD-ORD-021 | Performance securities | ORD | P3 | 3 | not-built | 4 | 0 | - |
-| PRD-ORD-022 | Contract-to-order execution | ORD | P1 | 3 | held-default | 5 | 0 | CALLOFF-PLACE / DOC-LIB |
-| PRD-ORD-023 | Group buying | ORD | P2 | 3 | not-built | 4 | 0 | - |
-| PRD-ORD-024 | Scheme applications | ORD | P3 | 3 | held-default | 5 | 0 | WF-ENG |
-| PRD-ORD-025 | Proforma invoice | ORD | P1 | 3 | held-default | 4 | 0 | PH-INF / DOC-LIB |
-| PRD-ORD-026 | Incoterms | ORD | P1 | 3 | held-default | 2 | 0 | PH-INF |
-| PRD-ORD-027 | Sample orders | ORD | P2 | 3 | not-built | 2 | 0 | - |
-| PRD-ORD-028 | Recurring and subscription orders | ORD | P2 | 3 | not-built | 6 | 0 | - |
-| PRD-LOG-001 | Shipping methods and rates | LOG | P1 | 4 | not-built | 7 | 0 | - |
-| PRD-LOG-002 | Delivery fee rule engine | LOG | P1 | 4 | not-built | 13 | 0 | - |
-| PRD-LOG-003 | Pickup points and outlets | LOG | P1 | 4 | not-built | 9 | 0 | - |
-| PRD-LOG-004 | Serviceability rules | LOG | P1 | 4 | not-built | 8 | 0 | - |
-| PRD-LOG-005 | Estimated delivery time engine | LOG | P1 | 4 | not-built | 8 | 0 | - |
-| PRD-LOG-006 | DHL adapter | LOG | P1 | 4 | not-built | 4 | 0 | - |
-| PRD-LOG-007 | Shipping labels and barcodes | LOG | P1 | 4 | not-built | 7 | 0 | - |
-| PRD-LOG-008 | Fulfilment allocation and routing | LOG | P1 | 4 | not-built | 6 | 0 | - |
-| PRD-LOG-009 | Warehouse pick, pack, dispatch | LOG | P1 | 4 | not-built | 12 | 0 | - |
-| PRD-LOG-010 | Shipments | LOG | P1 | 4 | not-built | 5 | 0 | - |
-| PRD-LOG-011 | Logistics task creation and seller pickup | LOG | P1 | 4 | held-default | 7 | 0 | FG-06 |
-| PRD-LOG-012 | Proof of delivery record | LOG | P1 | 4 | partial | 10 | 1 | - |
-| PRD-LOG-013 | Delivery exceptions | LOG | P1 | 4 | not-built | 8 | 0 | - |
-| PRD-LOG-014 | COD cash reconciliation | LOG | P1 | 4 | not-built | 5 | 0 | - |
-| PRD-LOG-015 | Address validation and geocoding | LOG | P1 | 4 | not-built | 5 | 0 | - |
-| PRD-LOG-016 | Cross-border shipping | LOG | P1 | 4 | mocked | 7 | 0 | - |
-| PRD-LOG-017 | Holding charges and pre-dispatch changes | LOG | P1 | 4 | not-built | 8 | 0 | - |
-| PRD-LOG-018 | Logistics KPIs | LOG | P1 | 4 | held-default | 5 | 0 | PAID-STUB |
-| PRD-LOG-019 | Specialised logistics | LOG | P3 | 4 | mocked | 3 | 0 | - |
-| PRD-LOG-020 | S10 identifiers | LOG | P1 | 4 | not-built | 4 | 0 | - |
-| PRD-LOG-021 | Carrier connector framework | LOG | P1 | 4 | not-built | 10 | 0 | - |
-| PRD-LOG-022 | Post-office drop-off acceptance | LOG | P1 | 4 | held-default | 4 | 0 | FG-06 |
-| PRD-LOG-023 | Hub-and-spoke sorting | LOG | P1 | 4 | held-default | 3 | 0 | FG-06 |
-| PRD-LOG-024 | Last-mile route lists and attempts | LOG | P1 | 4 | held-default | 5 | 0 | FG-06 |
-| PRD-LOG-025 | FedEx adapter | LOG | P1 | 4 | not-built | 3 | 0 | - |
-| PRD-LOG-026 | G4S adapter | LOG | P1 | 4 | not-built | 3 | 0 | - |
-| PRD-LOG-027 | Skynet adapter | LOG | P1 | 4 | not-built | 3 | 0 | - |
-| PRD-LOG-028 | Wells Fargo (Kenya) courier adapter | LOG | P1 | 4 | not-built | 3 | 0 | - |
-| PRD-LOG-029 | Aramex adapter | LOG | P1 | 4 | not-built | 3 | 0 | - |
-| PRD-LOG-030 | Shipping lines and agents adapter | LOG | P1 | 4 | not-built | 3 | 0 | - |
-| PRD-LOG-031 | MPC delivery partner adapters | LOG | P1 | 4 | not-built | 2 | 0 | - |
-| PRD-LOG-032 | Own-fleet POD capture | LOG | P1 | 4 | held-default | 4 | 0 | FG-06 / PAID-STUB |
+| PRD-ORD-001 | Order management console | ORD | P1 | 3 | built | 8 | 8 | - |
+| PRD-ORD-002 | Configurable order status model | ORD | P1 | 3 | built | 15 | 15 | - |
+| PRD-ORD-003 | Order interventions with reason codes and audit | ORD | P1 | 3 | built | 7 | 7 | - |
+| PRD-ORD-004 | Cancellation rules | ORD | P1 | 3 | built | 8 | 8 | - |
+| PRD-ORD-005 | Seller order processing | ORD | P1 | 3 | built | 7 | 7 | - |
+| PRD-ORD-006 | Partial fulfilment approval | ORD | P1 | 3 | built | 5 | 5 | - |
+| PRD-ORD-007 | Order numbering | ORD | P1 | 3 | built | 5 | 5 | - |
+| PRD-ORD-008 | Reorder | ORD | P1 | 3 | built | 2 | 2 | - |
+| PRD-ORD-009 | Invoices | ORD | P1 | 3 | built | 6 | 6 | DOC-LIB |
+| PRD-ORD-010 | Order holds | ORD | P1 | 3 | built | 8 | 8 | - |
+| PRD-ORD-011 | Cut-offs and service levels | ORD | P1 | 3 | built | 5 | 5 | - |
+| PRD-ORD-012 | Request for quotation | ORD | P1 | 3 | built | 9 | 9 | - |
+| PRD-ORD-013 | Quote negotiation and conversion | ORD | P1 | 3 | built | 8 | 8 | - |
+| PRD-ORD-014 | Seller offers | ORD | P1 | 3 | built | 5 | 5 | K-01 |
+| PRD-ORD-015 | Configurable requisition workflows | ORD | P1 | 3 | built | 5 | 5 | WF-ENG |
+| PRD-ORD-016 | Contract drafting | ORD | P1 | 3 | built | 5 | 5 | DOC-LIB |
+| PRD-ORD-017 | Contract e-signature | ORD | P2 | 3 | built | 3 | 3 | DOC-LIB |
+| PRD-ORD-018 | Contract amendments | ORD | P2 | 3 | built | 4 | 4 | WF-ENG |
+| PRD-ORD-019 | Contract repository | ORD | P2 | 3 | built | 2 | 2 | - |
+| PRD-ORD-020 | Award and acceptance letters | ORD | P2 | 3 | built | 3 | 3 | DOC-LIB |
+| PRD-ORD-021 | Performance securities | ORD | P3 | 3 | built | 4 | 4 | - |
+| PRD-ORD-022 | Contract-to-order execution | ORD | P1 | 3 | built | 5 | 5 | CALLOFF-PLACE / DOC-LIB |
+| PRD-ORD-023 | Group buying | ORD | P2 | 3 | built | 4 | 4 | - |
+| PRD-ORD-024 | Scheme applications | ORD | P3 | 3 | built | 5 | 5 | WF-ENG |
+| PRD-ORD-025 | Proforma invoice | ORD | P1 | 3 | built | 4 | 4 | PH-INF / DOC-LIB |
+| PRD-ORD-026 | Incoterms | ORD | P1 | 3 | built | 2 | 2 | PH-INF |
+| PRD-ORD-027 | Sample orders | ORD | P2 | 3 | built | 2 | 2 | - |
+| PRD-ORD-028 | Recurring and subscription orders | ORD | P2 | 3 | built | 6 | 6 | - |
+| PRD-LOG-001 | Shipping methods and rates | LOG | P1 | 4 | built-with-failures | 7 | 6 | - |
+| PRD-LOG-002 | Delivery fee rule engine | LOG | P1 | 4 | built | 13 | 13 | - |
+| PRD-LOG-003 | Pickup points and outlets | LOG | P1 | 4 | built | 9 | 9 | - |
+| PRD-LOG-004 | Serviceability rules | LOG | P1 | 4 | built | 8 | 8 | - |
+| PRD-LOG-005 | Estimated delivery time engine | LOG | P1 | 4 | built | 8 | 8 | - |
+| PRD-LOG-006 | DHL adapter | LOG | P1 | 4 | built | 4 | 4 | - |
+| PRD-LOG-007 | Shipping labels and barcodes | LOG | P1 | 4 | built | 7 | 7 | - |
+| PRD-LOG-008 | Fulfilment allocation and routing | LOG | P1 | 4 | built | 6 | 6 | - |
+| PRD-LOG-009 | Warehouse pick, pack, dispatch | LOG | P1 | 4 | built | 12 | 12 | - |
+| PRD-LOG-010 | Shipments | LOG | P1 | 4 | built | 5 | 5 | - |
+| PRD-LOG-011 | Logistics task creation and seller pickup | LOG | P1 | 4 | built | 7 | 7 | FG-06 |
+| PRD-LOG-012 | Proof of delivery record | LOG | P1 | 4 | built | 10 | 10 | - |
+| PRD-LOG-013 | Delivery exceptions | LOG | P1 | 4 | built | 8 | 8 | - |
+| PRD-LOG-014 | COD cash reconciliation | LOG | P1 | 4 | built | 5 | 5 | - |
+| PRD-LOG-015 | Address validation and geocoding | LOG | P1 | 4 | built | 5 | 5 | - |
+| PRD-LOG-016 | Cross-border shipping | LOG | P1 | 4 | built | 7 | 7 | - |
+| PRD-LOG-017 | Holding charges and pre-dispatch changes | LOG | P1 | 4 | built | 8 | 8 | - |
+| PRD-LOG-018 | Logistics KPIs | LOG | P1 | 4 | built | 5 | 5 | PAID-STUB |
+| PRD-LOG-019 | Specialised logistics | LOG | P3 | 4 | built | 3 | 3 | - |
+| PRD-LOG-020 | S10 identifiers | LOG | P1 | 4 | built | 4 | 4 | - |
+| PRD-LOG-021 | Carrier connector framework | LOG | P1 | 4 | built | 10 | 10 | - |
+| PRD-LOG-022 | Post-office drop-off acceptance | LOG | P1 | 4 | built | 4 | 4 | FG-06 |
+| PRD-LOG-023 | Hub-and-spoke sorting | LOG | P1 | 4 | built | 3 | 3 | FG-06 |
+| PRD-LOG-024 | Last-mile route lists and attempts | LOG | P1 | 4 | built | 5 | 5 | FG-06 |
+| PRD-LOG-025 | FedEx adapter | LOG | P1 | 4 | built | 3 | 3 | - |
+| PRD-LOG-026 | G4S adapter | LOG | P1 | 4 | built | 3 | 3 | - |
+| PRD-LOG-027 | Skynet adapter | LOG | P1 | 4 | built | 3 | 3 | - |
+| PRD-LOG-028 | Wells Fargo (Kenya) courier adapter | LOG | P1 | 4 | built | 3 | 3 | - |
+| PRD-LOG-029 | Aramex adapter | LOG | P1 | 4 | built | 3 | 3 | - |
+| PRD-LOG-030 | Shipping lines and agents adapter | LOG | P1 | 4 | built | 3 | 3 | - |
+| PRD-LOG-031 | MPC delivery partner adapters | LOG | P1 | 4 | built | 2 | 2 | - |
+| PRD-LOG-032 | Own-fleet POD capture | LOG | P1 | 4 | built | 4 | 4 | FG-06 / PAID-STUB |
 | PRD-TRK-001 | Buyer shipment tracking | TRK | P1 | 4 | built | 11 | 11 | - |
 | PRD-TRK-002 | Tracking event hub | TRK | P1 | 4 | built | 15 | 15 | - |
 | PRD-TRK-003 | Scanning and field operations app | TRK | P1 | 4 | built | 6 | 6 | FG-06 |

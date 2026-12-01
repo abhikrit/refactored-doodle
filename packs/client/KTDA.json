@@ -48,7 +48,15 @@
     "sel.marketplace.enabled": false,
     "shippingsettings.allowcustomertochoosedeliverydate": false,
     "cat.questions.enabled": true,
-    "cat.crossborder.enabled": true
+    "cat.crossborder.enabled": true,
+    "ord.invoice.companylegalname": "Kenya Tea Development Agency Holdings Ltd",
+    "ord.invoice.companyaddress": "Not stated in source - KTDA head office address",
+    "ord.invoice.companytaxnumber": "Not stated in source - KRA PIN",
+    "ord.proforma.paymentinstructions": "Not stated in source - KTDA export bank details",
+    "ordersettings.attachpdfinvoicetoorderplacedemail": false,
+    "ordersettings.attachpdfinvoicetoorderpaidemail": true,
+    "ordersettings.attachpdfinvoicetoordercompletedemail": false,
+    "rfqsettings.allowcustomergeneratequotepdf": false
   },
   "content": {
     "clientName": "Kenya Tea Development Agency",
@@ -204,7 +212,7 @@
       "pickupFeeNote": "No collection fee is stated for either client, and CHK-005 says plainly that collection at an outlet carries no delivery fee, so the seeded tables charge nothing for it. The engine supports a collection fee per outlet and per service level where a client sets one."
     },
     "requestTypes": {
-      "note": "PRD-ORD \u00a710.2 \"Requisition types and workflows\": the KTDA workflows WF-001 to WF-004 are named but their steps are not stated (KG-09), so the forms below are prototype data and each type's workflow is the ADM-002 definition of the same code where one is published.",
+      "note": "PRD-ORD §10.2 \"Requisition types and workflows\": the KTDA workflows WF-001 to WF-004 are named but their steps are not stated (KG-09), so the forms below are prototype data and each type's workflow is the ADM-002 definition of the same code where one is published.",
       "types": [
         {
           "code": "custom-blend",
@@ -269,7 +277,7 @@
       ]
     },
     "incoterms": {
-      "note": "PRD-ORD \u00a710.2 \"Incoterm list\": not stated for this client (PH-INF), so these are the common terms as prototype data, each with whether the seller arranges the main carriage.",
+      "note": "PRD-ORD §10.2 \"Incoterm list\": not stated for this client (PH-INF), so these are the common terms as prototype data, each with whether the seller arranges the main carriage.",
       "terms": [
         {
           "code": "EXW",
@@ -328,24 +336,28 @@
     "Warehouses, their districts and their coordinates are not stated (INV-002); the rows here are synthetic and serve PRD-SRC-004 and PRD-LOG",
     {
       "item": "Order stage model, reason codes and acceptance window",
-      "source": "PRD-ORD \u00a710.2: \"Not stated (WF-006 logic not stated)\" for the stage model and reason codes; acceptance not stated",
+      "source": "PRD-ORD §10.2: \"Not stated (WF-006 logic not stated)\" for the stage model and reason codes; acceptance not stated",
       "prototype": "the baseline of the b2b-trade vertical pack applies; this client pack states no model of its own"
     },
     {
       "item": "Buyer cancellation policy, seller deadline, penalty rule and order number mask",
-      "source": "PRD-ORD \u00a710.2: \"Not stated\" for each of them for this client",
+      "source": "PRD-ORD §10.2: \"Not stated\" for each of them for this client",
       "prototype": "no value is set, so the features report that the setting has no value rather than inventing one"
     },
     {
       "item": "Requisition types and their workflow steps",
-      "source": "PRD-ORD \u00a710.2: WF-001 to WF-004 are named, the steps are not stated (KG-09)",
+      "source": "PRD-ORD §10.2: WF-001 to WF-004 are named, the steps are not stated (KG-09)",
       "prototype": "entities.requestTypes of this pack"
     },
     {
       "item": "The Incoterm list and its edition",
-      "source": "PRD-ORD \u00a710.2: \"Not stated (PH-INF)\"",
+      "source": "PRD-ORD §10.2: \"Not stated (PH-INF)\"",
       "prototype": "entities.incoterms of this pack"
-    }
+    },
+    "ord.invoice.companylegalname / .companyaddress / .companytaxnumber - PRD-ORD section 10 \"Invoice company and tax fields | ORD settings (new) | ... values not stated\": the pack states them explicitly as placeholders so an invoice can be demonstrated and AC-ORD-009-02-02 can be shown; the client supplies the registered wording.",
+    "ord.proforma.paymentinstructions - AC-ORD-025-01-01 requires payment instructions on the proforma; the text is not stated in source (T-MISS).",
+    "ordersettings.attachpdfinvoicetoorderplacedemail / paidemail / completedemail - AC-ORD-009-03-01: the client chooses the issue point and section 10 states none, so the pack states one (order paid) instead of a hidden default.",
+    "rfqsettings.allowcustomergeneratequotepdf - section 10 gives the install default (off); the pack states it so no hidden value applies."
   ],
   "_heldDecisionsVisibleToUsers": [
     "PH-INF",

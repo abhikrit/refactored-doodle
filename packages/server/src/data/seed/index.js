@@ -780,6 +780,14 @@ async function seedInnerAsync({ clientId, report }) {
     await programmes.saveIncotermAsync({ ...term, storeId: 1, system: true });
   }
 
+  // PRD-ORD-016, ORD-020 and ORD-025: the document templates belong to PRD-DOC-001 and are
+  // configuration, so they come from the applied pack (one set per business model).
+  const contracts = await import('../../plugins/product-ord/services/contracts.js');
+  for (const template of report.entities?.documentTemplates?.templates ?? []) {
+    // eslint-disable-next-line no-await-in-loop
+    await contracts.saveContractTemplateAsync({ ...template, storeId: 1, system: true });
+  }
+
   const reasonBlock = report.entities?.reasonCodes ?? null;
   if (reasonBlock) {
     const { saveReasonCodeAsync } = await import('../../plugins/product-ord/services/interventions.js');
@@ -811,6 +819,7 @@ async function seedInnerAsync({ clientId, report }) {
       reasonCodes: (await repository('ReasonCode').getAllAsync()).length,
       requestTypes: (await repository('RequestType').getAllAsync()).length,
       incoterms: (await repository('Incoterm').getAllAsync()).length,
+      documentTemplates: (await repository('DocumentTemplate').getAllAsync()).length,
       ...adm,
     },
     placeholders: catalogue.placeholders ?? [],

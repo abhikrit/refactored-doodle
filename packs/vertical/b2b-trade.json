@@ -7,7 +7,12 @@
   "settings": {
     "chk.credit.blockwhenoverdue": true,
     "chk.credit.overduegracedays": 7,
-    "chk.approval.expirydays": 14
+    "chk.approval.expirydays": 14,
+    "ord.amendment.valuelimitpercent": 10,
+    "ord.amendment.durationlimitdays": 30,
+    "ord.letter.acceptancedeadlinedays": 14,
+    "ord.security.alertleaddays": 30,
+    "ord.proforma.validitydays": 30
   },
   "features": {
     "PRD-IAM-022": true,
@@ -65,7 +70,7 @@
   },
   "entities": {
     "orderStages": {
-      "note": "The configuration-pack row \"Order status model and reason codes\" is a vertical-then-client artefact (PRD-ORD \u00a710.1). No source states a stage model for this vertical, so this baseline is prototype data (P-5): a client pack replaces it.",
+      "note": "The configuration-pack row \"Order status model and reason codes\" is a vertical-then-client artefact (PRD-ORD §10.1). No source states a stage model for this vertical, so this baseline is prototype data (P-5): a client pack replaces it.",
       "stages": [
         {
           "code": "Created",
@@ -293,6 +298,121 @@
         "EditOrderTotals",
         "ChangeOrderStatus"
       ]
+    },
+    "documentTemplates": {
+      "note": "PRD-DOC-001 holds the templates; ORD-016, ORD-020 and ORD-025 name the types. One set per business model (AC-ORD-016-05-01), so a contract draft is offered only the templates of its type (AC-ORD-016-03-01).",
+      "templates": [
+        {
+          "code": "contract-retail",
+          "documentType": "Contract",
+          "transactionType": "retail",
+          "businessModel": "retail",
+          "language": null,
+          "defaultTerms": {
+            "paymentTerms": "On order",
+            "warranty": "Not stated in source"
+          }
+        },
+        {
+          "code": "contract-bulk",
+          "documentType": "Contract",
+          "transactionType": "bulk",
+          "businessModel": "bulk",
+          "language": null,
+          "defaultTerms": {
+            "paymentTerms": "Not stated in source",
+            "deliveryCommitment": "Not stated in source"
+          }
+        },
+        {
+          "code": "contract-packaging",
+          "documentType": "Contract",
+          "transactionType": "contract-packaging",
+          "businessModel": "contract-packaging",
+          "language": null,
+          "defaultTerms": {
+            "paymentTerms": "Not stated in source",
+            "warranty": "Not stated in source"
+          }
+        },
+        {
+          "code": "contract-forward",
+          "documentType": "Contract",
+          "transactionType": "forward",
+          "businessModel": "forward",
+          "language": null,
+          "defaultTerms": {
+            "paymentTerms": "Not stated in source",
+            "deliveryCommitment": "Not stated in source"
+          }
+        },
+        {
+          "code": "contract-supply",
+          "documentType": "Contract",
+          "transactionType": "supply",
+          "businessModel": "supply",
+          "language": null,
+          "defaultTerms": {
+            "paymentTerms": "Not stated in source"
+          }
+        },
+        {
+          "code": "letter-award",
+          "documentType": "Letter",
+          "transactionType": "award",
+          "businessModel": null,
+          "language": null,
+          "defaultTerms": {}
+        },
+        {
+          "code": "letter-acceptance",
+          "documentType": "Letter",
+          "transactionType": "acceptance",
+          "businessModel": null,
+          "language": null,
+          "defaultTerms": {}
+        },
+        {
+          "code": "letter-bank-notification",
+          "documentType": "Letter",
+          "transactionType": "bank-notification",
+          "businessModel": null,
+          "language": null,
+          "defaultTerms": {}
+        },
+        {
+          "code": "proforma",
+          "documentType": "Proforma",
+          "transactionType": "proforma",
+          "businessModel": null,
+          "language": null,
+          "defaultTerms": {}
+        },
+        {
+          "code": "invoice",
+          "documentType": "Invoice",
+          "transactionType": "invoice",
+          "businessModel": null,
+          "language": null,
+          "defaultTerms": {}
+        },
+        {
+          "code": "consolidated-receipt",
+          "documentType": "ConsolidatedReceipt",
+          "transactionType": "consolidated-receipt",
+          "businessModel": null,
+          "language": null,
+          "defaultTerms": {}
+        }
+      ]
     }
-  }
+  },
+  "_notStatedInSource": [
+    "ord.amendment.valuelimitpercent - AC-ORD-018-03-01: \"settings, defaults not stated\". The prototype carries 10 per cent so the approval chain can be demonstrated; the client sets the real limit.",
+    "ord.amendment.durationlimitdays - AC-ORD-018-03-01: \"settings, defaults not stated\". 30 days is a prototype value only.",
+    "ord.letter.acceptancedeadlinedays - AC-ORD-020-02-01: \"setting, default not stated\". 14 days is a prototype value only.",
+    "ord.security.alertleaddays - AC-ORD-021-01-02: \"setting, default not stated\". 30 days is a prototype value only.",
+    "ord.proforma.validitydays - AC-ORD-025-01-01 names a validity date but no default. 30 days is a prototype value only.",
+    "entities.documentTemplates - The template codes and their default terms are not stated in source: PRD-DOC-001 holds the template library and the client supplies the wording (T-MISS). The codes here only carry the type, business model and language the ACs require."
+  ]
 }

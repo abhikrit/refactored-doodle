@@ -200,8 +200,13 @@ describe('PRD-LOG-005 and PRD-LOG-001 at the delivery step, in the browser', { s
     const body = await page.locator('main').innerText();
     // the step shows the fee of the group with what it is made of
     assert.match(body, /Delivery|Collection/, 'the fulfilment step is shown');
+    // the coverage areas come from the applied client pack, so the test asks the shop which
+    // areas it serves rather than naming one of its own
+    const served = await call('GET', '/api/logistics/service-areas');
+    const area = (served.areas ?? [])[0] ?? null;
+    assert.ok(area, 'the applied pack serves at least one area');
     const quote = await call('POST', '/api/logistics/shipping-options', {
-      address: { county: 'Central' }, weightKg: 3, subtotal: 50,
+      address: { county: area.county }, weightKg: 3, subtotal: 50,
     });
     assert.ok(quote.options.length >= 1, JSON.stringify(quote).slice(0, 300));
     for (const option of quote.options) {

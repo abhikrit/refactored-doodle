@@ -21,6 +21,7 @@ import {
 } from './surfaces/storefront/seller-portal.jsx';
 import { AccountSellerOrders } from './surfaces/storefront/seller-orders.jsx';
 import { AccountQuoteRequests, AccountSellerQuotes } from './surfaces/storefront/b2b-rfq.jsx';
+import { AccountContracts, AccountProformas } from './surfaces/storefront/b2b-contracts.jsx';
 import {
   AccountSellerStatements, AccountSellerCommissionInvoices,
 } from './surfaces/storefront/seller-money.jsx';
@@ -121,6 +122,9 @@ import {
   AdminOrderHolds,
 } from './surfaces/admin/ord-config.jsx';
 import { AdminOrderProgrammes } from './surfaces/admin/ord-programmes.jsx';
+import {
+  AdminContracts, AdminLettersAndSecurities, AdminInvoices,
+} from './surfaces/admin/ord-contracts.jsx';
 import { SellerListingWizard } from './surfaces/admin/cat-wizard.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
@@ -205,6 +209,8 @@ export default function App() {
               <Route path="/account/seller/terms" element={store(<AccountSellerTerms />)} />
               <Route path="/account/seller/orders" element={store(<AccountSellerOrders />)} />
               <Route path="/account/quote-requests" element={store(<AccountQuoteRequests />)} />
+              <Route path="/account/contracts" element={store(<AccountContracts />)} />
+              <Route path="/account/proformas" element={store(<AccountProformas />)} />
               <Route path="/account/seller/quotes" element={store(<AccountSellerQuotes />)} />
               <Route path="/account/seller/verification" element={store(<AccountSellerVerification />)} />
               <Route path="/account/seller/payout-accounts" element={store(<AccountPayoutAccounts />)} />
@@ -302,6 +308,9 @@ export default function App() {
               <Route path="/admin/sales/current-carts" element={<AdminCurrentCarts />} />
               <Route path="/admin/sales/holds" element={<AdminOrderHolds />} />
               <Route path="/admin/sales/programmes" element={<AdminOrderProgrammes />} />
+              <Route path="/admin/sales/contracts" element={<AdminContracts />} />
+              <Route path="/admin/sales/letters-and-guarantees" element={<AdminLettersAndSecurities />} />
+              <Route path="/admin/configuration/invoices" element={<AdminInvoices />} />
               <Route path="/admin/configuration/order-numbers" element={<AdminOrderNumbering />} />
               <Route path="/admin/sales/orders/:orderNumber" element={<AdminOrderDetails />} />
               <Route path="/admin/sales/checkout-exceptions" element={<AdminCheckoutExceptions />} />
