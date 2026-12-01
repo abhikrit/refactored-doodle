@@ -543,6 +543,7 @@ const ADMIN_NAV = [
       { label: 'Orders', to: '/admin/sales/orders' },
       { label: 'Shipments', to: '/admin/sales/shipments' },
       { label: 'Fulfilment', to: '/admin/fulfilment' },
+      { label: 'Delivery operations', to: '/admin/delivery-operations' },
       { label: 'Payments', to: '/admin/sales/payments' },
       { label: 'Checkout exceptions', to: '/admin/sales/checkout-exceptions' },
       { label: 'Orders placed at a counter', to: '/admin/sales/assisted-orders' },

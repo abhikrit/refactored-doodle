@@ -47,6 +47,17 @@ import {
   createShipmentForItemsAsync, unshippedItemsAsync, shipAsync, correctShipmentDateAsync,
   shipmentsOfOrderAsync, packingSlipAsync, registerShipmentFilters,
 } from './services/shipments.js';
+import {
+  saveProofMethodsAsync, proofMethodsAsync, recordProofAsync, deliverWithProofAsync,
+  registerDeliveredFilter, handOverAtOutletAsync, issueDeliveryOtpAsync, verifyDeliveryOtpAsync,
+  proofSummaryAsync, registerProofUploadsAsync, proofRecordsAsync,
+} from './services/proof.js';
+import {
+  recordFailedAttemptAsync, rescheduleAsync, returnToSenderAsync, recordIncidentAsync,
+  runEscalationTaskAsync, resolveExceptionAsync, exceptionsAsync, reasonCodesAsync,
+  recordCollectedCashAsync, recordRemittanceAsync, resolveRemittanceAsync,
+  importPartnerRemittanceAsync, remittancesAsync,
+} from './services/exceptions.js';
 
 export default definePlugin({
   area: 'LOG',
@@ -95,6 +106,10 @@ export default definePlugin({
     registerFulfilmentContract();
     // BR-LOG-160: the action filter on the native shipment date fields
     registerShipmentFilters();
+    // AC-LOG-012-02-02: the filter on the native set-as-delivered action, and the two LOG upload
+    // contexts with the download rule that guards proof media (BR-LOG-082)
+    registerDeliveredFilter();
+    await registerProofUploadsAsync();
     const r = Router();
     r.get('/methods', async (req, res, next) => {
       try { res.json(await shippingMethodsAsync()); } catch (err) { next(err); }
@@ -503,6 +518,140 @@ export default definePlugin({
         const customer = await currentCustomerAsync(req.sessionId);
         const out = await packingSlipAsync({ shipmentId: req.params.id, customer });
         res.status(out.ok ? 200 : (out.denied ? 403 : 404)).json(out);
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-012 the proof of delivery --------------------------------------------- */
+    r.get('/proof-methods', async (req, res, next) => {
+      try { res.json({ proofMethods: await proofMethodsAsync({ storeId: req.storeId }) }); } catch (err) { next(err); }
+    });
+    r.post('/proof-methods', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveProofMethodsAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/proof', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await recordProofAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/shipments/:id/deliver', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await deliverWithProofAsync({
+          shipmentId: req.params.id, customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/outlet-handover', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await handOverAtOutletAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/shipments/:id/otp', async (req, res, next) => {
+      try { res.json(await issueDeliveryOtpAsync({ shipmentId: req.params.id, storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.post('/shipments/:id/otp/verify', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await verifyDeliveryOtpAsync({
+          shipmentId: req.params.id, code: req.body?.code, actor: customer?.email ?? null, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/proof/:shipmentId', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await proofSummaryAsync({ shipmentId: req.params.shipmentId, customer }));
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-013 the delivery exceptions ------------------------------------------- */
+    r.get('/exceptions', async (req, res, next) => {
+      try {
+        res.json({
+          exceptions: await exceptionsAsync({ storeId: req.storeId, status: req.query.status ?? null }),
+          reasonCodes: await reasonCodesAsync(req.storeId),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/attempts/failed', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await recordFailedAttemptAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/exceptions/:id/reschedule', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await rescheduleAsync({ ...body(req), exceptionId: req.params.id, customer });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/exceptions/:id/return-to-sender', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await returnToSenderAsync({ exceptionId: req.params.id, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/incidents', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await recordIncidentAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/exceptions/:id/resolve', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await resolveExceptionAsync({ ...body(req), exceptionId: req.params.id, customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/escalation-task', async (req, res, next) => {
+      try { res.json(await runEscalationTaskAsync({ storeId: req.storeId })); } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-014 the cash collected on delivery ------------------------------------ */
+    r.get('/remittances', async (req, res, next) => {
+      try {
+        res.json({
+          remittances: await remittancesAsync({ storeId: req.storeId, status: req.query.status ?? null }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/collected-cash', async (req, res, next) => {
+      try { res.json(await recordCollectedCashAsync(body(req))); } catch (err) { next(err); }
+    });
+    r.post('/remittances/record', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await recordRemittanceAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/remittances/resolve', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await resolveRemittanceAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/remittances/import', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await importPartnerRemittanceAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
       } catch (err) { next(err); }
     });
 

@@ -369,7 +369,7 @@ export async function guardOrderActionAsync({
  * state is set at most once per shipment (BR-LOG-001).
  */
 export async function processShipmentActionAsync({
-  action, shipmentId, actor = null, at = null, storeId = 1,
+  action, shipmentId, actor = null, at = null, storeId = 1, alreadyLocked = false,
 }) {
   const field = {
     Ship: 'shippedDateUtc',
@@ -398,7 +398,12 @@ export async function processShipmentActionAsync({
       nothingChanged: true,
     };
   }
-  return withLockAsync(lockKey.shipment(shipment.id), async () => {
+  // the caller may already hold the shipment lock (the LOG-012 hand-over does, because
+  // IC-CHK-09 runs inside it), and a lock is not re-entrant, so it is taken once
+  const underLock = async (work) => (alreadyLocked === true
+    ? work()
+    : withLockAsync(lockKey.shipment(shipment.id), work));
+  return underLock(async () => {
     // re-read under the lock, so the state is set at most once (BR-LOG-001)
     const fresh = await repository('Shipment').getByIdAsync(Number(shipmentId));
     if (fresh[field]) {
