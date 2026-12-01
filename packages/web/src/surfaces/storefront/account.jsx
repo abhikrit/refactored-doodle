@@ -249,6 +249,9 @@ export const ACCOUNT_NAV = [
   // ORD-016, ORD-017, ORD-022 and ORD-025: the buyer's own contracts, drawdowns and proformas
   { to: '/account/contracts', label: 'My contracts' },
   { to: '/account/proformas', label: 'Proformas and invoices' },
+  // DOC-002: the buyer's and the seller's own papers, kept once and attached when asked for
+  { to: '/account/documents', label: 'My documents' },
+  { to: '/account/seller/documents', label: 'My documents (seller)' },
 ];
 
 /**

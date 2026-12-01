@@ -553,6 +553,8 @@ const ADMIN_NAV = [
       { label: 'Offers, requests, deals and schemes', to: '/admin/sales/programmes' },
       { label: 'Contracts', to: '/admin/sales/contracts' },
       { label: 'Letters and guarantees', to: '/admin/sales/letters-and-guarantees' },
+      { label: 'Documents', to: '/admin/sales/documents' },
+      { label: 'Export papers', to: '/admin/sales/export-papers' },
       { label: 'Orders placed at a counter', to: '/admin/sales/assisted-orders' },
       { label: 'Outlet payments', to: '/admin/outlet/payments' },
       { label: 'Reconciliation', to: '/admin/sales/reconciliation' },
@@ -600,6 +602,7 @@ const ADMIN_NAV = [
       { label: 'Order stages and reasons', to: '/admin/configuration/order-stages' },
       { label: 'Order numbers and cancellation', to: '/admin/configuration/order-numbers' },
       { label: 'Invoices', to: '/admin/configuration/invoices' },
+      { label: 'Document requirements', to: '/admin/configuration/document-requirements' },
       { label: 'Change sets', to: '/admin/configuration/change-sets' },
       { label: 'Feature registry', to: '/admin/configuration/feature-registry' },
       { label: 'Product feeds', to: '/admin/configuration/feeds' },
@@ -644,6 +647,7 @@ const ADMIN_NAV = [
       { label: 'Message templates', to: '/admin/content/message-templates' },
       { label: 'Notification definitions', to: '/admin/content/notifications' },
       { label: 'Locale resources', to: '/admin/content/locale-resources' },
+      { label: 'Document templates', to: '/admin/content/document-templates' },
     ],
   },
   {
@@ -669,6 +673,7 @@ const ADMIN_NAV = [
       { label: 'Data protection', to: '/admin/system/data-protection' },
       { label: 'Breach cases', to: '/admin/system/breaches' },
       { label: 'Security operations', to: '/admin/system/security-operations' },
+      { label: 'Document review and exports', to: '/admin/system/document-review' },
     ],
   },
   {

@@ -806,17 +806,34 @@ export async function statementAsync({
 
   // the PDF belongs to DOC-001 (IC-DOC-01); where it is not installed the CSV stands alone
   const renderers = providers('IC-DOC-01');
-  let pdf = { rendered: false, owner: 'PRD-DOC-001', note: 'PRD-DOC-001 renders the PDF through IC-DOC-01 and is not built in this wave' };
+  let pdf = {
+    rendered: false,
+    owner: 'PRD-DOC-001',
+    note: renderers.length === 0
+      ? 'PRD-DOC-001 renders the PDF through IC-DOC-01 and is not installed'
+      : null,
+  };
   for (const renderer of renderers) {
     try {
       // eslint-disable-next-line no-await-in-loop
       const answer = await renderer.fn({
-        documentType: 'SellerStatement', vendorId, month, rows, storeId,
+        documentType: 'SellerStatement',
+        vendorId,
+        month,
+        lines: rows,
+        tokens: { '%Statement.Month%': month },
+        storeId,
       });
       if (answer?.ok !== false) {
-        pdf = { rendered: true, owner: renderer.feature, downloadId: answer?.downloadId ?? null };
+        pdf = {
+          rendered: true,
+          owner: renderer.feature,
+          documentRecordId: answer?.documentRecordId ?? null,
+          downloadId: answer?.downloadId ?? null,
+        };
         break;
       }
+      pdf = { rendered: false, owner: renderer.feature, note: answer?.message ?? 'the renderer refused' };
     } catch { /* the renderer answers or it does not */ }
   }
 

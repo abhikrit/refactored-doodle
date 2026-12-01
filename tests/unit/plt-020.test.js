@@ -109,11 +109,13 @@ describe('PRD-PLT-020 the rules and the run', () => {
     await rule({ recordType: 'doc.documents', period: 30, unit: 'days', action: 'Archive' });
     const kept = [];
     for (let i = 1; i <= 3; i += 1) {
-      kept.push(await repository('GeneratedDocument').insertAsync({
-        documentType: 'Invoice', reference: `INV-ARCH-${i}`, createdOnUtc: daysAgo(60 + i),
+      kept.push(await repository('DocumentRecord').insertAsync({
+        documentType: 'Invoice', number: `INV-ARCH-${i}`, status: 'Final', createdOnUtc: daysAgo(60 + i),
       }));
     }
-    const recent = await repository('GeneratedDocument').insertAsync({ documentType: 'Invoice', reference: 'INV-NEW', createdOnUtc: daysAgo(2) });
+    const recent = await repository('DocumentRecord').insertAsync({
+      documentType: 'Invoice', number: 'INV-NEW', status: 'Final', createdOnUtc: daysAgo(2),
+    });
 
     const result = await run({ recordType: 'doc.documents' });
     const counts = result.counts.find((c) => c.recordType === 'doc.documents');
@@ -130,12 +132,12 @@ describe('PRD-PLT-020 the rules and the run', () => {
     const full = await api.get(`/api/platform/retention/archive/${entry.id}`, SESSIONS.admin);
     assert.deepEqual(full.manifest.ids, kept.map((k) => k.id));
     assert.equal(full.rows.length, 3);
-    assert.equal(full.manifest.entity, 'GeneratedDocument');
+    assert.equal(full.manifest.entity, 'DocumentRecord');
 
     for (const doc of kept) {
-      assert.equal(await repository('GeneratedDocument').getByIdAsync(doc.id), null, 'and only then is the live row removed');
+      assert.equal(await repository('DocumentRecord').getByIdAsync(doc.id), null, 'and only then is the live row removed');
     }
-    assert.ok(await repository('GeneratedDocument').getByIdAsync(recent.id), 'a record inside the period is untouched');
+    assert.ok(await repository('DocumentRecord').getByIdAsync(recent.id), 'a record inside the period is untouched');
   });
 
   test('AC-PLT-020-01-04', async () => {

@@ -20,6 +20,12 @@ import {
 import { auditTrailAsync } from '../../packages/server/src/core/audit.js';
 import { publishedEvents } from '../../packages/server/src/core/events.js';
 import {
+  saveServiceCredentialAsync,
+} from '../../packages/server/src/plugins/product-doc/services/integrity.js';
+import {
+  activeTemplateAsync,
+} from '../../packages/server/src/plugins/product-doc/services/templates.js';
+import {
   invoiceFieldsAsync, invoiceTokensAsync, issueInvoiceAsync, enqueueInvoiceJobAsync,
   runInvoiceTaskAsync, consolidatedReceiptAsync, issueCheckoutInvoicesAsync,
   draftContractAsync, sendForReviewAsync, reviewQueueAsync, reviewContractAsync,
@@ -64,19 +70,7 @@ async function withSettingsAsync(values, fn, storeId = 1) {
   }
 }
 
-/** A renderer standing in for PRD-DOC-001 while it is not built, so a file can be asserted on. */
-function fakeRenderer(seen) {
-  return registerProvider('IC-DOC-01', {
-    area: 'test',
-    feature: 'PRD-DOC-001',
-    name: 'a renderer for the test',
-    fn: async (request) => {
-      seen.push(request);
-      return { ok: true, documentRecordId: 9000 + seen.length };
-    },
-  });
-}
-
+/** A provider registered only for one test is taken out again at the end of it. */
 function dropProvider(contractId, name) {
   const list = providers(contractId);
   const index = list.findIndex((p) => p.name === name);
@@ -118,8 +112,6 @@ describe('PRD-ORD-009 the invoices', () => {
       'ordersettings.attachpdfinvoicetoorderplacedemail': false,
     }, async () => {
       const order = await orderAsync(m);
-      const seen = [];
-      fakeRenderer(seen);
       const notChosen = await enqueueInvoiceJobAsync({ orderId: order.id, event: 'OrderPlaced' });
       assert.equal(notChosen.enqueued, false, 'the point the client did not choose enqueues nothing');
       const queued = await enqueueInvoiceJobAsync({ orderId: order.id, event: 'OrderPaid' });
@@ -133,9 +125,13 @@ describe('PRD-ORD-009 the invoices', () => {
       assert.ok(publishedEvents().some((e) => e.eventName === 'Invoice.Issued'),
         'Invoice.Issued is published for PAY-025');
       assert.equal(invoice.rendered, true, 'the PDF is rendered through IC-DOC-01');
-      assert.ok(seen.some((s) => s.documentType === 'Invoice' && s.templateCode === 'invoice'),
-        'rendered by DOC-001 from the invoice template');
-      dropProvider('IC-DOC-01', 'a renderer for the test');
+      const template = await activeTemplateAsync({ documentType: 'Invoice', storeId: 1 });
+      assert.ok(template, 'from the active invoice template of PRD-DOC-001');
+      assert.ok(invoice.documentRecordId, 'and the document is kept by PRD-DOC-002');
+      const document = await repository('DocumentRecord')
+        .getByIdAsync(Number(invoice.documentRecordId));
+      assert.equal(document.documentType, 'Invoice');
+      assert.equal(document.templateCode, template.code);
     });
   });
 
@@ -175,8 +171,6 @@ describe('PRD-ORD-009 the invoices', () => {
   test('AC-ORD-009-01-02', async () => {
     const m = mark();
     await withSettingsAsync(COMPANY, async () => {
-      const seen = [];
-      fakeRenderer(seen);
       const reference = `chk-cons-${m}`;
       const one = await orderAsync(`${m}x`, { checkoutReference: reference, vendorName: 'Seller one', total: 500 });
       const two = await orderAsync(`${m}y`, { checkoutReference: reference, vendorName: 'Seller two', total: 700 });
@@ -190,8 +184,11 @@ describe('PRD-ORD-009 the invoices', () => {
       assert.deepEqual(out.subOrders.map((s) => s.seller), ['Seller one', 'Seller two']);
       assert.deepEqual(out.subOrders.map((s) => s.orderNumber), [one.orderNumber, two.orderNumber]);
       assert.equal(out.totalPaid, 1200, 'and the total paid');
-      assert.ok(seen.some((s) => s.documentType === 'ConsolidatedReceipt'), 'rendered through IC-DOC-01');
-      dropProvider('IC-DOC-01', 'a renderer for the test');
+      assert.equal(out.rendered.rendered, true, 'rendered through IC-DOC-01');
+      const document = await repository('DocumentRecord')
+        .getByIdAsync(Number(out.invoice.documentRecordId));
+      assert.equal(document.documentType, 'ConsolidatedReceipt',
+        'as the ORD document type of that name');
     });
   });
 
@@ -259,26 +256,24 @@ describe('PRD-ORD-009 the invoices', () => {
     const m = mark();
     await withSettingsAsync(COMPANY, async () => {
       const order = await orderAsync(m);
-      const seen = [];
-      fakeRenderer(seen);
       // PAY-025 registers its own token provider with DOC (IC-DOC-02); ORD never reads fiscal data
       registerProvider('IC-DOC-02', {
         area: 'PAY',
         feature: 'PRD-PAY-025',
         name: 'the fiscal tokens of the test',
-        fn: async () => ({ tokens: { 'Fiscal.Number': `FN-${m}`, 'Fiscal.Qr': 'qr-bytes' } }),
+        fn: async () => ({ tokens: { '%Fiscal.Number%': `FN-${m}`, '%Fiscal.Qr%': 'qr-bytes' } }),
       });
       const out = await issueInvoiceAsync({ orderId: order.id });
       assert.equal(out.ok, true);
-      const rendered = seen.find((s) => s.documentType === 'Invoice');
-      assert.equal(rendered.tokens['Fiscal.Number'], `FN-${m}`, 'the fiscal number is printed');
-      assert.equal(rendered.tokens['Fiscal.Qr'], 'qr-bytes', 'and its code');
+      assert.equal(out.rendered.tokens['%Fiscal.Number%'], `FN-${m}`,
+        'the fiscal number is printed');
+      assert.equal(out.rendered.tokens['%Fiscal.Qr%'], 'qr-bytes', 'and its code');
+      assert.ok(out.rendered.tokenProviders.some((p) => p.feature === 'PRD-PAY-025'),
+        'through the PAY-025 provider registered with DOC');
       const ordTokens = await invoiceTokensAsync({ orderId: order.id });
       assert.equal(ordTokens.ordReadsFiscalData, false);
-      assert.equal(Object.keys(ordTokens.tokens).some((k) => k.startsWith('Fiscal.')), false,
+      assert.equal(Object.keys(ordTokens.tokens).some((k) => k.includes('Fiscal.')), false,
         'ORD does not read or print fiscal data itself');
-      assert.ok(out.rendered.tokenProviders.some((p) => p.feature === 'PRD-PAY-025'));
-      dropProvider('IC-DOC-01', 'a renderer for the test');
       dropProvider('IC-DOC-02', 'the fiscal tokens of the test');
     });
   });
@@ -499,11 +494,10 @@ describe('PRD-ORD-017 contract e-signature', () => {
     assert.equal(unverified.verified, false, 'an unverified callback stores nothing');
     assert.equal(unverified.nothingStored, true);
     assert.equal((await signaturesAsync(contract.id)).length, 0);
-    registerProvider('IC-DOC-04', {
-      area: 'test',
-      feature: 'PRD-DOC-003',
-      name: 'a signature checker for the test',
-      fn: async () => ({ ok: true, valid: true, certificate: 'ok' }),
+    // the signed file is checked by the signing service of PRD-DOC-003 (IC-DOC-04), which
+    // answers only once its credential has been stored
+    await saveServiceCredentialAsync({
+      key: 'doc.signing.apikey', value: `signing-${m}`, system: true,
     });
     const verified = await handleSignatureCallbackAsync({
       contractId: contract.id,
@@ -525,6 +519,7 @@ describe('PRD-ORD-017 contract e-signature', () => {
     assert.equal(signature.certificateResult, 'valid, issued by the provider',
       'the certificate result is stored as the provider returned it');
     assert.equal(verified.verification.valid, true, 'the signed PDF is checked through IC-DOC-04');
+    assert.equal(verified.verification.result, 'valid');
     const versions = await contractVersionsAsync(contract.id);
     const stored = versions.find((v) => v.signedFile);
     assert.ok(stored, 'and stored as a new version of the contract document');
@@ -532,7 +527,6 @@ describe('PRD-ORD-017 contract e-signature', () => {
     const audit = await auditTrailAsync({ event: 'AUD-ORD-006' });
     assert.ok(audit.some((a) => Number(a.entityId) === Number(contract.id)
       && a.entity === 'Contract'), 'the event is audited (AUD-ORD-006)');
-    dropProvider('IC-DOC-04', 'a signature checker for the test');
   });
 
   test('AC-ORD-017-03-01', async () => {
@@ -762,8 +756,6 @@ describe('PRD-ORD-020 award and acceptance letters', () => {
     await saveContractTemplateAsync({
       code: `award-${m}`, documentType: 'Letter', transactionType: 'award', system: true,
     });
-    const seen = [];
-    fakeRenderer(seen);
     const quote = await quoteAsync(m);
     const out = await withSettingsAsync({ 'ord.letter.acceptancedeadlinedays': 14 }, () => issueLetterAsync({
       type: 'award', quoteId: quote.id, recipientEmail: 'buyer@example.com', customer: admin,
@@ -778,7 +770,6 @@ describe('PRD-ORD-020 award and acceptance letters', () => {
     assert.equal(out.sent.through, 'PRD-TRK-005');
     assert.equal(out.deliveryTracked, true);
     assert.equal(out.stateMachine, 'SM-ORD-10');
-    dropProvider('IC-DOC-01', 'a renderer for the test');
   });
 
   test('AC-ORD-020-02-01', async () => {
@@ -1139,8 +1130,6 @@ describe('PRD-ORD-022 contract execution', () => {
 describe('PRD-ORD-025 the proforma invoice', () => {
   test('AC-ORD-025-01-01', async () => {
     const m = mark();
-    const seen = [];
-    fakeRenderer(seen);
     const buyer = await buyerAsync();
     const product = await repository('Product').insertAsync({
       name: `Proforma item ${m}`, sku: `PRO-${m}`, published: true, price: 250,
@@ -1162,14 +1151,14 @@ describe('PRD-ORD-025 the proforma invoice', () => {
     assert.equal(out.validityStated, true);
     assert.equal(out.proforma.items.length, 1);
     assert.equal(out.proforma.incoterm, 'CIF');
-    const rendered = seen.find((s) => s.documentType === 'Proforma');
-    assert.equal(rendered.templateCode, 'proforma', 'DOC-001 renders it from the proforma template');
-    assert.equal(rendered.tokens['Order.Incoterm'], 'CIF', 'with the ORD tokens');
-    assert.equal(rendered.tokens['Proforma.PaymentInstructions'], 'Pay to the prototype account');
+    assert.equal(out.rendered.rendered, true, 'DOC-001 renders it');
+    const template = await activeTemplateAsync({ documentType: 'Proforma', storeId: 1 });
+    assert.ok(template, 'from the proforma template');
+    assert.equal(out.rendered.tokens['Order.Incoterm'], 'CIF', 'with the ORD tokens');
+    assert.equal(out.rendered.tokens['Proforma.PaymentInstructions'], 'Pay to the prototype account');
     assert.equal(out.orderCreated, false, 'no order is created');
     assert.equal(out.stockReserved, false, 'and no stock is reserved');
     assert.equal((await repository('Order').getAllAsync(() => true)).length, ordersBefore);
-    dropProvider('IC-DOC-01', 'a renderer for the test');
   });
 
   test('AC-ORD-025-01-02', async () => {

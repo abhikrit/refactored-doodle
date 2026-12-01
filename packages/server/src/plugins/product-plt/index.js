@@ -144,9 +144,6 @@ export default definePlugin({
         code: 'crm.ratings', owningModule: 'Product.CRM', entity: 'Rating', dateField: 'createdOnUtc', allowedActions: ['Anonymise', 'Delete'], personalData: true, moduleBuilt: false,
       },
       {
-        code: 'doc.documents', owningModule: 'Product.DOC', entity: 'GeneratedDocument', dateField: 'createdOnUtc', allowedActions: ['Archive', 'Delete'], holdCheckName: 'a legal hold (PRD-DOC-002)', holdCheck: async (row) => row?.legalHold === true, note: 'PRD-DOC-002 document types by retention class',
-      },
-      {
         code: 'ret.returndata', owningModule: 'Product.RET', entity: 'ReturnRequest', dateField: 'createdOnUtc', allowedActions: ['Archive', 'Delete'], holdCheckName: 'an open return', holdCheck: async (row) => !['Closed', 'Cancelled', 'Refunded'].includes(row?.status), note: 'registered here until PRD-RET is built',
       },
       {

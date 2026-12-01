@@ -749,6 +749,24 @@ const adapters = [
   // The e-signature service of PRD-ORD-017 (IC-ORD-06). The PRD does not name a provider, so the
   // mock is the shape of the contract only: an envelope per signer, and a callback carrying the
   // signer evidence the provider returns.
+  // The document signing service of PRD-DOC-003 (IC-DOC-04) and the reading service of
+  // PRD-DOC-005 / PRD-AI-005 (IC-DOC-06). Neither is named in the source.
+  channelAdapter({
+    systemName: 'Document.SigningService',
+    name: 'Document signing service (not named)',
+    category: 'signing',
+    feature: 'PRD-DOC-003',
+    interfaceName: 'ISigningServiceAdapter (IC-DOC-04)',
+    operations: ['Sign', 'VerifySignature'],
+  }),
+  channelAdapter({
+    systemName: 'Document.OcrService',
+    name: 'Document reading service (OCR, not named)',
+    category: 'ocr',
+    feature: 'PRD-DOC-005',
+    interfaceName: 'IDocumentOcrAdapter (IC-DOC-06)',
+    operations: ['Extract'],
+  }),
   channelAdapter({
     systemName: 'Esignature.Provider',
     name: 'E-signature service (provider not named)',

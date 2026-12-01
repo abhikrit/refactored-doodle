@@ -906,8 +906,11 @@ describe('PRD-SEL-017 paying the seller', () => {
     assert.equal(typeof statement.totals.closingBalance, 'number');
     assert.match(statement.csv, /batch,payout reference,kind/, 'the CSV is there');
     assert.ok(statement.downloadId, 'and it is downloadable');
-    assert.equal(statement.pdf.rendered, false);
-    assert.match(statement.pdf.note, /PRD-DOC-001/, 'the PDF is DOC-001 s and is not built in this wave');
+    // the PDF belongs to PRD-DOC-001 and is rendered through IC-DOC-01 from the statement
+    // template the pack carries
+    assert.equal(statement.pdf.rendered, true, 'the PDF is rendered');
+    assert.equal(statement.pdf.owner, 'PRD-DOC-001', 'by the document library, through IC-DOC-01');
+    assert.ok(statement.pdf.documentRecordId, 'and it is kept as a document of PRD-DOC-002');
     assert.equal(statement.taxOwner, 'PRD-PAY-021');
   });
 

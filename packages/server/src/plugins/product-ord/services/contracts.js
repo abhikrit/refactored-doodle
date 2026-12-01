@@ -681,28 +681,64 @@ export const contractsAsync = ({ storeId = 1, status = null } = {}) => contractR
 export const contractVersionsAsync = (contractId) => versionRepo()
   .getAllAsync((v) => Number(v.contractId) === Number(contractId));
 
+/**
+ * The contract, letter and proforma templates belong to PRD-DOC-001 (BR-DOC-001): ORD supplies
+ * their content and their type, and the library stores and activates them. Where PRD-DOC-001 is
+ * not installed the row is kept here, so a contract can still be drafted, and the answer says so.
+ */
 export async function saveContractTemplateAsync({
-  code, documentType = 'Contract', transactionType = null, language = null, defaultTerms = {},
-  vertical = null, customer = null, storeId = 1, system = false,
+  code, documentType = 'Contract', transactionType = null, businessModel = null, language = null,
+  defaultTerms = {}, vertical = null, customer = null, storeId = 1, system = false,
 }) {
   if (!system && !await authorizeAsync(CONTRACTS_EDIT, customer)) return denied(CONTRACTS_EDIT);
   if (!code) return { ok: false, message: 'a template needs a code', nothingChanged: true };
-  const existing = await repository('DocumentTemplate').getOneAsync((t) => t.code === code
-    && Number(t.storeId ?? storeId) === Number(storeId));
-  const row = {
-    code,
-    documentType,
-    transactionType,
-    language,
-    vertical,
-    defaultTerms,
-    owner: 'PRD-DOC-001',
-    storeId: Number(storeId),
-  };
-  const saved = existing
-    ? await repository('DocumentTemplate').updateAsync({ ...existing, ...row })
-    : await repository('DocumentTemplate').insertAsync(row);
-  return { ok: true, template: saved, heldBy: 'PRD-DOC-001', label: DOC_LABEL };
+  try {
+    const library = await import('../../product-doc/services/templates.js');
+    const saved = await library.saveTemplateAsync({
+      code,
+      documentType,
+      transactionType,
+      businessModel: businessModel ?? transactionType,
+      language,
+      vertical,
+      defaultTerms,
+      body: '',
+      storeId,
+      customer,
+      system: true,
+    });
+    if (saved.ok !== true) return saved;
+    const active = await library.activateTemplateAsync({
+      templateId: saved.template.id, system: true,
+    });
+    return {
+      ok: true,
+      template: active.ok === true ? active.template : saved.template,
+      status: active.ok === true ? active.status : saved.status,
+      retired: active.retired ?? null,
+      storedBy: 'PRD-DOC-001',
+    };
+  } catch {
+    const existing = await repository('DocumentTemplate').getOneAsync((t) => t.code === code
+      && Number(t.storeId ?? storeId) === Number(storeId));
+    const row = {
+      code,
+      documentType,
+      transactionType,
+      businessModel: businessModel ?? transactionType,
+      language,
+      vertical,
+      defaultTerms,
+      owner: 'PRD-DOC-001',
+      storeId: Number(storeId),
+    };
+    const saved = existing
+      ? await repository('DocumentTemplate').updateAsync({ ...existing, ...row })
+      : await repository('DocumentTemplate').insertAsync(row);
+    return {
+      ok: true, template: saved, libraryInstalled: false, label: DOC_LABEL,
+    };
+  }
 }
 
 export const contractTemplatesAsync = ({ storeId = 1, documentType = null } = {}) => repository('DocumentTemplate')

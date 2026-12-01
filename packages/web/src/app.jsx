@@ -23,6 +23,13 @@ import { AccountSellerOrders } from './surfaces/storefront/seller-orders.jsx';
 import { AccountQuoteRequests, AccountSellerQuotes } from './surfaces/storefront/b2b-rfq.jsx';
 import { AccountContracts, AccountProformas } from './surfaces/storefront/b2b-contracts.jsx';
 import {
+  AccountDocuments, SellerDocuments, DocumentVerificationPage,
+} from './surfaces/storefront/documents.jsx';
+import {
+  AdminDocumentTemplates, AdminDocumentRepository, AdminDocumentReview,
+  AdminDocumentRequirements, AdminExportDocumentSet,
+} from './surfaces/admin/doc.jsx';
+import {
   AccountSellerStatements, AccountSellerCommissionInvoices,
 } from './surfaces/storefront/seller-money.jsx';
 import {
@@ -211,6 +218,9 @@ export default function App() {
               <Route path="/account/quote-requests" element={store(<AccountQuoteRequests />)} />
               <Route path="/account/contracts" element={store(<AccountContracts />)} />
               <Route path="/account/proformas" element={store(<AccountProformas />)} />
+              <Route path="/account/documents" element={store(<AccountDocuments />)} />
+              <Route path="/account/seller/documents" element={store(<SellerDocuments />)} />
+              <Route path="/documents/verify/:verificationCode" element={store(<DocumentVerificationPage />)} />
               <Route path="/account/seller/quotes" element={store(<AccountSellerQuotes />)} />
               <Route path="/account/seller/verification" element={store(<AccountSellerVerification />)} />
               <Route path="/account/seller/payout-accounts" element={store(<AccountPayoutAccounts />)} />
@@ -311,6 +321,11 @@ export default function App() {
               <Route path="/admin/sales/contracts" element={<AdminContracts />} />
               <Route path="/admin/sales/letters-and-guarantees" element={<AdminLettersAndSecurities />} />
               <Route path="/admin/configuration/invoices" element={<AdminInvoices />} />
+              <Route path="/admin/content/document-templates" element={<AdminDocumentTemplates />} />
+              <Route path="/admin/sales/documents" element={<AdminDocumentRepository />} />
+              <Route path="/admin/system/document-review" element={<AdminDocumentReview />} />
+              <Route path="/admin/configuration/document-requirements" element={<AdminDocumentRequirements />} />
+              <Route path="/admin/sales/export-papers" element={<AdminExportDocumentSet />} />
               <Route path="/admin/configuration/order-numbers" element={<AdminOrderNumbering />} />
               <Route path="/admin/sales/orders/:orderNumber" element={<AdminOrderDetails />} />
               <Route path="/admin/sales/checkout-exceptions" element={<AdminCheckoutExceptions />} />

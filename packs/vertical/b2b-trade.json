@@ -300,7 +300,7 @@
       ]
     },
     "documentTemplates": {
-      "note": "PRD-DOC-001 holds the templates; ORD-016, ORD-020 and ORD-025 name the types. One set per business model (AC-ORD-016-05-01), so a contract draft is offered only the templates of its type (AC-ORD-016-03-01).",
+      "note": "PRD-DOC-001 holds the templates; ORD-016, ORD-020, ORD-025, DOC-006 and SEL-017 name the types. One set per business model (AC-ORD-016-05-01), so a contract draft is offered only the templates of its type (AC-ORD-016-03-01). The whole library sits in this vertical because the pack loader replaces an entity key per layer, so two verticals cannot each carry part of it.",
       "templates": [
         {
           "code": "contract-retail",
@@ -403,6 +403,46 @@
           "businessModel": null,
           "language": null,
           "defaultTerms": {}
+        },
+        {
+          "code": "seller-statement",
+          "documentType": "SellerStatement",
+          "transactionType": null,
+          "businessModel": null,
+          "language": null,
+          "defaultTerms": {}
+        },
+        {
+          "code": "commercial-invoice",
+          "documentType": "CommercialInvoice",
+          "transactionType": null,
+          "businessModel": null,
+          "language": null,
+          "defaultTerms": {}
+        },
+        {
+          "code": "packing-list",
+          "documentType": "PackingList",
+          "transactionType": null,
+          "businessModel": null,
+          "language": null,
+          "defaultTerms": {}
+        },
+        {
+          "code": "certificate-of-origin",
+          "documentType": "CertificateOfOrigin",
+          "transactionType": null,
+          "businessModel": null,
+          "language": null,
+          "defaultTerms": {}
+        },
+        {
+          "code": "packing-slip",
+          "documentType": "PackingSlip",
+          "transactionType": null,
+          "businessModel": null,
+          "language": null,
+          "defaultTerms": {}
         }
       ]
     }
@@ -413,6 +453,6 @@
     "ord.letter.acceptancedeadlinedays - AC-ORD-020-02-01: \"setting, default not stated\". 14 days is a prototype value only.",
     "ord.security.alertleaddays - AC-ORD-021-01-02: \"setting, default not stated\". 30 days is a prototype value only.",
     "ord.proforma.validitydays - AC-ORD-025-01-01 names a validity date but no default. 30 days is a prototype value only.",
-    "entities.documentTemplates - The template codes and their default terms are not stated in source: PRD-DOC-001 holds the template library and the client supplies the wording (T-MISS). The codes here only carry the type, business model and language the ACs require."
+    "entities.documentTemplates - the template wording is not stated in source (T-MISS): PRD-DOC-001 holds the library and the client supplies the text. The codes here carry only the document type, business model and language the acceptance criteria require. The whole library sits in this one vertical because a pack layer replaces an entity key rather than adding to it."
   ]
 }
