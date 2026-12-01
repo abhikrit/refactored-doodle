@@ -550,6 +550,7 @@ const ADMIN_NAV = [
       { label: 'Checkout exceptions', to: '/admin/sales/checkout-exceptions' },
       { label: 'Order changes waiting for approval', to: '/admin/sales/order-changes' },
       { label: 'Holds, service levels and subscriptions', to: '/admin/sales/holds' },
+      { label: 'Offers, requests, deals and schemes', to: '/admin/sales/programmes' },
       { label: 'Orders placed at a counter', to: '/admin/sales/assisted-orders' },
       { label: 'Outlet payments', to: '/admin/outlet/payments' },
       { label: 'Reconciliation', to: '/admin/sales/reconciliation' },

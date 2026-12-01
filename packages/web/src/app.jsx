@@ -120,6 +120,7 @@ import {
   AdminOrderStages, AdminOrderInterventions, AdminCurrentCarts, AdminOrderNumbering,
   AdminOrderHolds,
 } from './surfaces/admin/ord-config.jsx';
+import { AdminOrderProgrammes } from './surfaces/admin/ord-programmes.jsx';
 import { SellerListingWizard } from './surfaces/admin/cat-wizard.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
@@ -300,6 +301,7 @@ export default function App() {
               <Route path="/admin/sales/order-changes" element={<AdminOrderInterventions />} />
               <Route path="/admin/sales/current-carts" element={<AdminCurrentCarts />} />
               <Route path="/admin/sales/holds" element={<AdminOrderHolds />} />
+              <Route path="/admin/sales/programmes" element={<AdminOrderProgrammes />} />
               <Route path="/admin/configuration/order-numbers" element={<AdminOrderNumbering />} />
               <Route path="/admin/sales/orders/:orderNumber" element={<AdminOrderDetails />} />
               <Route path="/admin/sales/checkout-exceptions" element={<AdminCheckoutExceptions />} />

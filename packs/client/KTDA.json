@@ -202,6 +202,100 @@
         }
       ],
       "pickupFeeNote": "No collection fee is stated for either client, and CHK-005 says plainly that collection at an outlet carries no delivery fee, so the seeded tables charge nothing for it. The engine supports a collection fee per outlet and per service level where a client sets one."
+    },
+    "requestTypes": {
+      "note": "PRD-ORD \u00a710.2 \"Requisition types and workflows\": the KTDA workflows WF-001 to WF-004 are named but their steps are not stated (KG-09), so the forms below are prototype data and each type's workflow is the ADM-002 definition of the same code where one is published.",
+      "types": [
+        {
+          "code": "custom-blend",
+          "name": "Custom blend",
+          "workflowDefinitionCode": "custom-blend",
+          "formSchema": [
+            {
+              "name": "blendName",
+              "label": "What should the blend be called?",
+              "required": true
+            },
+            {
+              "name": "quantityKg",
+              "label": "How many kilograms?",
+              "required": true
+            },
+            {
+              "name": "notes",
+              "label": "Anything else we should know"
+            }
+          ]
+        },
+        {
+          "code": "contract-packaging",
+          "name": "Contract packaging",
+          "workflowDefinitionCode": "contract-packaging",
+          "formSchema": [
+            {
+              "name": "packSize",
+              "label": "What pack size?",
+              "required": true
+            },
+            {
+              "name": "quantity",
+              "label": "How many packs?",
+              "required": true
+            }
+          ]
+        },
+        {
+          "code": "forward-contract",
+          "name": "Forward contract",
+          "workflowDefinitionCode": "forward-contract",
+          "formSchema": [
+            {
+              "name": "volumeKg",
+              "label": "What volume, in kilograms?",
+              "required": true
+            },
+            {
+              "name": "deliveryFrom",
+              "label": "From when?",
+              "required": true
+            },
+            {
+              "name": "deliveryTo",
+              "label": "Until when?",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    "incoterms": {
+      "note": "PRD-ORD \u00a710.2 \"Incoterm list\": not stated for this client (PH-INF), so these are the common terms as prototype data, each with whether the seller arranges the main carriage.",
+      "terms": [
+        {
+          "code": "EXW",
+          "name": "Ex works",
+          "sellerArrangesCarriage": false,
+          "namedPlaceRequired": true
+        },
+        {
+          "code": "FOB",
+          "name": "Free on board",
+          "sellerArrangesCarriage": false,
+          "namedPlaceRequired": true
+        },
+        {
+          "code": "CIF",
+          "name": "Cost, insurance and freight",
+          "sellerArrangesCarriage": true,
+          "namedPlaceRequired": true
+        },
+        {
+          "code": "DAP",
+          "name": "Delivered at place",
+          "sellerArrangesCarriage": true,
+          "namedPlaceRequired": true
+        }
+      ]
     }
   },
   "_sources": {
@@ -241,6 +335,16 @@
       "item": "Buyer cancellation policy, seller deadline, penalty rule and order number mask",
       "source": "PRD-ORD \u00a710.2: \"Not stated\" for each of them for this client",
       "prototype": "no value is set, so the features report that the setting has no value rather than inventing one"
+    },
+    {
+      "item": "Requisition types and their workflow steps",
+      "source": "PRD-ORD \u00a710.2: WF-001 to WF-004 are named, the steps are not stated (KG-09)",
+      "prototype": "entities.requestTypes of this pack"
+    },
+    {
+      "item": "The Incoterm list and its edition",
+      "source": "PRD-ORD \u00a710.2: \"Not stated (PH-INF)\"",
+      "prototype": "entities.incoterms of this pack"
     }
   ],
   "_heldDecisionsVisibleToUsers": [

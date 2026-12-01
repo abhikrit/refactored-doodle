@@ -499,6 +499,8 @@ async function seedCustomersAsync(clientId) {
     // the CAT chapter's marketing staff: they decide promoted placements and run the feeds
     // (section 13 names them as the recipient of a failed feed run)
     { email: 'marketing@example.com', firstName: 'Marketing', lastName: 'Officer', roles: ['Marketing'], password: 'demo' },
+    // PRD-ORD-023 and PRD-ORD-024: the officer who runs group deals and the scheme programmes
+    { email: 'programme@example.com', firstName: 'Programme', lastName: 'Officer', roles: ['Programme'], password: 'demo' },
   ];
   const clientSpecific = clientId === 'MPC'
     ? [{
@@ -765,6 +767,19 @@ async function seedInnerAsync({ clientId, report }) {
       system: true,
     });
   }
+  // PRD-ORD-015, PRD-ORD-024 and PRD-ORD-026: the request types, the schemes and the Incoterm
+  // list are configuration, so they come from the applied pack
+  const programmes = await import('../../plugins/product-ord/services/programmes.js');
+  for (const type of report.entities?.requestTypes?.types ?? []) {
+    await programmes.saveRequestTypeAsync({ ...type, storeId: 1, system: true });
+  }
+  for (const scheme of report.entities?.schemes?.schemes ?? []) {
+    await programmes.saveSchemeAsync({ ...scheme, storeId: 1, system: true });
+  }
+  for (const term of report.entities?.incoterms?.terms ?? []) {
+    await programmes.saveIncotermAsync({ ...term, storeId: 1, system: true });
+  }
+
   const reasonBlock = report.entities?.reasonCodes ?? null;
   if (reasonBlock) {
     const { saveReasonCodeAsync } = await import('../../plugins/product-ord/services/interventions.js');
@@ -794,6 +809,8 @@ async function seedInnerAsync({ clientId, report }) {
       widgets: (await repository('Widget').getAllAsync()).length,
       orderStages: (await repository('OrderStageDefinition').getAllAsync()).length,
       reasonCodes: (await repository('ReasonCode').getAllAsync()).length,
+      requestTypes: (await repository('RequestType').getAllAsync()).length,
+      incoterms: (await repository('Incoterm').getAllAsync()).length,
       ...adm,
     },
     placeholders: catalogue.placeholders ?? [],

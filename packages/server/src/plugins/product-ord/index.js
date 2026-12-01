@@ -30,6 +30,14 @@ import {
   orderListAsync, exportOrdersAsync, currentCartsAsync, orderViewAsync, printOrderAsync,
 } from './services/console.js';
 import {
+  createOfferAsync, submitOfferAsync, decideOfferAsync, runOfferTaskAsync, offersAsync,
+  respondToOfferAsync, linkOfferOrderAsync, saveRequestTypeAsync, requestTypesAsync,
+  submitRequisitionAsync, decideRequisitionAsync, requisitionsAsync, createGroupDealAsync,
+  pledgeAsync, runGroupDealTaskAsync, groupDealsAsync, pledgesAsync, registerGroupPriceProvider,
+  saveSchemeAsync, applyToSchemeAsync, approveApplicationAsync, schemesAsync, applicationsAsync,
+  saveIncotermAsync, incotermsAsync, chooseIncotermAsync, shippingForIncotermAsync,
+} from './services/programmes.js';
+import {
   createRequestFromCartAsync, inviteSellersAsync, sellerRequestsAsync, askQuestionAsync,
   answerQuestionAsync, submitQuoteAsync, quoteChainAsync, createRequestForProductAsync,
   registerQuoteRequestContract, bundledPluginSettingsAsync, compareQuotesAsync, counterOfferAsync,
@@ -120,6 +128,8 @@ export default definePlugin({
     // download rule the one filter asks
     registerQuoteRequestContract();
     await registerRfqUploadsAsync();
+    // AC-ORD-023-01-02: the group price reaches the cart through the catalogue's price seam
+    registerGroupPriceProvider();
 
     const r = Router();
     r.get('/stages', async (req, res, next) => {
@@ -703,6 +713,170 @@ export default definePlugin({
         res.json(await inviteSellersAsync({ requestQuoteId: req.params.id, storeId: req.storeId ?? 1 }));
       } catch (err) { next(err); }
     });
+
+    /* -- PRD-ORD-014 offers, 015 requisitions, 023 deals, 024 schemes, 026 Incoterms -- */
+    r.get('/offers', async (req, res, next) => {
+      try {
+        res.json({ offers: await offersAsync({ storeId: req.storeId ?? 1, status: req.query.status ?? null }) });
+      } catch (err) { next(err); }
+    });
+    r.post('/offers', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await createOfferAsync({ ...(req.body ?? {}), customer, storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/offers/:id/submit', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await submitOfferAsync({ offerId: req.params.id, customer, storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/offers/:id/decide', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await decideOfferAsync({
+          ...(req.body ?? {}), offerId: req.params.id, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/offers/:id/respond', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await respondToOfferAsync({
+          ...(req.body ?? {}), offerId: req.params.id, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/offer-task', async (req, res, next) => {
+      try { res.json(await runOfferTaskAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+    r.get('/request-types', async (req, res, next) => {
+      try { res.json({ types: await requestTypesAsync({ storeId: req.storeId ?? 1 }) }); } catch (err) { next(err); }
+    });
+    r.post('/request-types', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveRequestTypeAsync({ ...(req.body ?? {}), customer, storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/requisitions', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json({
+          requisitions: await requisitionsAsync({
+            storeId: req.storeId ?? 1,
+            customerId: req.query.mine === 'true' ? (customer?.id ?? -1) : null,
+          }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/requisitions', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await submitRequisitionAsync({ ...(req.body ?? {}), customer, storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/requisitions/:id/decide', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await decideRequisitionAsync({
+          ...(req.body ?? {}), requisitionId: req.params.id, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/group-deals', async (req, res, next) => {
+      try {
+        const deals = await groupDealsAsync({ storeId: req.storeId ?? 1 });
+        const out = [];
+        for (const deal of deals) {
+          // eslint-disable-next-line no-await-in-loop
+          out.push({ ...deal, pledges: (await pledgesAsync(deal.id)).length });
+        }
+        res.json({ deals: out });
+      } catch (err) { next(err); }
+    });
+    r.post('/group-deals', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await createGroupDealAsync({ ...(req.body ?? {}), customer, storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/group-deals/:id/pledge', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await pledgeAsync({
+          ...(req.body ?? {}), dealId: req.params.id, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/group-deal-task', async (req, res, next) => {
+      try { res.json(await runGroupDealTaskAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+    r.get('/schemes', async (req, res, next) => {
+      try {
+        res.json({
+          schemes: await schemesAsync({ storeId: req.storeId ?? 1 }),
+          applications: await applicationsAsync({
+            storeId: req.storeId ?? 1, status: req.query.status ?? null,
+          }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/schemes', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveSchemeAsync({ ...(req.body ?? {}), customer, storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/schemes/apply', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await applyToSchemeAsync({ ...(req.body ?? {}), customer, storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/scheme-applications/:id/approve', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await approveApplicationAsync({
+          applicationId: req.params.id, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/incoterms', async (req, res, next) => {
+      try { res.json({ incoterms: await incotermsAsync({ storeId: req.storeId ?? 1 }) }); } catch (err) { next(err); }
+    });
+    r.post('/incoterms', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveIncotermAsync({ ...(req.body ?? {}), customer, storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/incoterms/choose', async (req, res, next) => {
+      try {
+        const out = await chooseIncotermAsync({ ...(req.body ?? {}), storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/incoterms/:code/shipping', async (req, res, next) => {
+      try {
+        const out = await shippingForIncotermAsync({ code: req.params.code, storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : 404).json(out);
+      } catch (err) { next(err); }
+    });
     // declared last: a one-segment GET must not be captured by this parameterised route
     r.get('/:orderNumber', async (req, res, next) => {
       try {
@@ -718,7 +892,8 @@ export default definePlugin({
       owns: [
         'PRD-ORD-001', 'PRD-ORD-002', 'PRD-ORD-003', 'PRD-ORD-004', 'PRD-ORD-005', 'PRD-ORD-006',
         'PRD-ORD-007', 'PRD-ORD-008', 'PRD-ORD-010', 'PRD-ORD-011', 'PRD-ORD-012',
-        'PRD-ORD-013', 'PRD-ORD-027', 'PRD-ORD-028',
+        'PRD-ORD-013', 'PRD-ORD-014', 'PRD-ORD-015', 'PRD-ORD-023', 'PRD-ORD-024',
+        'PRD-ORD-026', 'PRD-ORD-027', 'PRD-ORD-028',
       ],
       note: 'the order console, the configurable stage model from the pack, interventions with reason codes, the cancellation rules and order numbering',
     });

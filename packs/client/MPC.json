@@ -713,6 +713,88 @@
         "EditOrderTotals",
         "ChangeOrderStatus"
       ]
+    },
+    "incoterms": {
+      "note": "PRD-ORD \u00a710.2 \"Incoterm list\": not stated for this client (PH-INF), so these are the common terms as prototype data, each with whether the seller arranges the main carriage.",
+      "terms": [
+        {
+          "code": "EXW",
+          "name": "Ex works",
+          "sellerArrangesCarriage": false,
+          "namedPlaceRequired": true
+        },
+        {
+          "code": "FOB",
+          "name": "Free on board",
+          "sellerArrangesCarriage": false,
+          "namedPlaceRequired": true
+        },
+        {
+          "code": "CIF",
+          "name": "Cost, insurance and freight",
+          "sellerArrangesCarriage": true,
+          "namedPlaceRequired": true
+        },
+        {
+          "code": "DAP",
+          "name": "Delivered at place",
+          "sellerArrangesCarriage": true,
+          "namedPlaceRequired": true
+        }
+      ]
+    },
+    "schemes": {
+      "note": "PRD-ORD \u00a710.1 \"Agri-finance and schemes pack settings\": the scheme definitions, eligibility rules, budgets and targeting are pack rows; no source states values, so this scheme is prototype data (P-5).",
+      "schemes": [
+        {
+          "code": "input-subsidy",
+          "name": "Farm input subsidy",
+          "budget": 500000,
+          "finSchemeCode": "input-subsidy",
+          "targeting": {
+            "district": [
+              "Central",
+              "Southern",
+              "Northern"
+            ],
+            "defaultAmount": 2500
+          },
+          "eligibilityRules": [
+            {
+              "field": "landSizeHectares",
+              "operator": "atMost",
+              "value": 5
+            }
+          ],
+          "formSchema": [
+            {
+              "name": "nationalId",
+              "label": "National identity number",
+              "required": true
+            },
+            {
+              "name": "district",
+              "label": "District",
+              "required": true
+            },
+            {
+              "name": "landSizeHectares",
+              "label": "Land size in hectares",
+              "required": true
+            },
+            {
+              "name": "amount",
+              "label": "Amount applied for",
+              "required": true
+            },
+            {
+              "name": "truthful",
+              "label": "I declare that what I have said is true",
+              "declaration": true
+            }
+          ]
+        }
+      ]
     }
   },
   "_sources": {
@@ -797,6 +879,16 @@
       "item": "The negotiation limits and the bundled plugin's settings",
       "source": "PRD-ORD \u00a710.2: \"Not stated\" for the RFQ routing and negotiation limits; the plugin's install defaults are enabled on, captcha off, buyer PDF off",
       "prototype": "the settings of this pack"
+    },
+    {
+      "item": "Scheme definitions, eligibility rules, budgets and targeting",
+      "source": "PRD-ORD \u00a710.1 names the pack rows; no values are stated",
+      "prototype": "entities.schemes of this pack"
+    },
+    {
+      "item": "The Incoterm list and its edition",
+      "source": "PRD-ORD \u00a710.2: not stated",
+      "prototype": "entities.incoterms of this pack"
     }
   ],
   "_heldDecisionsVisibleToUsers": [
