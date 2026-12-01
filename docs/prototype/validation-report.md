@@ -9,7 +9,7 @@ repository, named next to it, not from a hand-written list.
 |---|---|---|
 | Consistency | `npm run check` | **84 checks pass**; every ID count and cross-reference resolves against `/docs` |
 | Acceptance tests | `npm test` | **2 924 pass, 0 fail** — every test is named by the acceptance criterion it proves |
-| Browser tests | `npm run test:ui` | 51 suites in a real Chromium against the running app |
+| Browser tests | `npm run test:ui` | 51 suites in a real Chromium against the running app, one file at a time (about 50 minutes) |
 | Build | `npm run build` | the bundle builds clean |
 | Trace | `npm run trace` | `trace/trace.md`, `trace/trace.json`, `trace/coverage.html` regenerated from the test run |
 
@@ -111,7 +111,26 @@ code change.
 - **Two criteria contradict each other** and need a decision: X-INT-FEATOFF and X-RET-QTY, in the
   same file, §1.
 
-## 6. Where to look next
+## 6. What the validation run itself found
+
+Running the gates end to end found eleven things worth fixing, and every one was fixed in the
+product or the tooling rather than in the assertion:
+
+| Found | Why it mattered |
+|---|---|
+| PRD-SEL declared itself not built | Administration → Local plugins reported SEL as unbuilt although all 25 of its features pass their AC-named tests |
+| `withLockAsync` was not re-entrant | Work inside a lock that took the same key again would have waited for a lock it already held, hanging the request for ever. The native lock is a Mutex, which is re-entrant for its owner |
+| An S10 series could end before it started | BR-LOG-050 takes serials in order from the configured range; such a range can never give one, so it is refused now |
+| The chat widget sat behind the cookie bar | A first-time shopper could not open the assistant at all |
+| The kit's tab strip was not a tab list | It is `role="tablist"` with `role="tab"` entries now, which is what the native nav-tabs mean and what assistive software reads |
+| A browser suite left another client's pack applied | Every suite after it read the wrong shop; the eight pack-switching suites restore the default now |
+| `npm run trace` ran the browser suites under a ten-minute cap | The run was killed part-way and two features were reported *not built* — a fact about the run, not the product. The trace now says plainly when a run was cut short and exits non-zero |
+| PAY-018 looked up a made-up provider name | The fraud score never reached it; it asks IC-AI-03 Score, as AC-AI-006-01-01 states |
+| `IC-CHK-10` was never registered | No order could be attributed to an agent, so no commission could accrue |
+| The assistant was given every approved answer | An answer about delivery came back to a question about returns; it only sees content that matches the question now |
+| Four reads were unguarded | The SMS queue, the inbound log and two agent reads answered anyone who asked |
+
+## 7. Where to look next
 
 | File | What it holds |
 |---|---|
