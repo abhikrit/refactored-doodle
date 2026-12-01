@@ -66,8 +66,10 @@ describe('US-ADM-007-02 the operational order view', () => {
     //  owning LOG action; the stage is the one ORD supplies and the shipment stage the one LOG
     //  supplies; ADM derives no stage itself"
     const orderRepo = repository('Order');
+    // the stages are the ones the applied configuration pack declares (PRD-ORD-002), and each
+    // carries the operational code this view groups by (BR-ORD-015)
     for (const [number, stage, outlet] of [
-      ['OP-1', 'Placed', null], ['OP-2', 'Packed', null], ['OP-3', 'ReadyForPickup', 'Lilongwe Post Office'], ['OP-4', 'Dispatched', null], ['OP-5', 'Delivered', null],
+      ['OP-1', 'Created', null], ['OP-2', 'Processing', null], ['OP-3', 'ReadyForPickup', 'Lilongwe Post Office'], ['OP-4', 'Shipped', null], ['OP-5', 'Delivered', null],
     ]) {
       await orderRepo.insertAsync({
         orderNumber: number, stage, orderStatus: 'Processing', customerEmail: 'buyer@example.com', orderTotal: 1000, pickupPointName: outlet, branch: 'Central',
@@ -79,7 +81,8 @@ describe('US-ADM-007-02 the operational order view', () => {
     assert.ok(view.groups.every((g) => typeof g.count === 'number'), 'counts per stage');
     const awaitingPickup = view.groups.find((g) => g.stage === 'AwaitingPickup');
     assert.ok(awaitingPickup.orders.some((o) => o.orderNumber === 'OP-1'));
-    assert.equal(view.groups.find((g) => g.stage === 'AwaitingSorting').orders.some((o) => o.orderNumber === 'OP-2'), true);
+    assert.equal(view.groups.find((g) => g.stage === 'AwaitingDispatch').orders.some((o) => o.orderNumber === 'OP-2'), true);
+    assert.equal(view.groups.find((g) => g.stage === 'OutForLastMile').orders.some((o) => o.orderNumber === 'OP-4'), true);
     assert.equal(view.groups.flatMap((g) => g.orders).some((o) => o.orderNumber === 'OP-5'), false, 'a delivered order is not in the operational view');
 
     const row = awaitingPickup.orders.find((o) => o.orderNumber === 'OP-1');
@@ -87,23 +90,24 @@ describe('US-ADM-007-02 the operational order view', () => {
     assert.match(row.logAction, /\/admin\/sales\//, 'a link to the owning action');
     assert.equal(view.derivedByAdm, false);
 
-    // the stage of an open shipment is the one LOG supplies through IC-LOG-07. LOG places a
-    // parcel out for last-mile delivery on its courier round or its out-for-delivery event
-    // (BR-LOG-170), so the parcel here carries that event.
-    const onTheRoad = await repository('Shipment').insertAsync({
-      orderNumber: 'OP-2', trackingNumber: 'TRK-OP2', shippedDateUtc: new Date().toISOString(), deliveredDateUtc: null,
+    // where the order stage carries no operational code, the stage is the one LOG supplies for the
+    // first open shipment (BR-ORD-015), and the row also shows that shipment's own LOG stage.
+    // A parcel that has reached a hub is awaiting sorting (BR-LOG-170).
+    const atHub = await repository('Shipment').insertAsync({
+      orderNumber: 'OP-3', trackingNumber: 'TRK-OP3', shippedDateUtc: null, deliveredDateUtc: null,
     });
     await repository('TrackingEvent').insertAsync({
-      shipmentId: onTheRoad.id,
-      reference: 'TRK-OP2',
-      eventCode: 'OUT_FOR_DELIVERY',
+      shipmentId: atHub.id,
+      reference: 'TRK-OP3',
+      eventCode: 'ARRIVED_HUB',
       status: 'Applied',
       occurredOnUtc: new Date().toISOString(),
     });
-    const withShipment = await api.get('/api/admin-console/operations/orders', SESSIONS.operations);
-    const moved = withShipment.groups.find((g) => g.stage === 'OutForLastMile').orders.find((o) => o.orderNumber === 'OP-2');
-    assert.ok(moved, 'the LOG shipment stage wins over the order stage');
-    assert.match(moved.stageSuppliedBy, /IC-LOG-07/);
+    const withShipment = await api.get('/api/admin-console/operations/orders?outlet=Lilongwe%20Post%20Office', SESSIONS.operations);
+    const sorted = withShipment.groups.find((g) => g.stage === 'AwaitingSorting').orders.find((o) => o.orderNumber === 'OP-3');
+    assert.ok(sorted, `the LOG shipment stage fills the gap: ${JSON.stringify(withShipment.groups.map((g) => [g.stage, g.orders.map((o) => o.orderNumber)])).slice(0, 240)}`);
+    assert.match(sorted.stageSuppliedBy, /IC-LOG-07/);
+    assert.equal(sorted.shipmentStage, 'AwaitingSorting', 'and the shipment row carries the same LOG stage');
 
     const filtered = await api.get('/api/admin-console/operations/orders?outlet=Lilongwe%20Post%20Office', SESSIONS.operations);
     assert.equal(filtered.groups.flatMap((g) => g.orders).every((o) => o.outlet === 'Lilongwe Post Office'), true, 'filtered by outlet');

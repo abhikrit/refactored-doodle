@@ -34,7 +34,7 @@ const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(
 let n = 0;
 
 async function parcelAsync({
-  number, fulfilment = 'delivery', stage = 'Packed', events = [], outletId = null, carrier = null,
+  number, fulfilment = 'delivery', stage = 'Processing', events = [], outletId = null, carrier = null,
 }) {
   n += 1;
   const customer = await createCustomerAsync({
@@ -100,7 +100,7 @@ describe('PRD-TRK-009 outreach and outage notices', () => {
     assert.ok(preview.sample.some((s) => s.trackingNumber === held.shipment.trackingNumber));
 
     // the criteria the chapter names are all understood
-    const byCriteria = await matchAsync({ criteria: { orderStatus: 'Dispatched' } });
+    const byCriteria = await matchAsync({ criteria: { orderStatus: 'Processing' } });
     assert.ok(byCriteria.customers >= 1, 'order status');
     assert.equal((await matchAsync({ criteria: { carrier: 'nobody' } })).customers, 0, 'carrier');
     assert.equal((await matchAsync({ criteria: { lastEventCode: 'DELIVERED' } })).customers, 0, 'last event');

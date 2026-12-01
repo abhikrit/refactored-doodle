@@ -19,7 +19,7 @@ import { repository } from '../../../core/repository.js';
 import { authorizeAsync } from '../../../core/permissions.js';
 import { getSettingAsync } from '../../../core/settings.js';
 import { runProviders } from '../../../core/providers.js';
-import { STAGES as ORDER_STAGES } from '../../product-ord/services/orders.js';
+import { operationalStageForOrderAsync } from '../../product-ord/services/stages.js';
 
 const viewRepo = () => repository('SavedView');
 const draftRepo = () => repository('WorkDraft');
@@ -83,28 +83,36 @@ export async function operationalOrderViewAsync({ branch = null, outlet = null }
   const groups = Object.fromEntries(OPERATIONAL_STAGES.map((s) => [s, []]));
 
   for (const order of orders) {
-    const definition = ORDER_STAGES.find((s) => s.stage === order.stage);
-    const stage = definition?.operationalStage; // supplied by ORD (BR-ORD-015)
-    if (!stage || !groups[stage]) continue;
     if (outlet && order.pickupPointName !== outlet) continue;
     if (branch && order.branch !== branch) continue;
+    // BR-ORD-015: ORD supplies the operational stage of the order - the operational code of its
+    // stage, with the LOG shipment stage or the native shipment dates as fallback. ADM derives
+    // none of its own.
+    const supplied = await operationalStageForOrderAsync({ order });
+    const stage = supplied?.stage ?? null;
+    if (!stage || !groups[stage]) continue;
     const open = shipments.filter((s) => s.orderNumber === order.orderNumber && !s.deliveredDateUtc);
     let shipmentStage = null;
     if (open.length) {
-      // IC-LOG-07 GetOperationalStage, supplied by LOG (BR-LOG-170)
-      const supplied = await runProviders('IC-LOG-07', 'collect', { shipment: open[0] });
-      shipmentStage = supplied.find((r) => r.result?.stage)?.result?.stage ?? null;
+      // the stage of each open shipment is the one LOG supplies (IC-LOG-07, BR-LOG-170)
+      const fromLog = await runProviders('IC-LOG-07', 'collect', { shipment: open[0] });
+      shipmentStage = fromLog.find((r) => r.result?.stage)?.result?.stage ?? null;
     }
-    groups[shipmentStage && groups[shipmentStage] ? shipmentStage : stage].push({
+    groups[stage].push({
       orderNumber: order.orderNumber,
       customerEmail: order.customerEmail,
       total: order.orderTotal,
       stage: order.stage,
-      operationalStage: shipmentStage ?? stage,
-      stageSuppliedBy: shipmentStage ? 'PRD-LOG-011 (IC-LOG-07)' : 'PRD-ORD-002 (OrderStageDefinition.OperationalStage)',
+      operationalStage: stage,
+      stageSuppliedBy: supplied.from.includes('PRD-LOG-011')
+        ? 'PRD-LOG-011 (IC-LOG-07)'
+        : 'PRD-ORD-002 (OrderStageDefinition.OperationalStage)',
+      stageFrom: supplied.from,
+      shipmentStage,
+      shipmentStageSuppliedBy: shipmentStage ? 'PRD-LOG-011 (IC-LOG-07)' : null,
       outlet: order.pickupPointName ?? null,
       branch: order.branch ?? null,
-      logAction: shipmentStage ? `/admin/sales/shipments?order=${order.orderNumber}` : `/admin/sales/orders/${order.orderNumber}`,
+      logAction: open.length ? `/admin/sales/shipments?order=${order.orderNumber}` : `/admin/sales/orders/${order.orderNumber}`,
     });
   }
   return {

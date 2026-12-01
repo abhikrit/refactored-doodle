@@ -492,6 +492,40 @@ function OfflineDirectPayment({ order, onDone }) {
   );
 }
 
+/**
+ * PRD-ORD-003: every change staff make by hand carries a reason from the configured list, and a
+ * reason that asks for a comment is refused without one.
+ */
+function StageReason({ value, onChange }) {
+  const [codes, setCodes] = useState([]);
+  useEffect(() => {
+    api.get('/orders/reason-codes').then((d) => setCodes(d.codes ?? [])).catch(() => setCodes([]));
+  }, []);
+  const chosen = codes.find((c) => c.code === value.code) ?? null;
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <Select
+        aria-label="Reason for the change"
+        className="w-56"
+        value={value.code}
+        onChange={(e) => onChange({ ...value, code: e.target.value })}
+      >
+        <option value="">Choose a reason</option>
+        {codes.map((c) => <option key={c.code} value={c.code}>{c.text}</option>)}
+      </Select>
+      {chosen?.commentRequired ? (
+        <Input
+          aria-label="Comment for the change"
+          className="w-64"
+          placeholder="Say what happened"
+          value={value.comment}
+          onChange={(e) => onChange({ ...value, comment: e.target.value })}
+        />
+      ) : null}
+    </span>
+  );
+}
+
 export function AdminOrderDetails() {
   const { orderNumber } = useParams();
   const [order, setOrder] = useState(null);
@@ -499,8 +533,13 @@ export function AdminOrderDetails() {
   const [tab, setTab] = useState('info');
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [stageReason, setStageReason] = useState({ code: '', comment: '' });
+  const [history, setHistory] = useState(null);
 
-  const load = () => api.get(`/orders/${orderNumber}`).then(setOrder).catch(() => {});
+  const load = () => {
+    api.get(`/orders/${orderNumber}/history`).then(setHistory).catch(() => setHistory(null));
+    return api.get(`/orders/${orderNumber}`).then(setOrder).catch(() => {});
+  };
   useEffect(() => { load(); }, [orderNumber]);
   useEffect(() => {
     api.get(`/checkout-area/orders/${orderNumber}/address`).then(setAddressDetail).catch(() => {});
@@ -525,6 +564,7 @@ export function AdminOrderDetails() {
     { id: 'billing', label: 'Billing and shipping' },
     { id: 'products', label: 'Products', count: order.items.length },
     { id: 'shipments', label: 'Shipments', count: order.shipments.length },
+    { id: 'history', label: 'History and changes', count: (history?.history ?? []).length },
   ];
 
   return (
@@ -534,13 +574,22 @@ export function AdminOrderDetails() {
       actions={<ButtonBar backTo="/admin/sales/orders" />}
     >
       {notice && <Alert tone="info">{notice}</Alert>}
-      <Panel title="Stage" subtitle="Only the transitions in the state model are allowed; any other is rejected and logged">
+      <Panel title="Stage" subtitle="Only the moves the stage model declares are allowed; any other is refused and logged, and every change by hand carries a reason">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={order.stage === 'Delivered' ? 'green' : 'slate'}>{order.stage}</Badge>
+          <Badge tone={order.stage === 'Delivered' ? 'green' : 'slate'}>{order.stageName ?? order.stage}</Badge>
           <span className="text-nop-muted text-[12.5px]">→</span>
           {order.allowedTransitions.length === 0 && <span className="text-[12.5px] text-nop-muted">final stage</span>}
+          <StageReason value={stageReason} onChange={setStageReason} />
           {order.allowedTransitions.map((t) => (
-            <Button key={t} size="sm" variant="primary" disabled={busy} onClick={() => act(() => api.post(`/orders/${order.orderNumber}/advance`, { to: t }))}>
+            <Button
+              key={t}
+              size="sm"
+              variant="primary"
+              disabled={busy}
+              onClick={() => act(() => api.post(`/orders/${order.orderNumber}/change-stage`, {
+                to: t, reasonCode: stageReason.code, comment: stageReason.comment || null,
+              }))}
+            >
               {t}
             </Button>
           ))}
@@ -604,6 +653,73 @@ export function AdminOrderDetails() {
                   />
                 </div>
               )}
+            </div>
+          )}
+          {tab === 'history' && (
+            <div className="space-y-4 text-[13px]">
+              <div>
+                <h3 className="font-semibold mb-1.5">Stages</h3>
+                <Grid
+                  dense
+                  columns={[
+                    { key: 'stage', header: 'Stage' },
+                    { key: 'from', header: 'From', render: (h) => (h.from ?? '-') },
+                    { key: 'changedBy', header: 'By' },
+                    { key: 'how', header: 'How', render: (h) => (h.how ?? '-') },
+                    { key: 'changedOnUtc', header: 'When', render: (h) => new Date(h.changedOnUtc).toLocaleString('en-GB') },
+                  ]}
+                  rows={history?.history ?? []}
+                  rowKey={(h) => h.id}
+                />
+              </div>
+              <div>
+                <h3 className="font-semibold mb-1.5">Changes by hand</h3>
+                <Grid
+                  dense
+                  columns={[
+                    { key: 'action', header: 'Change' },
+                    { key: 'reasonCode', header: 'Reason' },
+                    { key: 'comment', header: 'Comment', render: (i) => (i.comment ?? '-') },
+                    { key: 'status', header: 'State' },
+                    { key: 'requestedBy', header: 'Asked by' },
+                    { key: 'approvedBy', header: 'Approved by', render: (i) => (i.approvedBy ?? '-') },
+                  ]}
+                  rows={history?.interventions ?? []}
+                  rowKey={(i) => i.id}
+                  empty="No change by hand."
+                />
+              </div>
+              <div>
+                <h3 className="font-semibold mb-1.5">Audit</h3>
+                <Grid
+                  dense
+                  columns={[
+                    { key: 'event', header: 'Entry' },
+                    { key: 'actor', header: 'Who' },
+                    { key: 'outcome', header: 'Outcome', render: (a) => (a.outcome ?? 'applied') },
+                    { key: 'atUtc', header: 'When', render: (a) => new Date(a.atUtc ?? a.createdOnUtc).toLocaleString('en-GB') },
+                  ]}
+                  rows={history?.audit?.entries ?? []}
+                  rowKey={(a) => a.id}
+                />
+                <p className="mt-2 text-[11.5px] text-nop-muted">
+                  Audit entries cannot be changed or removed by anyone.
+                </p>
+              </div>
+              <div>
+                <h3 className="font-semibold mb-1.5">Copies kept</h3>
+                <Grid
+                  dense
+                  columns={[
+                    { key: 'stage', header: 'At stage' },
+                    { key: 'createdOnUtc', header: 'Taken', render: (s2) => new Date(s2.createdOnUtc).toLocaleString('en-GB') },
+                    { key: 'readOnly', header: 'Read only', render: () => 'yes' },
+                  ]}
+                  rows={history?.snapshots ?? []}
+                  rowKey={(s2) => s2.id}
+                  empty="No copy has been kept yet."
+                />
+              </div>
             </div>
           )}
           {tab === 'billing' && (

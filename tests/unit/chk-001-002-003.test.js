@@ -748,7 +748,7 @@ describe('PRD-CHK-003 the checks before an order is placed', () => {
     // "the CHK-003 override calls the guards before the native method; the refusal raises an
     //  error carrying the guard message, the native method is not run"
     const order = await repository('Order').insertAsync({
-      orderNumber: 'CHK-HOLD-1', orderStatus: 'Processing', stage: 'Packed', orderTotal: 500, holdActive: true,
+      orderNumber: 'CHK-HOLD-1', orderStatus: 'Processing', stage: 'Processing', orderTotal: 500, holdActive: true,
     });
     registerOrderActionGuard({
       area: 'ORD',
@@ -797,7 +797,7 @@ describe('PRD-CHK-003 the checks before an order is placed', () => {
       fn: async () => { throw new Error('the code service is unreachable'); },
     });
     const order = await repository('Order').insertAsync({
-      orderNumber: 'CHK-CANCEL-1', orderStatus: 'Processing', stage: 'Packed', orderTotal: 900,
+      orderNumber: 'CHK-CANCEL-1', orderStatus: 'Processing', stage: 'Processing', orderTotal: 900,
     });
 
     const cancelled = await cancelOrderAsync({ orderNumber: 'CHK-CANCEL-1', reason: 'the shopper changed their mind' });

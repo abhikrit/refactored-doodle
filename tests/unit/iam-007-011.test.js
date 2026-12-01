@@ -207,10 +207,10 @@ describe('PRD-IAM-008 scoped permissions', () => {
     // "only orders of store S are listed"
     const officer = await byEmail('support@example.com');
     await repository('Order').insertAsync({
-      orderNumber: 'SC-1', storeId: 1, customerEmail: 'buyer@example.com', orderTotal: 100, stage: 'Placed',
+      orderNumber: 'SC-1', storeId: 1, customerEmail: 'buyer@example.com', orderTotal: 100, stage: 'Created',
     });
     await repository('Order').insertAsync({
-      orderNumber: 'SC-2', storeId: 2, customerEmail: 'buyer@example.com', orderTotal: 100, stage: 'Placed',
+      orderNumber: 'SC-2', storeId: 2, customerEmail: 'buyer@example.com', orderTotal: 100, stage: 'Created',
     });
     await api.post('/api/identity/scopes', {
       customerId: officer.id, permissionSystemName: 'Orders.OrdersView', dimension: 'store', values: [1],
@@ -296,10 +296,10 @@ describe('PRD-IAM-008 scoped permissions', () => {
     // "only orders whose assisted-order record or pickup point is outlet O are listed"
     const agent = await byEmail('agent.lilongwe@example.com') ?? await byEmail('operations@example.com');
     await repository('Order').insertAsync({
-      orderNumber: 'SC-3', storeId: 1, pickupPointName: 'Lilongwe Post Office', customerEmail: 'buyer@example.com', orderTotal: 50, stage: 'Placed',
+      orderNumber: 'SC-3', storeId: 1, pickupPointName: 'Lilongwe Post Office', customerEmail: 'buyer@example.com', orderTotal: 50, stage: 'Created',
     });
     await repository('Order').insertAsync({
-      orderNumber: 'SC-4', storeId: 1, pickupPointName: 'Blantyre Post Office', customerEmail: 'buyer@example.com', orderTotal: 50, stage: 'Placed',
+      orderNumber: 'SC-4', storeId: 1, pickupPointName: 'Blantyre Post Office', customerEmail: 'buyer@example.com', orderTotal: 50, stage: 'Created',
     });
     await api.post('/api/identity/scopes', {
       customerId: agent.id, permissionSystemName: 'Orders.OrdersView', dimension: 'outlet', values: ['Lilongwe Post Office'],
@@ -329,10 +329,10 @@ describe('PRD-IAM-008 scoped permissions', () => {
     // "U sees and changes only records of region R"
     const analyst = await byEmail('compliance@example.com');
     await repository('Order').insertAsync({
-      orderNumber: 'SC-5', storeId: 1, region: 'Central', customerEmail: 'buyer@example.com', orderTotal: 75, stage: 'Placed',
+      orderNumber: 'SC-5', storeId: 1, region: 'Central', customerEmail: 'buyer@example.com', orderTotal: 75, stage: 'Created',
     });
     await repository('Order').insertAsync({
-      orderNumber: 'SC-6', storeId: 1, region: 'Southern', customerEmail: 'buyer@example.com', orderTotal: 75, stage: 'Placed',
+      orderNumber: 'SC-6', storeId: 1, region: 'Southern', customerEmail: 'buyer@example.com', orderTotal: 75, stage: 'Created',
     });
     await api.post('/api/identity/scopes', {
       customerId: analyst.id, permissionSystemName: 'Orders.OrdersView', dimension: 'region', values: ['Central'],

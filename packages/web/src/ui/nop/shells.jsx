@@ -548,6 +548,7 @@ const ADMIN_NAV = [
       { label: 'My round (courier)', to: '/field/round' },
       { label: 'Payments', to: '/admin/sales/payments' },
       { label: 'Checkout exceptions', to: '/admin/sales/checkout-exceptions' },
+      { label: 'Order changes waiting for approval', to: '/admin/sales/order-changes' },
       { label: 'Orders placed at a counter', to: '/admin/sales/assisted-orders' },
       { label: 'Outlet payments', to: '/admin/outlet/payments' },
       { label: 'Reconciliation', to: '/admin/sales/reconciliation' },
@@ -592,6 +593,7 @@ const ADMIN_NAV = [
     children: [
       { label: 'Settings', to: '/admin/configuration/settings' },
       { label: 'Configuration packs', to: '/admin/configuration/packs' },
+      { label: 'Order stages and reasons', to: '/admin/configuration/order-stages' },
       { label: 'Change sets', to: '/admin/configuration/change-sets' },
       { label: 'Feature registry', to: '/admin/configuration/feature-registry' },
       { label: 'Product feeds', to: '/admin/configuration/feeds' },

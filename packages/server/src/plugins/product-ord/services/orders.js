@@ -1,47 +1,27 @@
-// ORD - order numbering, stages and the order console.
+// PRD-ORD-001 the order console and PRD-ORD-007 order numbering.
 //
-// ORD-007 order numbering uses the native OrderSettings.CustomOrderNumberMask; ORD-002 holds the
-// configurable stage model (OrderStageDefinition / Transition are new entities in the real build).
-// Only the transitions in the state model are allowed; anything else is rejected and logged
-// (module chapters section 8.2).
+// The stage model itself is PRD-ORD-002 (services/stages.js): it is a plugin entity loaded from the
+// configuration pack, so no stage name is written here. This file keeps the console's reads, the
+// order number and the one entry other modules use to move a stage, which runs the IC-CHK-07
+// order-action guards first.
 
 import { repository } from '../../../core/repository.js';
 import { getSettingAsync } from '../../../core/settings.js';
-import { auditAsync } from '../../../core/audit.js';
-import { publishAsync } from '../../../core/events.js';
 import { runProviders } from '../../../core/providers.js';
+import { publishAsync } from '../../../core/events.js';
+import {
+  stageModelAsync, initialStageAsync as modelInitialStageAsync, setStageAsync, autoAdvanceAsync,
+  stageSequenceAsync, operationalStageForOrderAsync,
+} from './stages.js';
 
 const orderRepo = () => repository('Order');
 
-// BR-ORD-015: each stage of the configurable model carries the operational stage the operations
-// console groups by (OrderStageDefinition.OperationalStage). ADM-007 reads it and derives none
-// of its own (AC-ADM-007-02-01); a closed stage has none.
-export const STAGES = [
-  {
-    stage: 'Placed', orderStatus: 'Pending', next: ['Accepted', 'Cancelled'], operationalStage: 'AwaitingPickup',
-  },
-  {
-    stage: 'Accepted', orderStatus: 'Processing', next: ['Packed', 'Cancelled'], operationalStage: 'AwaitingPickup',
-  },
-  {
-    stage: 'Packed', orderStatus: 'Processing', next: ['Dispatched', 'ReadyForPickup', 'Cancelled'], operationalStage: 'AwaitingSorting',
-  },
-  {
-    stage: 'Dispatched', orderStatus: 'Processing', next: ['Delivered'], operationalStage: 'OutForLastMile',
-  },
-  {
-    stage: 'ReadyForPickup', orderStatus: 'Processing', next: ['Delivered'], operationalStage: 'AwaitingDispatch',
-  },
-  {
-    stage: 'Delivered', orderStatus: 'Complete', next: [], operationalStage: null,
-  },
-  {
-    stage: 'Cancelled', orderStatus: 'Cancelled', next: [], operationalStage: null,
-  },
-];
+export {
+  stageModelAsync, autoAdvanceAsync, stageSequenceAsync, operationalStageForOrderAsync,
+};
 
-export async function initialStageAsync() {
-  return { stage: 'Placed', orderStatus: 'Pending' };
+export async function initialStageAsync(args = {}) {
+  return modelInitialStageAsync(args);
 }
 
 export async function nextOrderNumberAsync(storeId = 1) {
@@ -53,54 +33,47 @@ export async function nextOrderNumberAsync(storeId = 1) {
     .replace('{ID}', String(count));
 }
 
-/** Guarded stage change: the transition must exist, and IC-CHK-07 order-action guards run first. */
+/**
+ * The entry other modules use to move a stage. The IC-CHK-07 order-action guards run first (an
+ * active hold refuses the move), then PRD-ORD-002 applies the stage: the transition must be
+ * declared and the native status must be compatible.
+ */
 export async function advanceStageAsync({
-  orderNumber, to, actor = 'admin', actorRole = 'Administrators', reason = '',
+  orderNumber, to = null, event = null, actor = 'admin', actorRole = 'Administrators', reason = '',
+  storeId = 1,
 }) {
   const order = await orderRepo().getOneAsync((o) => o.orderNumber === orderNumber);
   if (!order) throw new Error('order not found');
-  const current = STAGES.find((s) => s.stage === order.stage);
-  if (!current || !current.next.includes(to)) {
-    await auditAsync({
-      event: 'AUD-ORD-002-02',
-      area: 'ORD',
-      feature: 'PRD-ORD-002',
-      entity: 'Order',
-      entityId: order.id,
-      actor,
-      actorRole,
-      outcome: 'rejected',
-      before: { stage: order.stage },
-      after: { stage: to },
-      note: 'transition not in the state model (module chapter section 8.2: any other transition is rejected and logged)',
-    });
-    return { ok: false, message: `${order.stage} -> ${to} is not an allowed transition`, allowed: current?.next ?? [] };
-  }
-  const guards = await runProviders('IC-CHK-07', 'firstFail', { order, to });
+  const guards = await runProviders('IC-CHK-07', 'firstFail', { order, to, event });
   const refused = guards.find((g) => g.result && g.result.ok === false);
-  if (refused) return { ok: false, message: refused.result.message };
+  if (refused) return { ok: false, message: refused.result.message, messageKey: refused.result.messageKey ?? null };
 
-  const target = STAGES.find((s) => s.stage === to);
-  const updated = await orderRepo().updateAsync({
-    ...order,
-    stage: to,
-    orderStatus: target.orderStatus,
-    shippingStatus: to === 'Dispatched' ? 'Shipped' : to === 'Delivered' ? 'Delivered' : to === 'ReadyForPickup' ? 'ReadyForPickup' : order.shippingStatus,
+  const moved = event !== null
+    ? await autoAdvanceAsync({
+      orderId: order.id, event, actor, storeId,
+    })
+    : await setStageAsync({
+      orderId: order.id,
+      to,
+      actor,
+      how: reason || `a stage change by ${actorRole}`,
+      storeId,
+    });
+  if (moved.ok !== true) {
+    return {
+      ok: false,
+      message: moved.message ?? moved.reason,
+      messageKey: moved.messageKey ?? null,
+      allowed: (await stageModelAsync({ storeId })).transitions
+        .filter((t) => t.from === order.stage)
+        .map((t) => t.to),
+      exception: moved.exception ?? null,
+    };
+  }
+  await publishAsync('OrderStageChangedEvent', {
+    order: moved.order, from: moved.from, to: moved.stage,
   });
-  await publishAsync('OrderStageChangedEvent', { order: updated, from: order.stage, to });
-  await auditAsync({
-    event: 'AUD-ORD-002-01',
-    area: 'ORD',
-    feature: 'PRD-ORD-002',
-    entity: 'Order',
-    entityId: order.id,
-    actor,
-    actorRole,
-    before: { stage: order.stage, orderStatus: order.orderStatus },
-    after: { stage: to, orderStatus: target.orderStatus },
-    note: reason || 'stage advanced from the order console (ORD-001)',
-  });
-  return { ok: true, order: updated };
+  return { ok: true, order: moved.order, stage: moved.stage, stageName: moved.stageName };
 }
 
 export async function ordersAsync(filter = {}) {
@@ -133,6 +106,8 @@ export async function orderAsync(orderNumber) {
     siblings: siblings.filter((s) => s.id !== order.id).map((s) => ({
       orderNumber: s.orderNumber, vendorName: s.vendorName, total: s.total, stage: s.stage,
     })),
-    allowedTransitions: STAGES.find((s) => s.stage === order.stage)?.next ?? [],
+    allowedTransitions: (await stageModelAsync()).transitions
+      .filter((t) => t.from === order.stage)
+      .map((t) => t.to),
   };
 }

@@ -69,7 +69,7 @@ async function shipmentAsync(m, { pickup = false, shippingMethodId = null, ship 
     customerId: buyer.id,
     customerEmail: buyer.email,
     storeId: 1,
-    stage: 'Dispatched',
+    stage: 'Shipped',
     total: 50,
     paymentMethodSystemName: 'Payments.CashOnDelivery',
     pickUpInStore: pickup,

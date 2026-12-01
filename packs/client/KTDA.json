@@ -231,7 +231,12 @@
     "How long before a certificate expires the shop warns is not stated (CAT-019); the warning period is unset, so the daily task warns nobody and says so",
     "Placement types, their fees and how many places there are are not stated (CAT-033); none is set up",
     "Feed targets are not stated (CAT-035); none is set up",
-    "Warehouses, their districts and their coordinates are not stated (INV-002); the rows here are synthetic and serve PRD-SRC-004 and PRD-LOG"
+    "Warehouses, their districts and their coordinates are not stated (INV-002); the rows here are synthetic and serve PRD-SRC-004 and PRD-LOG",
+    {
+      "item": "Order stage model, reason codes and acceptance window",
+      "source": "PRD-ORD \u00a710.2: \"Not stated (WF-006 logic not stated)\" for the stage model and reason codes; acceptance not stated",
+      "prototype": "the baseline of the b2b-trade vertical pack applies; this client pack states no model of its own"
+    }
   ],
   "_heldDecisionsVisibleToUsers": [
     "PH-INF",

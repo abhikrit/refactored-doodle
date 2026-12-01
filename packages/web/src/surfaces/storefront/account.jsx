@@ -427,6 +427,53 @@ export function AccountOrders() {
 }
 
 /**
+ * PRD-ORD-002 on the storefront order page: the stage the shop shows customers, with its date,
+ * and - where the shop asks for it - the button with which the buyer accepts a delivered order,
+ * which is what lets the seller be paid.
+ */
+function OrderStageAndAcceptance({ order, onDone }) {
+  const [stage, setStage] = useState(null);
+  const [answer, setAnswer] = useState(null);
+
+  useEffect(() => {
+    api.get(`/orders/${order.orderNumber}/stage`).then(setStage).catch(() => setStage(null));
+  }, [order.orderNumber, order.stage]);
+
+  const accept = async () => {
+    const res = await api.post(`/orders/${order.orderNumber}/accept`, {})
+      .catch((err) => err.data ?? { ok: false, message: err.message });
+    setAnswer(res);
+    if (res?.ok === true && onDone) onDone();
+  };
+
+  if (!stage?.shown) return null;
+  return (
+    <Panel title="Where your order is">
+      <KeyValue rows={[
+        ['Stage', <Badge tone={stage.name === 'Delivered' ? 'green' : 'slate'}>{stage.name}</Badge>],
+        ['Since', stage.changedOnUtc ? new Date(stage.changedOnUtc).toLocaleString('en-GB') : '-'],
+      ]}
+      />
+      {answer && (
+        <Alert tone={answer.ok === true ? 'success' : 'warning'} className="mt-3">
+          {answer.ok === true
+            ? 'Thank you. Your acceptance has been recorded.'
+            : (answer.message ?? 'The order could not be accepted.')}
+        </Alert>
+      )}
+      {order.stage === 'Delivered' && !answer?.ok && (
+        <div className="mt-3">
+          <Button variant="brand" size="sm" onClick={accept}>Accept this order</Button>
+          <p className="mt-2 text-[11.5px] text-nop-muted">
+            Accepting tells us the order arrived as it should, so the seller can be paid.
+          </p>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+/**
  * PRD-LOG-017 on the storefront order page (section 11.1: "change address or instructions before
  * dispatch; holding charge due"). The form is only offered while nothing has left the warehouse
  * and the change window the client set is still open; a change that would change the delivery fee
@@ -629,6 +676,8 @@ export function AccountOrderDetails() {
             </p>
 </Panel>
         )}
+
+        <OrderStageAndAcceptance order={order} onDone={load} />
 
         <DeliveryChanges order={order} onDone={load} />
 

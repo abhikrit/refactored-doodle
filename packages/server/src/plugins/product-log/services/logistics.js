@@ -212,10 +212,15 @@ export async function dispatchShipmentAsync({ trackingNumber, actor = 'logistics
   if (!shipment) throw new Error('shipment not found');
   const order = await repository('Order').getByIdAsync(shipment.orderId);
   await repository('Shipment').updateAsync({ ...shipment, shippedOnUtc: new Date().toISOString() });
-  const to = order.fulfilment === 'pickup' ? 'ReadyForPickup' : 'Dispatched';
-  const result = await advanceStageAsync({ orderNumber: order.orderNumber, to, actor, actorRole: 'Logistics' });
+  // the stage is PRD-ORD-002's: LOG names the native event and the stage model decides where the
+  // order goes, so no stage name is written here
+  const pickup = order.fulfilment === 'pickup';
+  const event = pickup ? 'ShipmentReadyForPickupEvent' : 'ShipmentSentEvent';
+  const result = await advanceStageAsync({
+    orderNumber: order.orderNumber, event, actor, actorRole: 'Logistics',
+  });
   await addTrackingEventAsync({
-    trackingNumber, code: to === 'ReadyForPickup' ? 'ArrivedAtOutlet' : 'Dispatched', description: to === 'ReadyForPickup' ? 'Arrived at the collection outlet' : 'Dispatched from the origin', location: 'In network',
+    trackingNumber, code: pickup ? 'ArrivedAtOutlet' : 'Dispatched', description: pickup ? 'Arrived at the collection outlet' : 'Dispatched from the origin', location: 'In network',
   });
   await publishAsync('ShipmentDispatchedEvent', { shipment, order });
   return { shipment, stage: result };
@@ -262,7 +267,9 @@ export async function handoverAsync({
       trackingNumber: shipment.trackingNumber, code: 'Delivered', description: order.fulfilment === 'pickup' ? 'Collected by the customer at the outlet' : 'Delivered', location: 'Destination',
     });
   }
-  const stage = await advanceStageAsync({ orderNumber, to: 'Delivered', actor, actorRole: 'Agent' });
+  const stage = await advanceStageAsync({
+    orderNumber, event: 'ShipmentDeliveredEvent', actor, actorRole: 'Agent',
+  });
   if (order.fulfilment === 'pickup') await markPickupCodeUsedAsync(orderNumber);
   await auditAsync({
     event: 'AUD-LOG-012-01',

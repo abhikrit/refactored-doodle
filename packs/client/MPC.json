@@ -419,6 +419,273 @@
         }
       ],
       "pickupFeeNote": "No collection fee is stated for either client, and CHK-005 says plainly that collection at an outlet carries no delivery fee, so the seeded tables charge nothing for it. The engine supports a collection fee per outlet and per service level where a client sets one."
+    },
+    "orderStages": {
+      "note": "AC-ORD-002-01-02: the stage list of REQ-MPC-FR-153. The names are the source's; the codes, the allowed moves, the native statuses each stage may coexist with, the auto-advance events and the ADM-007 operational codes are configuration the source does not state (MG-06), so they are prototype data kept here in the pack.",
+      "stages": [
+        {
+          "code": "Created",
+          "name": "Created",
+          "nativeStatuses": [
+            "Pending"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "OrderPlaced",
+          "operationalStage": "AwaitingPickup",
+          "isSnapshotStage": false,
+          "transitions": [
+            "AwaitingPayment",
+            "Paid",
+            "Processing",
+            "Cancelled"
+          ]
+        },
+        {
+          "code": "AwaitingPayment",
+          "name": "Awaiting Payment",
+          "nativeStatuses": [
+            "Pending"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "PaymentPending",
+          "operationalStage": "AwaitingPickup",
+          "isSnapshotStage": false,
+          "transitions": [
+            "Paid",
+            "Cancelled"
+          ]
+        },
+        {
+          "code": "Paid",
+          "name": "Paid",
+          "nativeStatuses": [
+            "Pending",
+            "Processing"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "OrderPaidEvent",
+          "operationalStage": "AwaitingPickup",
+          "isSnapshotStage": true,
+          "transitions": [
+            "Processing",
+            "Shipped",
+            "ReadyForPickup",
+            "Cancelled",
+            "Refunded"
+          ]
+        },
+        {
+          "code": "Processing",
+          "name": "Processing",
+          "nativeStatuses": [
+            "Processing"
+          ],
+          "visibleToCustomer": true,
+          "notify": false,
+          "autoEvent": null,
+          "operationalStage": "AwaitingDispatch",
+          "isSnapshotStage": false,
+          "transitions": [
+            "Shipped",
+            "ReadyForPickup",
+            "Cancelled"
+          ]
+        },
+        {
+          "code": "Shipped",
+          "name": "Shipped",
+          "nativeStatuses": [
+            "Processing"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "ShipmentSentEvent",
+          "operationalStage": "OutForLastMile",
+          "isSnapshotStage": false,
+          "transitions": [
+            "Delivered",
+            "Returned"
+          ]
+        },
+        {
+          "code": "ReadyForPickup",
+          "name": "Ready for Pickup",
+          "nativeStatuses": [
+            "Processing"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "ShipmentReadyForPickupEvent",
+          "operationalStage": null,
+          "isSnapshotStage": false,
+          "transitions": [
+            "Delivered",
+            "Returned"
+          ]
+        },
+        {
+          "code": "Delivered",
+          "name": "Delivered",
+          "nativeStatuses": [
+            "Processing",
+            "Complete"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "ShipmentDeliveredEvent",
+          "operationalStage": null,
+          "isSnapshotStage": false,
+          "isDeliveryStage": true,
+          "transitions": [
+            "Accepted",
+            "Completed",
+            "Returned"
+          ]
+        },
+        {
+          "code": "Accepted",
+          "name": "Accepted",
+          "nativeStatuses": [
+            "Processing",
+            "Complete"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": null,
+          "operationalStage": null,
+          "isSnapshotStage": true,
+          "transitions": [
+            "Completed",
+            "Returned"
+          ]
+        },
+        {
+          "code": "Completed",
+          "name": "Completed",
+          "nativeStatuses": [
+            "Complete"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "OrderStatusChangedEvent:Complete",
+          "operationalStage": null,
+          "isSnapshotStage": true,
+          "transitions": [
+            "Returned",
+            "Refunded"
+          ]
+        },
+        {
+          "code": "Cancelled",
+          "name": "Cancelled",
+          "nativeStatuses": [
+            "Cancelled"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "OrderStatusChangedEvent:Cancelled",
+          "operationalStage": null,
+          "isSnapshotStage": true,
+          "transitions": [
+            "Refunded"
+          ]
+        },
+        {
+          "code": "Returned",
+          "name": "Returned",
+          "nativeStatuses": [
+            "Processing",
+            "Complete"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "Return.Completed",
+          "operationalStage": null,
+          "isSnapshotStage": false,
+          "transitions": [
+            "Refunded"
+          ]
+        },
+        {
+          "code": "Refunded",
+          "name": "Refunded",
+          "nativeStatuses": [
+            "Processing",
+            "Complete",
+            "Cancelled"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "OrderRefundedEvent",
+          "operationalStage": null,
+          "isSnapshotStage": true,
+          "transitions": []
+        }
+      ],
+      "confirmationRule": "at-payment",
+      "acceptanceEnabled": true,
+      "acceptanceWindowDays": 7,
+      "snapshotStages": [
+        "Paid",
+        "Accepted",
+        "Completed",
+        "Cancelled",
+        "Refunded"
+      ]
+    },
+    "reasonCodes": {
+      "note": "AC-ORD-003-01-02 and REQ-MPC-FR-156: reason codes are required, but the list is not stated in source, so these are prototype data in the pack. Which of them need approval is configuration too.",
+      "codes": [
+        {
+          "code": "customer-request",
+          "text": "The customer asked for this change",
+          "commentRequired": false,
+          "needsApproval": false
+        },
+        {
+          "code": "stock-shortage",
+          "text": "The item is not available",
+          "commentRequired": false,
+          "needsApproval": false
+        },
+        {
+          "code": "address-correction",
+          "text": "The delivery address was wrong",
+          "commentRequired": false,
+          "needsApproval": false
+        },
+        {
+          "code": "price-correction",
+          "text": "The price or total was wrong",
+          "commentRequired": true,
+          "needsApproval": true
+        },
+        {
+          "code": "status-override",
+          "text": "The order status is being set by hand",
+          "commentRequired": true,
+          "needsApproval": true
+        },
+        {
+          "code": "data-entry-error",
+          "text": "A mistake was made when the order was keyed",
+          "commentRequired": true,
+          "needsApproval": false
+        },
+        {
+          "code": "fraud-check",
+          "text": "A risk or fraud check asks for this change",
+          "commentRequired": true,
+          "needsApproval": true
+        }
+      ],
+      "interventionsNeedingApproval": [
+        "EditOrderTotals",
+        "ChangeOrderStatus"
+      ]
     }
   },
   "_sources": {
@@ -458,7 +725,22 @@
     "How long before a certificate expires the shop warns is not stated (CAT-019); the warning period is unset, so the daily task warns nobody and says so",
     "Placement types, their fees and how many places there are are not stated (CAT-033); none is set up",
     "Feed targets are not stated (CAT-035); none is set up",
-    "Warehouses, their districts and their coordinates are not stated (INV-002); the rows here are synthetic and serve PRD-SRC-004 and PRD-LOG"
+    "Warehouses, their districts and their coordinates are not stated (INV-002); the rows here are synthetic and serve PRD-SRC-004 and PRD-LOG",
+    {
+      "item": "Order stage codes, allowed moves, native-status mapping, auto-advance events and operational codes",
+      "source": "PRD-ORD \u00a710.2 \"Stage model and auto-advance rules\": FR-153 states the stage names only",
+      "prototype": "entities.orderStages of this pack"
+    },
+    {
+      "item": "Reason codes and which interventions need approval",
+      "source": "PRD-ORD \u00a710.2 \"Reason codes; interventions needing approval; snapshot stages\": required by FR-156, list not stated",
+      "prototype": "entities.reasonCodes of this pack"
+    },
+    {
+      "item": "Order acceptance window",
+      "source": "PRD-ORD \u00a710.2 \"Acceptance enabled; acceptance window\": not stated for either client",
+      "prototype": "entities.orderStages.acceptanceWindowDays of this pack"
+    }
   ],
   "_heldDecisionsVisibleToUsers": [
     "FG-06",

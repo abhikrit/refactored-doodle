@@ -26,7 +26,7 @@ const G = messageGateways;
 let n = 0;
 
 async function parcelAsync({
-  number, fulfilment = 'delivery', stage = 'Dispatched', vendorId = null, events = [],
+  number, fulfilment = 'delivery', stage = 'Shipped', vendorId = null, events = [],
 }) {
   n += 1;
   const customer = await createCustomerAsync({
@@ -395,7 +395,7 @@ describe('PRD-TRK-010 seller shipment visibility', () => {
     const theirs = vendors[1] ?? await repository('Vendor').insertAsync({ name: 'Another seller' });
 
     const ours = await parcelAsync({
-      number: 'SEL-1', vendorId: mine.id, stage: 'Packed', events: ['SCAN_IN', 'POD'],
+      number: 'SEL-1', vendorId: mine.id, stage: 'Processing', events: ['SCAN_IN', 'POD'],
     });
     const other = await parcelAsync({ number: 'SEL-2', vendorId: theirs.id, events: ['SCAN_IN'] });
 

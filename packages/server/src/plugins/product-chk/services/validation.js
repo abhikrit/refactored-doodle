@@ -497,9 +497,13 @@ export async function cancelOrderAsync({
   const cancelled = await repository('Order').updateAsync({
     ...order,
     orderStatus: 'Cancelled',
-    stage: 'Cancelled',
     cancelledOnUtc: new Date().toISOString(),
     cancellationReason: reason,
+  });
+  // the native status is this module's; the stage that goes with it belongs to PRD-ORD-002, which
+  // moves it from its consumer of this event (BR-ORD-012). CHK writes no stage of its own.
+  await publishAsync('OrderStatusChangedEvent', {
+    order: cancelled, orderStatus: 'Cancelled', previousStatus, storeId,
   });
 
   const results = await runProviders('IC-CHK-08', 'collect', {

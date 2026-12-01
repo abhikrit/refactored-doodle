@@ -62,5 +62,237 @@
       "P2": 9,
       "P3": 2
     }
+  },
+  "entities": {
+    "orderStages": {
+      "note": "The configuration-pack row \"Order status model and reason codes\" is a vertical-then-client artefact (PRD-ORD \u00a710.1). No source states a stage model for this vertical, so this baseline is prototype data (P-5): a client pack replaces it.",
+      "stages": [
+        {
+          "code": "Created",
+          "name": "Created",
+          "nativeStatuses": [
+            "Pending"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "OrderPlaced",
+          "operationalStage": "AwaitingPickup",
+          "isSnapshotStage": false,
+          "transitions": [
+            "Paid",
+            "Cancelled"
+          ]
+        },
+        {
+          "code": "Paid",
+          "name": "Paid",
+          "nativeStatuses": [
+            "Pending",
+            "Processing"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "OrderPaidEvent",
+          "operationalStage": "AwaitingPickup",
+          "isSnapshotStage": true,
+          "transitions": [
+            "Shipped",
+            "ReadyForPickup",
+            "Cancelled",
+            "Refunded"
+          ]
+        },
+        {
+          "code": "Shipped",
+          "name": "Shipped",
+          "nativeStatuses": [
+            "Processing"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "ShipmentSentEvent",
+          "operationalStage": "OutForLastMile",
+          "isSnapshotStage": false,
+          "transitions": [
+            "Delivered",
+            "Returned"
+          ]
+        },
+        {
+          "code": "ReadyForPickup",
+          "name": "Ready for collection",
+          "nativeStatuses": [
+            "Processing"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "ShipmentReadyForPickupEvent",
+          "operationalStage": null,
+          "isSnapshotStage": false,
+          "transitions": [
+            "Delivered",
+            "Returned"
+          ]
+        },
+        {
+          "code": "Delivered",
+          "name": "Delivered",
+          "nativeStatuses": [
+            "Processing",
+            "Complete"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "ShipmentDeliveredEvent",
+          "operationalStage": null,
+          "isSnapshotStage": false,
+          "isDeliveryStage": true,
+          "transitions": [
+            "Accepted",
+            "Completed",
+            "Returned"
+          ]
+        },
+        {
+          "code": "Accepted",
+          "name": "Accepted",
+          "nativeStatuses": [
+            "Processing",
+            "Complete"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": null,
+          "operationalStage": null,
+          "isSnapshotStage": true,
+          "transitions": [
+            "Completed",
+            "Returned"
+          ]
+        },
+        {
+          "code": "Completed",
+          "name": "Completed",
+          "nativeStatuses": [
+            "Complete"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "OrderStatusChangedEvent:Complete",
+          "operationalStage": null,
+          "isSnapshotStage": true,
+          "transitions": [
+            "Returned",
+            "Refunded"
+          ]
+        },
+        {
+          "code": "Cancelled",
+          "name": "Cancelled",
+          "nativeStatuses": [
+            "Cancelled"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "OrderStatusChangedEvent:Cancelled",
+          "operationalStage": null,
+          "isSnapshotStage": true,
+          "transitions": [
+            "Refunded"
+          ]
+        },
+        {
+          "code": "Returned",
+          "name": "Returned",
+          "nativeStatuses": [
+            "Processing",
+            "Complete"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "Return.Completed",
+          "operationalStage": null,
+          "isSnapshotStage": false,
+          "transitions": [
+            "Refunded"
+          ]
+        },
+        {
+          "code": "Refunded",
+          "name": "Refunded",
+          "nativeStatuses": [
+            "Processing",
+            "Complete",
+            "Cancelled"
+          ],
+          "visibleToCustomer": true,
+          "notify": true,
+          "autoEvent": "OrderRefundedEvent",
+          "operationalStage": null,
+          "isSnapshotStage": true,
+          "transitions": []
+        }
+      ],
+      "confirmationRule": "at-payment",
+      "acceptanceEnabled": false,
+      "acceptanceWindowDays": null,
+      "snapshotStages": [
+        "Paid",
+        "Completed",
+        "Cancelled",
+        "Refunded"
+      ]
+    },
+    "reasonCodes": {
+      "note": "No source states reason codes for this vertical; a client pack replaces the list. FR-156 requires reasons for the Malawi Post client, whose own pack carries them.",
+      "codes": [
+        {
+          "code": "customer-request",
+          "text": "The customer asked for this change",
+          "commentRequired": false,
+          "needsApproval": false
+        },
+        {
+          "code": "stock-shortage",
+          "text": "The item is not available",
+          "commentRequired": false,
+          "needsApproval": false
+        },
+        {
+          "code": "address-correction",
+          "text": "The delivery address was wrong",
+          "commentRequired": false,
+          "needsApproval": false
+        },
+        {
+          "code": "price-correction",
+          "text": "The price or total was wrong",
+          "commentRequired": true,
+          "needsApproval": true
+        },
+        {
+          "code": "status-override",
+          "text": "The order status is being set by hand",
+          "commentRequired": true,
+          "needsApproval": true
+        },
+        {
+          "code": "data-entry-error",
+          "text": "A mistake was made when the order was keyed",
+          "commentRequired": true,
+          "needsApproval": false
+        },
+        {
+          "code": "fraud-check",
+          "text": "A risk or fraud check asks for this change",
+          "commentRequired": true,
+          "needsApproval": true
+        }
+      ],
+      "interventionsNeedingApproval": [
+        "EditOrderTotals",
+        "ChangeOrderStatus"
+      ]
+    }
   }
 }

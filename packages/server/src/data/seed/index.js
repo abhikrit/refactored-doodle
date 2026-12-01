@@ -742,6 +742,33 @@ async function seedInnerAsync({ clientId, report }) {
   // quota and the template analytics are seeded against the catalogue above.
   const adm = await seedAdmAsync({ clientId });
 
+  // PRD-ORD-002 and PRD-ORD-003: the order stage model and the reason codes are configuration
+  // (the pack row "Order status model and reason codes"), so they are installed from the pack the
+  // platform applied, never written in code.
+  const stageModel = report.entities?.orderStages ?? null;
+  if (stageModel) {
+    const { saveStageModelAsync } = await import('../../plugins/product-ord/services/stages.js');
+    await saveStageModelAsync({
+      stages: stageModel.stages ?? [],
+      confirmationRule: stageModel.confirmationRule ?? null,
+      acceptanceEnabled: stageModel.acceptanceEnabled ?? null,
+      acceptanceWindowDays: stageModel.acceptanceWindowDays ?? null,
+      snapshotStages: stageModel.snapshotStages ?? null,
+      storeId: 1,
+      system: true,
+    });
+  }
+  const reasonBlock = report.entities?.reasonCodes ?? null;
+  if (reasonBlock) {
+    const { saveReasonCodeAsync } = await import('../../plugins/product-ord/services/interventions.js');
+    for (const code of reasonBlock.codes ?? []) {
+      // eslint-disable-next-line no-await-in-loop
+      await saveReasonCodeAsync({ ...code, storeId: 1, system: true });
+    }
+    const { saveSettingAsync } = await import('../../core/settings.js');
+    await saveSettingAsync('ord.interventionsneedingapproval', reasonBlock.interventionsNeedingApproval ?? [], 1);
+  }
+
   return {
     clientId,
     counts: {
@@ -758,6 +785,8 @@ async function seedInnerAsync({ clientId, report }) {
       scheduleTasks: (await repository('ScheduleTask').getAllAsync()).length,
       logEntries: (await repository('Log').getAllAsync()).length,
       widgets: (await repository('Widget').getAllAsync()).length,
+      orderStages: (await repository('OrderStageDefinition').getAllAsync()).length,
+      reasonCodes: (await repository('ReasonCode').getAllAsync()).length,
       ...adm,
     },
     placeholders: catalogue.placeholders ?? [],

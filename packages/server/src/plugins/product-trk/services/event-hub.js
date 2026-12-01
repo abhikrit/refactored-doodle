@@ -403,21 +403,29 @@ async function applyNativeStateAsync({ event, shipment, eventCode }) {
     }
   }
 
-  const stages = { ShipAsync: 'Dispatched', ReadyForPickupAsync: 'ReadyForPickup', DeliverAsync: 'Delivered' };
-  const target = stages[call];
+  // the native call names the event; where that event leads is PRD-ORD-002's stage model
+  const events = {
+    ShipAsync: 'ShipmentSentEvent',
+    ReadyForPickupAsync: 'ShipmentReadyForPickupEvent',
+    DeliverAsync: 'ShipmentDeliveredEvent',
+  };
+  const nativeEvent = events[call];
 
   return withLockAsync(SHIPMENT_LOCK(shipment.id), async () => {
     const fresh = await repository('Order').getByIdAsync(order.id);
-    // AC-TRK-002-01-08: native shipment state never moves backwards
-    const order0 = ['Placed', 'Paid', 'Packed', 'Dispatched', 'ReadyForPickup', 'Delivered'];
-    if (order0.indexOf(target) <= order0.indexOf(fresh.stage)) {
+    const { stageForEventAsync, stageSequenceAsync } = await import('../../product-ord/services/stages.js');
+    const target = (await stageForEventAsync({ event: nativeEvent }))?.code ?? null;
+    // AC-TRK-002-01-08: native shipment state never moves backwards. The order of the stages is
+    // the one the stage model declares, so no list of stage names is kept here.
+    const sequence = await stageSequenceAsync();
+    if (target === null || sequence.indexOf(target) <= sequence.indexOf(fresh.stage)) {
       return {
         called: null, reason: `the order is already ${fresh.stage}`, neverBackwards: true, lockKey: SHIPMENT_LOCK(shipment.id),
       };
     }
     const { advanceStageAsync } = await import('../../product-ord/services/orders.js');
     const result = await advanceStageAsync({
-      orderNumber: fresh.orderNumber, to: target, actor: 'tracking hub', actorRole: 'System', reason: `tracking event ${eventCode}`,
+      orderNumber: fresh.orderNumber, event: nativeEvent, actor: 'tracking hub', actorRole: 'System', reason: `tracking event ${eventCode}`,
     });
     if (result.ok !== true) {
       // the owner refused: the event stays Applied and the refusal waits in the queue

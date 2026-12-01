@@ -6,8 +6,21 @@ import { Router } from 'express';
 import { definePlugin } from '../../core/plugin-host.js';
 import { registerPlacementParticipant } from '../product-chk/services/validation.js';
 import {
-  ordersAsync, orderAsync, advanceStageAsync, STAGES,
+  ordersAsync, orderAsync, advanceStageAsync,
 } from './services/orders.js';
+import {
+  stageModelAsync, saveStageModelAsync, changeStageAsync, autoAdvanceAsync, stageHistoryAsync,
+  stageExceptionsAsync, runStageExceptionTaskAsync, registerStatusChangeFilter,
+  customerStageAsync, registerOrdEventCodesAsync, recordAcceptanceAsync,
+  runAcceptanceWindowTaskAsync, confirmIfRuleMetAsync, operationalStageForOrderAsync,
+  validateLineTransitionAsync, registerLineStageContract, completeWithoutShipmentAsync,
+  ensureStageModelAsync, CONFIRMATION_RULES, registerStageConsumers,
+} from './services/stages.js';
+import {
+  reasonCodesAsync, saveReasonCodeAsync, recordInterventionAsync, decideInterventionAsync,
+  interventionsAsync, deleteOrderNoteAsync, orderAuditAsync, snapshotsAsync,
+  registerOrderEditFilter, GUARDED_ACTIONS,
+} from './services/interventions.js';
 import { shipmentGuardsRegistered } from './services/shipment-guard.js';
 import { currentCustomerAsync } from '../product-iam/services/identity.js';
 
@@ -59,8 +72,141 @@ export default definePlugin({
       startupOrder: 3000,
       note: 'Shipment-guard host: calls the IC-ORD-11 providers and refuses the insert on the first refusal (BR-ORD-055).',
     });
+    // PRD-ORD-002: the event codes ORD sends through PRD-TRK-005 (IC-TRK-04), the filters on the
+    // native order actions (BR-ORD-020) and the line-stage contract (IC-ORD-10)
+    await registerOrdEventCodesAsync();
+    registerOrderEditFilter();
+    registerStatusChangeFilter();
+    registerLineStageContract();
+    // BR-ORD-012: the auto-advance consumers of the native events
+    registerStageConsumers();
+
     const r = Router();
-    r.get('/stages', (req, res) => res.json(STAGES));
+    r.get('/stages', async (req, res, next) => {
+      try {
+        const model = await stageModelAsync({ storeId: req.storeId ?? 1 });
+        res.json({
+          stages: model.stages,
+          transitions: model.transitions,
+          confirmationRules: CONFIRMATION_RULES,
+          fromPack: true,
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/stages', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveStageModelAsync({
+          ...(req.body ?? {}), customer, storeId: req.storeId ?? 1, source: 'the administration screen',
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/stage-exceptions', async (req, res, next) => {
+      try {
+        res.json({ exceptions: await stageExceptionsAsync({ storeId: req.storeId ?? 1 }) });
+      } catch (err) { next(err); }
+    });
+    r.post('/stage-exceptions/retry', async (req, res, next) => {
+      try { res.json(await runStageExceptionTaskAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+    r.get('/reason-codes', async (req, res, next) => {
+      try { res.json({ codes: await reasonCodesAsync({ storeId: req.storeId ?? 1 }) }); } catch (err) { next(err); }
+    });
+    r.post('/reason-codes', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveReasonCodeAsync({ ...(req.body ?? {}), customer, storeId: req.storeId ?? 1 });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/interventions', async (req, res, next) => {
+      try {
+        res.json({
+          interventions: await interventionsAsync({
+            storeId: req.storeId ?? 1, status: req.query.status ?? null,
+          }),
+          guardedActions: GUARDED_ACTIONS,
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/interventions/:id/decide', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await decideInterventionAsync({
+          ...(req.body ?? {}), interventionId: req.params.id, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/native-action', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const filters = ctx.providers.providers('BR-ORD-020 action filter');
+        const answers = [];
+        for (const filter of filters) {
+          // eslint-disable-next-line no-await-in-loop
+          answers.push(await filter.fn({ ...(req.body ?? {}), customer, storeId: req.storeId ?? 1 }));
+        }
+        const refused = answers.find((a) => a.allowed === false);
+        res.status(refused ? 400 : 200).json(refused ?? answers[0] ?? { allowed: true });
+      } catch (err) { next(err); }
+    });
+    r.get('/:orderNumber/stage', async (req, res, next) => {
+      try {
+        res.json(await customerStageAsync({
+          orderNumber: req.params.orderNumber, storeId: req.storeId ?? 1,
+        }) ?? { shown: false });
+      } catch (err) { next(err); }
+    });
+    r.get('/:orderNumber/history', async (req, res, next) => {
+      try {
+        const order = await orderAsync(req.params.orderNumber);
+        if (!order) { res.status(404).json({ message: 'order not found' }); return; }
+        res.json({
+          history: await stageHistoryAsync(order.id),
+          interventions: await interventionsAsync({ orderId: order.id, storeId: req.storeId ?? 1 }),
+          audit: await orderAuditAsync({ orderId: order.id }),
+          snapshots: await snapshotsAsync(order.id),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/:orderNumber/change-stage', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await changeStageAsync({
+          ...(req.body ?? {}),
+          orderNumber: req.params.orderNumber,
+          customer,
+          storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/:orderNumber/accept', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await recordAcceptanceAsync({
+          orderNumber: req.params.orderNumber,
+          acceptedBy: customer?.email ?? 'buyer',
+          customer,
+          storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/acceptance-window-task', async (req, res, next) => {
+      try { res.json(await runAcceptanceWindowTaskAsync({ storeId: req.storeId ?? 1 })); } catch (err) { next(err); }
+    });
+    r.post('/notes/:id/delete', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await deleteOrderNoteAsync({
+          ...(req.body ?? {}), noteId: req.params.id, customer, storeId: req.storeId ?? 1,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
     r.get('/shipment-guards', (req, res) => res.json({
       ok: true,
       host: 'PRD-ORD-010',
@@ -99,6 +245,10 @@ export default definePlugin({
       } catch (err) { next(err); }
     });
     ctx.addRouter('/api/orders', r);
-    ctx.declare({ built: true, owns: ['PRD-ORD-001', 'PRD-ORD-002', 'PRD-ORD-007'], note: 'order console, stage model and order numbering are built in Session 0' });
+    ctx.declare({
+      built: true,
+      owns: ['PRD-ORD-001', 'PRD-ORD-002', 'PRD-ORD-003', 'PRD-ORD-007'],
+      note: 'the order console, the configurable stage model from the pack, interventions with reason codes and order numbering',
+    });
   },
 });

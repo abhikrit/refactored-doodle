@@ -31,7 +31,7 @@ let sequence = 0;
 
 /** An order with a shipment, ready to receive tracking events. */
 async function parcelAsync({
-  number, fulfilment = 'delivery', stage = 'Packed', serviceLevel = 'standard', email = null,
+  number, fulfilment = 'delivery', stage = 'Processing', serviceLevel = 'standard', email = null,
 }) {
   sequence += 1;
   const customer = await createCustomerAsync({
@@ -152,7 +152,7 @@ describe('PRD-TRK-002 receiving and applying events', () => {
     assert.equal(unmappedForThisSource.results[0].status, 'Rejected', 'a code of another source is not mapped here');
 
     const after = await repository('Order').getByIdAsync(order.id);
-    assert.equal(after.stage, 'Dispatched', 'the stage moved once, through the owner');
+    assert.equal(after.stage, 'Shipped', 'the stage moved once, through the owner');
     assert.ok(lockHistory().some((l) => l.key === `shipment-${shipment.id}`), 'under the named shipment lock');
   });
 
@@ -231,7 +231,7 @@ describe('PRD-TRK-002 receiving and applying events', () => {
     }]);
     assert.equal(first.results[0].nativeState.called, 'ShipAsync');
     assert.equal(first.results[0].nativeState.lockKey, `shipment-${shipment.id}`);
-    assert.equal((await repository('Order').getByIdAsync(order.id)).stage, 'Dispatched');
+    assert.equal((await repository('Order').getByIdAsync(order.id)).stage, 'Shipped');
     assert.ok((await repository('Shipment').getByIdAsync(shipment.id)).shippedOnUtc, 'ShippedDateUtc is set');
 
     const second = await post('scanner-app', [{
@@ -268,7 +268,7 @@ describe('PRD-TRK-002 receiving and applying events', () => {
     assert.equal((await repository('Order').getByIdAsync(pickup.order.id)).stage, 'Delivered');
 
     // a carrier DELIVERED where the service level needs a signature is not proof
-    const signature = await parcelAsync({ number: 'HUB-7S', stage: 'Dispatched', serviceLevel: 'signature-required' });
+    const signature = await parcelAsync({ number: 'HUB-7S', stage: 'Shipped', serviceLevel: 'signature-required' });
     const refused = await post('carrier-api', [{
       sourceEventId: 'RP-3', reference: signature.shipment.trackingNumber, code: 'delivered', eventTimeUtc: '2026-03-07T13:00:00.000Z',
     }]);
@@ -276,11 +276,11 @@ describe('PRD-TRK-002 receiving and applying events', () => {
     assert.equal(refused.results[0].nativeState.called, null);
     assert.equal(refused.results[0].nativeState.rule, 'BR-LOG-080');
     assert.match(refused.results[0].nativeState.reason, /courier confirmation/);
-    assert.equal((await repository('Order').getByIdAsync(signature.order.id)).stage, 'Dispatched', 'the order is not delivered');
+    assert.equal((await repository('Order').getByIdAsync(signature.order.id)).stage, 'Shipped', 'the order is not delivered');
     assert.ok((await api.get('/api/tracking-hub/state-refusals', SESSIONS.logistics)).length >= 1, 'and the refusal waits in the queue');
 
     // where the service level accepts it, the same event delivers
-    const standard = await parcelAsync({ number: 'HUB-7C', stage: 'Dispatched' });
+    const standard = await parcelAsync({ number: 'HUB-7C', stage: 'Shipped' });
     const accepted = await post('carrier-api', [{
       sourceEventId: 'RP-4', reference: standard.shipment.trackingNumber, code: 'delivered', eventTimeUtc: '2026-03-07T14:00:00.000Z',
     }]);
@@ -289,7 +289,7 @@ describe('PRD-TRK-002 receiving and applying events', () => {
 
   test('AC-TRK-002-01-08', async () => {
     // "the timeline is ordered by event time; native shipment state never moves backwards"
-    const { shipment, order } = await parcelAsync({ number: 'HUB-8', stage: 'Dispatched' });
+    const { shipment, order } = await parcelAsync({ number: 'HUB-8', stage: 'Shipped' });
     await post('scanner-app', [{
       sourceEventId: 'O-3', reference: shipment.trackingNumber, code: 'POD', eventTimeUtc: '2026-03-08T16:00:00.000Z',
     }]);
@@ -502,7 +502,7 @@ describe('PRD-TRK-002 dictionary, rejections, alerts and search', () => {
   test('AC-TRK-002-05-01', async () => {
     // "matching shipments are listed and each opens its full timeline, scan alerts and
     //  notification log (TRK-007)"
-    const { shipment, order, customer } = await parcelAsync({ number: 'HUB-SEARCH', stage: 'Dispatched' });
+    const { shipment, order, customer } = await parcelAsync({ number: 'HUB-SEARCH', stage: 'Shipped' });
     await post('scanner-app', [{
       sourceEventId: 'F-1', reference: shipment.trackingNumber, code: 'LOAD', eventTimeUtc: new Date().toISOString(),
     }]);
@@ -547,7 +547,7 @@ describe('PRD-TRK-012 shipment and pickup messages', () => {
   test('AC-TRK-012-01-02', async () => {
     // "template ShipmentOutForDelivery.CustomerNotification is sent once per shipment, with the
     //  delivery OTP where the service level requires it"
-    const plain = await parcelAsync({ number: 'MSG-OFD', stage: 'Dispatched' });
+    const plain = await parcelAsync({ number: 'MSG-OFD', stage: 'Shipped' });
     const first = await post('scanner-app', [{
       sourceEventId: 'OFD-1', reference: plain.shipment.trackingNumber, code: 'LOAD', eventTimeUtc: '2026-03-11T06:00:00.000Z',
     }]);
@@ -565,7 +565,7 @@ describe('PRD-TRK-012 shipment and pickup messages', () => {
     assert.equal(again.results[0].status, 'Applied');
 
     // with the code where the service level requires it (LOG-012)
-    const otp = await parcelAsync({ number: 'MSG-OFD-OTP', stage: 'Dispatched', serviceLevel: 'otp-on-delivery' });
+    const otp = await parcelAsync({ number: 'MSG-OFD-OTP', stage: 'Shipped', serviceLevel: 'otp-on-delivery' });
     await repository('PickupCode').insertAsync({ orderId: otp.order.id, code: 'OTP-7781', used: false });
     const withOtp = await post('scanner-app', [{
       sourceEventId: 'OFD-3', reference: otp.shipment.trackingNumber, code: 'LOAD', eventTimeUtc: '2026-03-11T08:00:00.000Z',
@@ -577,7 +577,7 @@ describe('PRD-TRK-012 shipment and pickup messages', () => {
 
   test('AC-TRK-012-01-03', async () => {
     // "ShipmentDelivered.CustomerNotification is sent on the channels of its definition"
-    const { shipment, order } = await parcelAsync({ number: 'MSG-DEL', stage: 'Dispatched' });
+    const { shipment, order } = await parcelAsync({ number: 'MSG-DEL', stage: 'Shipped' });
     const delivered = await post('scanner-app', [{
       sourceEventId: 'DEL-1', reference: shipment.trackingNumber, code: 'POD', eventTimeUtc: '2026-03-12T10:00:00.000Z',
     }]);
@@ -596,7 +596,7 @@ describe('PRD-TRK-012 shipment and pickup messages', () => {
 
   test('AC-TRK-012-01-04', async () => {
     // "no second message is sent for that shipment and event (BR-TRK-022)"
-    const { shipment } = await parcelAsync({ number: 'MSG-ONCE', stage: 'Dispatched' });
+    const { shipment } = await parcelAsync({ number: 'MSG-ONCE', stage: 'Shipped' });
     await post('scanner-app', [{
       sourceEventId: 'ONCE-1', reference: shipment.trackingNumber, code: 'POD', eventTimeUtc: '2026-03-13T10:00:00.000Z',
     }]);
@@ -622,7 +622,7 @@ describe('PRD-TRK-012 shipment and pickup messages', () => {
     await saveSettingAsync('trk.pickup.identificationtext', 'Bring the national ID you ordered with.', 0);
     await saveSettingAsync('trk.pickup.holdingdays', 10, 0);
 
-    const pickup = await parcelAsync({ number: 'MSG-READY', fulfilment: 'pickup', stage: 'Packed' });
+    const pickup = await parcelAsync({ number: 'MSG-READY', fulfilment: 'pickup', stage: 'Processing' });
     await repository('Order').updateAsync({ ...pickup.order, pickupPointId: point.id, readyForPickupOnUtc: new Date().toISOString() });
     await repository('PickupCode').insertAsync({ orderId: pickup.order.id, code: 'PX-9931', used: false });
 
@@ -645,7 +645,7 @@ describe('PRD-TRK-012 shipment and pickup messages', () => {
     // "template ShipmentDeliveryAttemptFailed.CustomerNotification is sent with the reason text
     //  and a signed link to the LOG-013 rescheduling page"
     await repository('ReasonCode').insertAsync({ code: 'NO_ONE_HOME', name: 'Nobody was at the address', area: 'LOG' });
-    const { shipment } = await parcelAsync({ number: 'MSG-FAIL', stage: 'Dispatched' });
+    const { shipment } = await parcelAsync({ number: 'MSG-FAIL', stage: 'Shipped' });
     const failed = await post('scanner-app', [{
       sourceEventId: 'FAIL-1', reference: shipment.trackingNumber, code: 'FAIL', eventTimeUtc: '2026-03-14T15:00:00.000Z', reasonCode: 'NO_ONE_HOME',
     }]);
