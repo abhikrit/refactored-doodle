@@ -609,6 +609,7 @@ const ADMIN_NAV = [
       { label: 'Newsletter and campaigns', to: '/admin/promotions/newsletter' },
       { label: 'Pop-ups', to: '/admin/promotions/popups' },
       { label: 'Partners and referrals', to: '/admin/promotions/partners' },
+      { label: 'Subsidy schemes', to: '/admin/promotions/subsidy-schemes' },
     ],
   },
   {
@@ -715,6 +716,7 @@ const ADMIN_NAV = [
       { label: 'E-mail accounts', to: '/admin/configuration/email-accounts' },
       { label: 'Fiscal calendar', to: '/admin/configuration/fiscal-calendar' },
       { label: 'Translation management', to: '/admin/configuration/translation' },
+      { label: 'Financial partners', to: '/admin/configuration/finance-partners' },
       { label: 'Payment methods', to: '/admin/configuration/payment-methods' },
       { label: 'Payment methods and routing rules', to: '/admin/configuration/payment-routing' },
       { label: 'Fee schedules', to: '/admin/configuration/fee-schedules' },

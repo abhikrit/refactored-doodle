@@ -644,6 +644,102 @@ function identityServiceAdapter({ systemName, name, feature = 'PRD-EGV-007' }) {
   };
 }
 
+
+/**
+ * The financial-services partners, PRD-FIN section 12.1. No lender, insurer, service provider or
+ * programme registry is named in the source, so each mock is the shape of the contract only:
+ * IC-FIN-01 (lender), IC-FIN-02 (insurer), IC-FIN-03 (service provider) and IC-FIN-04 (registry).
+ */
+function lenderAdapter({ systemName, name, feature = 'PRD-FIN-001' }) {
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'finance-lender',
+    interfaceName: 'ILenderConnector (IC-FIN-01)',
+    operations: ['SubmitApplication', 'WithdrawConsent', 'StatusCallback', 'ReportRepayment', 'ShareInvoice'],
+    submitApplicationAsync: async (request) => guarded(systemName, 'SubmitApplication', request, async () => ({
+      status: 'received', reference: ref('APP-'), categoriesReceived: Object.keys(request?.dataSet ?? {}),
+    })),
+    withdrawConsentAsync: async (request) => guarded(systemName, 'WithdrawConsent', request, async () => ({
+      status: 'acknowledged', consentReference: request?.consentReference ?? null,
+    })),
+    reportRepaymentAsync: async (request) => guarded(systemName, 'ReportRepayment', request, async () => ({
+      status: 'acknowledged', reference: ref('REP-'), amount: request?.amount ?? null,
+    })),
+    shareInvoiceAsync: async (request) => guarded(systemName, 'ShareInvoice', request, async () => ({
+      status: 'received', reference: ref('INV-'),
+    })),
+    // the callback the partner posts back is signed; an unsigned or wrong signature is refused
+    verifyCallbackAsync: async (request) => guarded(systemName, 'StatusCallback', request, async () => ({
+      valid: request?.signature === `sig-${request?.referralId}`,
+    })),
+  };
+}
+
+function insurerAdapter({ systemName, name, feature = 'PRD-FIN-003' }) {
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'finance-insurer',
+    interfaceName: 'IInsurerConnector (IC-FIN-02)',
+    operations: ['IssuePolicy', 'CancelPolicy', 'SubmitClaim', 'ClaimStatus'],
+    issuePolicyAsync: async (request) => guarded(systemName, 'IssuePolicy', request, async () => ({
+      status: 'issued', policyNumber: ref('POL-'), orderReference: request?.orderReference ?? null,
+    })),
+    cancelPolicyAsync: async (request) => guarded(systemName, 'CancelPolicy', request, async () => ({
+      status: 'cancelled', policyNumber: request?.policyNumber ?? null,
+    })),
+    submitClaimAsync: async (request) => guarded(systemName, 'SubmitClaim', request, async () => ({
+      status: 'received', claimReference: ref('CLM-'), evidence: (request?.evidence ?? []).length,
+    })),
+    verifyCallbackAsync: async (request) => guarded(systemName, 'ClaimStatus', request, async () => ({
+      valid: request?.signature === `sig-${request?.referralId}`,
+    })),
+  };
+}
+
+function partnerServiceAdapter({ systemName, name, feature = 'PRD-FIN-005' }) {
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'finance-service',
+    interfaceName: 'IPartnerServiceConnector (IC-FIN-03)',
+    operations: ['ValidateAccount', 'Fulfil'],
+    validateAccountAsync: async (request) => guarded(systemName, 'ValidateAccount', request, async () => {
+      const reference = String(request?.accountReference ?? '');
+      if (!reference || reference.startsWith('BAD')) return { valid: false, reason: 'the provider did not accept the reference' };
+      return { valid: true, accountName: `Account ${reference}` };
+    }),
+    fulfilAsync: async (request) => guarded(systemName, 'Fulfil', request, async () => ({
+      status: 'fulfilled', receiptReference: ref('RCT-'), amount: request?.amount ?? null,
+    })),
+  };
+}
+
+function programmeRegistryAdapter({ systemName, name, feature = 'PRD-FIN-004' }) {
+  return {
+    systemName,
+    name,
+    feature,
+    category: 'finance-registry',
+    interfaceName: 'IProgrammeRegistry (IC-FIN-04)',
+    operations: ['CheckEligibility'],
+    checkEligibilityAsync: async (request) => guarded(systemName, 'CheckEligibility', request, async () => {
+      const id = String(request?.identifiers?.farmerNumber ?? request?.identifiers?.nationalId ?? '');
+      if (!id) return { result: 'Not eligible', reason: 'no identifier was given' };
+      if (id.startsWith('NOT')) return { result: 'Not eligible' };
+      return {
+        result: 'Eligible',
+        reference: ref('ELG-'),
+        expiresOnUtc: new Date(Date.now() + 365 * 86400000).toISOString(),
+      };
+    }),
+  };
+}
+
 /** The master-data sources of PRD-INT-010: outlets, service catalogue and tariffs. */
 function masterDataAdapter({ systemName, name, feature }) {
   return {
@@ -1238,6 +1334,12 @@ const adapters = [
     systemName: 'Identity.NationalRegister',
     name: 'National identity register (not named, conditional on Table 13)',
   }),
+  // The financial-services partners (PRD-FIN section 12.1); none is named in the source.
+  lenderAdapter({ systemName: 'Finance.PartnerLender', name: 'Partner lender (not named)' }),
+  lenderAdapter({ systemName: 'Finance.InvoiceDiscounter', name: 'Invoice discounting partner (not named)', feature: 'PRD-FIN-002' }),
+  insurerAdapter({ systemName: 'Finance.PartnerInsurer', name: 'Partner insurer (not named)' }),
+  partnerServiceAdapter({ systemName: 'Finance.PartnerServiceProvider', name: 'Partner service provider (not named)' }),
+  programmeRegistryAdapter({ systemName: 'Finance.ProgrammeRegistry', name: 'Programme registry (not named)' }),
 ];
 
 export const mockRegistry = Object.fromEntries(adapters.map((a) => [a.systemName, a]));

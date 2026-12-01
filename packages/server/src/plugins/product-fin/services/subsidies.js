@@ -185,6 +185,7 @@ export async function subsidyForAsync({
     ok: true,
     applies: Boolean(best),
     subsidy: best,
+    applicable,
     shownAsSeparateLine: Boolean(best),
     labelledWith: best?.schemeName ?? null,
     refused,
@@ -201,14 +202,20 @@ export function registerSubsidyParticipant() {
     area: 'FIN',
     feature: 'PRD-FIN-004',
     name: 'the subsidy budget',
-    lockKey: (context) => lockKeyFor(context?.subsidy?.schemeId ?? context?.schemeId ?? 'none'),
-    fn: async ({ phase, ...context }) => {
-      const schemeId = context?.subsidy?.schemeId ?? context?.schemeId ?? null;
-      const amount = Number(context?.subsidy?.amount ?? context?.amount ?? 0);
+    lockKey: (context) => lockKeyFor(
+      context?.subsidy?.schemeId ?? context?.schemeId ?? context?.reservation?.schemeId ?? 'none',
+    ),
+    fn: async ({ phase, reservation = null, ...context }) => {
+      // Reserve is given the checkout; Confirm and Release are given back what Reserve returned
+      const schemeId = reservation?.schemeId
+        ?? context?.subsidy?.schemeId ?? context?.schemeId ?? null;
+      const amount = Number(reservation?.amount ?? context?.subsidy?.amount ?? context?.amount ?? 0);
+      const reference = reservation?.reference
+        ?? context?.checkoutSessionId ?? context?.order?.orderNumber ?? context?.reference ?? null;
       if (!schemeId || !(amount > 0)) return { ok: true, nothingToReserve: true };
       const scheme = await schemeRepo().getByIdAsync(Number(schemeId));
       if (!scheme) return { ok: true, nothingToReserve: true };
-      const reference = context?.checkoutSessionId ?? context?.reference ?? `placement-${Date.now()}`;
+
       if (phase === 'Reserve') {
         if (remainingOf(scheme) < amount) {
           return {
@@ -220,30 +227,40 @@ export function registerSubsidyParticipant() {
           };
         }
         await schemeRepo().updateAsync({ ...scheme, reserved: Number(scheme.reserved ?? 0) + amount });
-        await reservationRepo().insertAsync({
+        const row = await reservationRepo().insertAsync({
           schemeId: scheme.id, reference, amount, status: 'Reserved', createdOnUtc: now(),
         });
         return {
-          ok: true, reserved: amount, lockKey: lockKeyFor(scheme.id), remainingBudget: remainingOf(scheme) - amount,
+          ok: true,
+          reserved: amount,
+          lockKey: lockKeyFor(scheme.id),
+          remainingBudget: remainingOf(scheme) - amount,
+          // what Confirm and Release are handed back
+          reservation: {
+            schemeId: scheme.id, amount, reference, reservationId: row.id,
+          },
         };
       }
-      const reservation = await reservationRepo().getOneAsync(
-        (r) => Number(r.schemeId) === Number(scheme.id) && r.reference === reference && r.status === 'Reserved',
-      );
-      if (!reservation) return { ok: true, nothingToRelease: true };
+
+      const row = reservation?.reservationId
+        ? await reservationRepo().getByIdAsync(Number(reservation.reservationId))
+        : await reservationRepo().getOneAsync(
+          (x) => Number(x.schemeId) === Number(scheme.id) && x.reference === reference && x.status === 'Reserved',
+        );
+      if (!row || row.status !== 'Reserved') return { ok: true, nothingToRelease: true };
       if (phase === 'Confirm') {
         await schemeRepo().updateAsync({
           ...scheme,
           reserved: Math.max(0, Number(scheme.reserved ?? 0) - amount),
           spent: Number(scheme.spent ?? 0) + amount,
         });
-        await reservationRepo().updateAsync({ ...reservation, status: 'Confirmed', confirmedOnUtc: now() });
+        await reservationRepo().updateAsync({ ...row, status: 'Confirmed', confirmedOnUtc: now() });
         return { ok: true, confirmed: amount, lockKey: lockKeyFor(scheme.id) };
       }
       await schemeRepo().updateAsync({
         ...scheme, reserved: Math.max(0, Number(scheme.reserved ?? 0) - amount),
       });
-      await reservationRepo().updateAsync({ ...reservation, status: 'Released', releasedOnUtc: now() });
+      await reservationRepo().updateAsync({ ...row, status: 'Released', releasedOnUtc: now() });
       return { ok: true, released: amount, lockKey: lockKeyFor(scheme.id) };
     },
   });

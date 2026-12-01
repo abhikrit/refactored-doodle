@@ -425,37 +425,71 @@ export async function runRepaymentReportTaskAsync({ storeId = 1 } = {}) {
   const queued = await jobRepo().getAllAsync((j) => j.kind === 'ReportRepayment' && ['Queued', 'Retrying'].includes(j.status));
   const reported = [];
   for (const job of queued) {
-    const instructions = await instructionRepo().getAllAsync((i) => Number(i.vendorId) === Number(job.vendorId));
-    const instruction = instructions[0] ?? null;
-    const referral = instruction ? await referralRepo().getByIdAsync(Number(instruction.referralId)) : null;
-    const partner = referral ? await partnerAsync(referral.partnerId) : null;
-    const adapter = adapterFor('IC-FIN-01', partner?.connectorSystemName);
-    let answer = null;
-    try {
-      answer = adapter?.reportRepaymentAsync
-        ? await adapter.reportRepaymentAsync({
-          loanReference: instruction?.lenderReference ?? null,
-          settlementReference: job.settlementReference,
-          amount: job.amount,
-        })
-        : null;
-    } catch (err) { answer = { status: 'unavailable', error: err.message }; }
-    const acknowledged = answer?.status === 'acknowledged';
-    await jobRepo().updateAsync({
-      ...job,
-      status: acknowledged ? 'Acknowledged' : 'Retrying',
-      attempts: Number(job.attempts ?? 0) + 1,
-      lastError: acknowledged ? null : (answer?.error ?? 'the lender did not acknowledge'),
-    });
-    if (acknowledged && instruction) {
-      const left = Math.max(0, Number(instruction.outstandingBalance ?? 0) - Number(job.amount ?? 0));
-      await instructionRepo().updateAsync({
-        ...instruction,
-        outstandingBalance: left,
-        status: left === 0 ? INSTRUCTION_STATE.ended : instruction.status,
+    // every deduction taken on that settlement is reported to its own lender: the charge carries
+    // the instruction in its source reference (fin-repayment-{instructionId}-{settlementReference})
+    const charges = await repository('SellerCharge').getAllAsync(
+      (c) => c.sourceType === 'RepaymentDeduction'
+        && Number(c.vendorId) === Number(job.vendorId)
+        && String(c.sourceReference ?? '').endsWith(`-${job.settlementReference}`),
+    );
+    const deductions = charges.length > 0
+      ? charges.map((c) => ({
+        instructionId: Number(String(c.sourceReference).replace('fin-repayment-', '').split('-')[0]),
+        amount: Number(c.amount ?? 0),
+      }))
+      : [{ instructionId: null, amount: Number(job.amount ?? 0) }];
+    let allAcknowledged = true;
+    for (const deduction of deductions) {
+      const instruction = deduction.instructionId === null
+        ? null
+        : await instructionRepo().getByIdAsync(deduction.instructionId);
+      const referral = instruction ? await referralRepo().getByIdAsync(Number(instruction.referralId)) : null;
+      const partner = referral ? await partnerAsync(referral.partnerId) : null;
+      const adapter = adapterFor('IC-FIN-01', partner?.connectorSystemName);
+      let answer = null;
+      try {
+        answer = adapter?.reportRepaymentAsync
+          ? await adapter.reportRepaymentAsync({
+            loanReference: instruction?.lenderReference ?? null,
+            settlementReference: job.settlementReference,
+            amount: deduction.amount,
+          })
+          : null;
+      } catch (err) { answer = { status: 'unavailable', error: err.message }; }
+      const acknowledged = answer?.status === 'acknowledged';
+      if (!acknowledged) allAcknowledged = false;
+      if (acknowledged && instruction) {
+        const left = Math.max(0, Number(instruction.outstandingBalance ?? 0) - deduction.amount);
+        await instructionRepo().updateAsync({
+          ...instruction,
+          outstandingBalance: left,
+          status: left === 0 ? INSTRUCTION_STATE.ended : instruction.status,
+        });
+        const seller = await repository('Customer').getOneAsync(
+          (c) => Number(c.vendorId ?? 0) === Number(job.vendorId),
+        );
+        await sendEventAsync({
+          code: 'Fin.Core.RepaymentDeducted',
+          to: seller?.email,
+          tokens: { Amount: deduction.amount, Settlement: job.settlementReference },
+          storeId,
+          feature: 'PRD-FIN-001',
+        });
+      }
+      reported.push({
+        jobId: job.id,
+        instructionId: deduction.instructionId,
+        amount: deduction.amount,
+        settlementReference: job.settlementReference,
+        acknowledged,
       });
     }
-    reported.push({ jobId: job.id, acknowledged });
+    await jobRepo().updateAsync({
+      ...job,
+      status: allAcknowledged ? 'Acknowledged' : 'Retrying',
+      attempts: Number(job.attempts ?? 0) + 1,
+      lastError: allAcknowledged ? null : 'the lender did not acknowledge',
+    });
   }
   return {
     ok: true, reported, contract: 'IC-FIN-01 ReportRepayment', task: 'FinRepaymentReportTask',
@@ -636,7 +670,9 @@ export async function financingCallbackAsync({
         operation: 'Assign',
         receivableId: record.receivableId,
         lender: partner?.name ?? null,
-        remitTo,
+        remitToDetails: remitTo,
+        financingReference: lenderReference,
+        actor: 'PRD-FIN-002',
         storeId,
       })
       : { ok: false };

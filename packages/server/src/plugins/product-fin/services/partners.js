@@ -63,31 +63,158 @@ export const featureOff = (featureId) => ({
   rule: 'BR-FIN-011 / IC-PLT-02',
 });
 
-/** The partner adapters, behind mocks (P-3): no partner is named in the source. */
+/** Which adapter category answers which contract (section 12.2). */
+export const CONTRACT_OF = {
+  'finance-lender': 'IC-FIN-01',
+  'finance-insurer': 'IC-FIN-02',
+  'finance-service': 'IC-FIN-03',
+  'finance-registry': 'IC-FIN-04',
+};
+
+/**
+ * The partner adapters, behind mocks (P-3): no lender, insurer, service provider or registry is
+ * named in the source. Each adapter is registered under its own system name, and FIN owns the
+ * four contracts themselves: a caller outside FIN uses the contract, never an adapter.
+ */
 export function registerPartnerAdapters(mocks = {}) {
   const registered = [];
   for (const [systemName, adapter] of Object.entries(mocks)) {
-    const contract = {
-      'finance-lender': 'IC-FIN-01',
-      'finance-insurer': 'IC-FIN-02',
-      'finance-service': 'IC-FIN-03',
-      'finance-registry': 'IC-FIN-04',
-    }[adapter?.category];
+    const contract = CONTRACT_OF[adapter?.category];
     if (!contract) continue;
-    registerProvider(contract, {
+    registerProvider(systemName, {
       owner: 'Product.FIN',
       feature: 'PRD-FIN-001',
       external: true,
       systemName,
+      contract,
       ...adapter,
     });
+    rememberSystemName(systemName);
     registered.push({ systemName, contract });
   }
   return registered;
 }
 
-export const adapterFor = (contract, systemName = null) => providers(contract)
-  .find((p) => (systemName ? p.systemName === systemName : true)) ?? null;
+/** The adapter of a contract, by system name where the caller names one. */
+export const adapterFor = (contract, systemName = null) => {
+  if (systemName) {
+    const named = providers(systemName)[0] ?? null;
+    if (named && (named.contract === contract || !named.contract)) return named;
+  }
+  for (const [category, forContract] of Object.entries(CONTRACT_OF)) {
+    if (forContract !== contract) continue;
+    const any = Object.values(adapterRegister()).find((a) => a.category === category);
+    if (any) return any;
+  }
+  return null;
+};
+
+const adapterRegister = () => {
+  const out = {};
+  for (const category of Object.keys(CONTRACT_OF)) {
+    for (const systemName of knownSystemNames) {
+      const [adapter] = providers(systemName);
+      if (adapter?.category === category) out[systemName] = adapter;
+    }
+  }
+  return out;
+};
+
+const knownSystemNames = [];
+export function rememberSystemName(systemName) {
+  if (!knownSystemNames.includes(systemName)) knownSystemNames.push(systemName);
+}
+
+/**
+ * The contracts FIN owns (section 12.2). A module outside FIN calls the contract with an
+ * operation; FIN resolves the partner and its adapter.
+ */
+export function registerFinContracts() {
+  registerProvider('IC-FIN-01', {
+    owner: 'Product.FIN',
+    feature: 'PRD-FIN-001',
+    name: 'the lender connector: SubmitApplication, WithdrawConsent, StatusCallback, ReportRepayment, ShareInvoice',
+    fn: async ({ operation = 'SubmitApplication', systemName = null, ...request }) => {
+      const adapter = adapterFor('IC-FIN-01', systemName);
+      if (!adapter) return { ok: false, hostInstalled: true, message: 'no lender connector is installed' };
+      const call = {
+        SubmitApplication: adapter.submitApplicationAsync,
+        WithdrawConsent: adapter.withdrawConsentAsync,
+        ReportRepayment: adapter.reportRepaymentAsync,
+        ShareInvoice: adapter.shareInvoiceAsync,
+      }[operation];
+      if (!call) return { ok: false, message: `IC-FIN-01 has no operation ${operation}` };
+      return { ok: true, answer: await call(request) };
+    },
+  });
+  registerProvider('IC-FIN-02', {
+    owner: 'Product.FIN',
+    feature: 'PRD-FIN-003',
+    name: 'the insurer connector: IssuePolicy, CancelPolicy, SubmitClaim, ClaimStatus',
+    fn: async ({ operation = 'IssuePolicy', systemName = null, ...request }) => {
+      const adapter = adapterFor('IC-FIN-02', systemName);
+      if (!adapter) return { ok: false, hostInstalled: true, message: 'no insurer connector is installed' };
+      const call = {
+        IssuePolicy: adapter.issuePolicyAsync,
+        CancelPolicy: adapter.cancelPolicyAsync,
+        SubmitClaim: adapter.submitClaimAsync,
+      }[operation];
+      if (!call) return { ok: false, message: `IC-FIN-02 has no operation ${operation}` };
+      return { ok: true, answer: await call(request) };
+    },
+  });
+  registerProvider('IC-FIN-03', {
+    owner: 'Product.FIN',
+    feature: 'PRD-FIN-005',
+    name: 'the partner-service connector: ValidateAccount, Fulfil',
+    fn: async ({ operation = 'ValidateAccount', systemName = null, ...request }) => {
+      const adapter = adapterFor('IC-FIN-03', systemName);
+      if (!adapter) return { ok: false, hostInstalled: true, message: 'no partner-service connector is installed' };
+      const call = { ValidateAccount: adapter.validateAccountAsync, Fulfil: adapter.fulfilAsync }[operation];
+      if (!call) return { ok: false, message: `IC-FIN-03 has no operation ${operation}` };
+      return { ok: true, answer: await call(request) };
+    },
+  });
+  // IC-FIN-04 CheckEligibility is the one ORD-024 calls for a scheme application
+  registerProvider('IC-FIN-04', {
+    owner: 'Product.FIN',
+    feature: 'PRD-FIN-004',
+    name: 'the programme registry: CheckEligibility',
+    fn: async ({
+      operation = 'CheckEligibility', schemeCode = null, schemeId = null, systemName = null,
+      customerId = null, data = {}, identifiers = null, storeId = 1,
+    }) => {
+      if (operation !== 'CheckEligibility') {
+        return { ok: false, message: `IC-FIN-04 has no operation ${operation}` };
+      }
+      const scheme = schemeId
+        ? await repository('SubsidyScheme').getByIdAsync(Number(schemeId))
+        : await repository('SubsidyScheme').getOneAsync(
+          (s) => s.name === schemeCode || String(s.id) === String(schemeCode),
+        );
+      const adapter = adapterFor('IC-FIN-04', systemName ?? scheme?.registrySystemName ?? null);
+      if (!adapter) {
+        return {
+          ok: false, hostInstalled: true, eligible: false, message: 'no programme registry is installed',
+        };
+      }
+      const answer = await adapter.checkEligibilityAsync({
+        scheme: scheme?.name ?? schemeCode,
+        identifiers: identifiers ?? data ?? {},
+      });
+      return {
+        ok: answer?.result === 'Eligible',
+        eligible: answer?.result === 'Eligible',
+        result: answer?.result ?? 'Unavailable',
+        expiresOnUtc: answer?.expiresOnUtc ?? null,
+        registryReference: answer?.reference ?? null,
+        owner: 'PRD-FIN-004',
+        contract: 'IC-FIN-04 CheckEligibility',
+      };
+    },
+  });
+  return ['IC-FIN-01', 'IC-FIN-02', 'IC-FIN-03', 'IC-FIN-04'];
+}
 
 /**
  * AC-FIN-001-04-01: a partner with at least one product, its audience and the data categories it

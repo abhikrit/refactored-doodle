@@ -216,6 +216,12 @@ export async function runPolicyIssueTaskAsync({ storeId = 1, maxAttempts = null 
           sourceType: 'PolicyIssueFailed',
           sourceId: policy.id,
           orderId: policy.orderId,
+          // the premium rode on a checkout attribute, not an order line, so the share that
+          // carried it is an order-level part (AC-FIN-003-04-02)
+          parts: [{
+            component: `checkout attribute: ${policy.optionName ?? 'transit insurance'}`,
+            amount: Number(policy.premium ?? 0),
+          }],
           amount: Number(policy.premium ?? 0),
           reason: 'the insurance policy could not be issued',
           storeId,

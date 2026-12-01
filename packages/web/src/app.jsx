@@ -174,6 +174,11 @@ import {
 import {
   AdminEgovApplications, AdminEgovAgency, AdminEgovRemittance, AdminEgovOutlet,
 } from './surfaces/admin/egv.jsx';
+import { AdminFinancePartners, AdminSubsidySchemes } from './surfaces/admin/fin.jsx';
+import {
+  AccountSellerFinance, AccountSellerRepayments, AccountSellerInvoiceFinance,
+  AccountFinanceConsents, AccountFinanceReferrals, AccountInsurance,
+} from './surfaces/storefront/fin.jsx';
 import {
   AdminEmailTemplates, AdminNotificationDefinitions, AdminNotificationLog,
 } from './surfaces/admin/trk.jsx';
@@ -372,6 +377,15 @@ export default function App() {
               <Route path="/admin/customers/egov-agency" element={<AdminEgovAgency />} />
               <Route path="/admin/reports/egov-remittance" element={<AdminEgovRemittance />} />
               <Route path="/admin/sales/egov-counter" element={<AdminEgovOutlet />} />
+              {/* PRD-FIN section 11.1: the financial-services screens */}
+              <Route path="/account/seller/finance" element={<AccountSellerFinance />} />
+              <Route path="/account/seller/repayments" element={<AccountSellerRepayments />} />
+              <Route path="/account/seller/invoice-finance" element={<AccountSellerInvoiceFinance />} />
+              <Route path="/account/finance-consents" element={<AccountFinanceConsents />} />
+              <Route path="/account/finance-referrals" element={<AccountFinanceReferrals />} />
+              <Route path="/account/insurance" element={<AccountInsurance />} />
+              <Route path="/admin/configuration/finance-partners" element={<AdminFinancePartners />} />
+              <Route path="/admin/promotions/subsidy-schemes" element={<AdminSubsidySchemes />} />
               <Route path="/admin/content/message-templates" element={<AdminEmailTemplates />} />
               <Route path="/admin/content/notifications" element={<AdminNotificationDefinitions />} />
               <Route path="/admin/content/locale-resources" element={<AdminMessageTemplates />} />

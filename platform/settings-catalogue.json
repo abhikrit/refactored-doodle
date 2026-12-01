@@ -569,6 +569,11 @@
       "connectortimeoutseconds": "number",
       "connectorretrycount": "number",
       "priorityservices": "array"
+    },
+    "financialservicessettings": {
+      "connectortimeoutseconds": "number",
+      "connectorretrycount": "number",
+      "financealertrecipients": "array"
     }
   },
   "removedIn500": {

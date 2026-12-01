@@ -4,7 +4,13 @@
   "name": "Agri-finance and schemes pack",
   "version": "0.1.0",
   "description": "Scheme definitions, eligibility, budgets, partner credit and insurance, disbursement rails (ORD-024, PAY-022, FIN-001 to FIN-004).",
-  "settings": {},
+  "settings": {
+    "financialservicessettings.connectortimeoutseconds": 30,
+    "financialservicessettings.connectorretrycount": 3,
+    "financialservicessettings.financealertrecipients": [
+      "finance@example.com"
+    ]
+  },
   "features": {
     "PRD-PAY-022": true,
     "PRD-ORD-024": true,
@@ -27,5 +33,8 @@
       "P2": 0,
       "P3": 6
     }
-  }
+  },
+  "_notStatedInSource": [
+    "Every PRD-FIN setting is \"Not stated\" in FIN section 10.2 (Table 8, T-MISS for the partners and their services): the connector timeout, the retry count and who is alerted when a policy or a partner fulfilment fails. The three values here are prototype values with no hidden fallback - with a key unset the function that reads it says the value is not configured. The three partner credentials are secrets (BR-FIN-010), so none is a pack value and a pack that states one fails validation."
+  ]
 }

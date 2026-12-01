@@ -10,7 +10,7 @@ import {
 import assert from 'node:assert/strict';
 import { startAsync } from './helpers/adm.js';
 import { repository } from '../../packages/server/src/core/repository.js';
-import { registerProvider } from '../../packages/server/src/core/providers.js';
+import { registerProvider, providers } from '../../packages/server/src/core/providers.js';
 import { auditTrailAsync } from '../../packages/server/src/core/audit.js';
 import {
   createOfferAsync, submitOfferAsync, decideOfferAsync, runOfferTaskAsync, offersAsync,
@@ -528,24 +528,14 @@ describe('PRD-ORD-024 scheme applications', () => {
   });
 
   test('AC-ORD-024-02-02', async () => {
-    const m = mark();
+    // the registry check runs through the shared connector IC-FIN-04, which PRD-FIN-004 owns:
+    // the programme registry itself is an external system the sources do not name, so it answers
+    // from behind its mock adapter.
     const buyer = await buyerAsync();
-    let asked = null;
-    registerProvider('IC-FIN-04', {
-      area: 'FIN',
-      feature: 'PRD-FIN-004',
-      name: `the registry of the test ${m}`,
-      fn: async (args) => {
-        asked = args;
-        if (args.operation !== 'CheckEligibility') return { ok: false };
-        return {
-          ok: true,
-          eligible: String(args.data?.nationalId ?? '').endsWith('9'),
-          expiry: '2027-12-31',
-          registry: 'the programme registry (not named in the source)',
-        };
-      },
-    });
+    const registry = providers('IC-FIN-04')[0];
+    assert.ok(registry?.fn, 'PRD-FIN-004 hosts the connector');
+    assert.equal(registry.feature, 'PRD-FIN-004');
+
     const eligible = await applyToSchemeAsync({
       schemeCode: 'input-subsidy',
       data: {
@@ -555,19 +545,20 @@ describe('PRD-ORD-024 scheme applications', () => {
       customer: buyer,
     });
     assert.equal(eligible.ok, true, JSON.stringify(eligible).slice(0, 280));
-    assert.equal(asked.operation, 'CheckEligibility', 'the registry check runs through the shared connector');
-    assert.equal(eligible.registry.eligible, true);
+    assert.equal(eligible.registry.eligible, true, 'the registry confirmed the applicant');
+    assert.equal(eligible.registry.contract, 'IC-FIN-04 CheckEligibility');
     assert.match(eligible.roleAddedBy, /PRD-FIN-004/, 'and the role is added by the finance module');
     assert.equal(eligible.status, APPLICATION_STATE.Submitted);
 
     const notEligible = await applyToSchemeAsync({
       schemeCode: 'input-subsidy',
       data: {
-        nationalId: 'MW000001', district: 'Central', landSizeHectares: 1, amount: 2000,
+        nationalId: 'NOT-REGISTERED', district: 'Central', landSizeHectares: 1, amount: 2000,
       },
       declarations: { truthful: true },
-      customer: buyer,
+      customer: await buyerAsync(),
     });
+    assert.equal(notEligible.registry.eligible, false);
     assert.equal(notEligible.status, APPLICATION_STATE.InReview, 'a not-eligible answer goes to review');
   });
 

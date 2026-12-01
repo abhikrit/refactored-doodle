@@ -234,6 +234,9 @@ export const ACCOUNT_NAV = [
   { to: '/account/rewards', label: 'Points and recommendations' },
   // PRD-EGV section 11.1: the citizen's own applications to a government agency
   { to: '/account/applications', label: 'Applications' },
+  { to: '/account/finance-consents', label: 'Data sharing' },
+  { to: '/account/finance-referrals', label: 'Finance applications' },
+  { to: '/account/insurance', label: 'Insurance' },
   // SRC-011 and SRC-012: what the shopper asked to be told about, and what they searched for
   { to: '/account/saved-searches', label: 'Saved searches and watches' },
   { to: '/account/search-history', label: 'Recent searches' },
