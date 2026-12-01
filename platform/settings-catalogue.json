@@ -239,7 +239,9 @@
       "recaptchav3scorethreshold": "string"
     },
     "googleanalyticssettings": {
-      "enableecommerce": "boolean"
+      "apisecret": "secret",
+      "enableecommerce": "boolean",
+      "googleid": "string"
     },
     "hostingconfig": {
       "forwardedforheadername": "string",

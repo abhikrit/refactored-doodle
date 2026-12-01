@@ -377,6 +377,52 @@ function googleAiSearchAdapter({ systemName, name, feature }) {
  * adapter is the contract only. The industry EICAR test string is what a real engine is tested
  * with, so a file whose name or bytes carry it comes back infected.
  */
+/**
+ * Web analytics (PRD-SRC-021). The analytics property is external, so both bundled widgets talk
+ * to a mock behind the same call the real one makes: Google Analytics 4 Measurement Protocol for
+ * the server-side e-commerce events and gtag in the page for the rest, and the Facebook Pixel
+ * browser event. The measurement key never reaches this mock and is never recorded.
+ */
+function analyticsAdapter({
+  systemName, name, feature, payloadName, idField, events,
+}) {
+  const shape = payload(payloadName);
+  return {
+    systemName,
+    name,
+    category: 'analytics',
+    feature,
+    interfaceName: 'IWidgetPlugin (bundled)',
+    events,
+    payloadName,
+    async sendEventAsync({
+      event, payload: body = {}, serverSide = false, ...rest
+    }) {
+      const propertyId = rest[idField] ?? null;
+      return guarded(systemName, 'SendEvent', { event, [idField]: propertyId, serverSide }, async () => {
+        if (!propertyId) {
+          return { accepted: false, status: 400, reason: `${idField} is empty, so the property is unknown` };
+        }
+        if (!events.includes(event)) {
+          return { accepted: false, status: 400, reason: `${event} is not an event this widget sends` };
+        }
+        return {
+          accepted: true,
+          status: shape?.response?.status ?? 204,
+          event,
+          [idField]: propertyId,
+          serverSide: serverSide === true,
+          received: body,
+          endpoint: systemName === 'Widgets.GoogleAnalytics'
+            ? 'https://www.google-analytics.com/mp/collect'
+            : 'https://www.facebook.com/tr/',
+          recordedShape: payloadName,
+        };
+      });
+    },
+  };
+}
+
 function antivirusAdapter({ systemName, name, feature }) {
   return {
     systemName,
@@ -615,6 +661,23 @@ const adapters = [
     systemName: 'Google.AiCommerceSearch',
     name: 'Google AI Commerce Search (Google Cloud Retail Search)',
     feature: 'PRD-SRC-001',
+  }),
+  // Web analytics (SRC-021: the two bundled widgets send to an external analytics property)
+  analyticsAdapter({
+    systemName: 'Widgets.GoogleAnalytics',
+    name: 'Google Analytics 4 (bundled widget)',
+    feature: 'PRD-SRC-021',
+    payloadName: 'google-analytics',
+    idField: 'measurementId',
+    events: ['view_item', 'add_to_cart', 'purchase', 'page_view', 'search', 'begin_checkout', 'add_to_wishlist'],
+  }),
+  analyticsAdapter({
+    systemName: 'Widgets.FacebookPixel',
+    name: 'Facebook Pixel (bundled widget)',
+    feature: 'PRD-SRC-021',
+    payloadName: 'facebook-pixel',
+    idField: 'pixelId',
+    events: ['PageView', 'ViewContent', 'AddToCart', 'AddToWishlist', 'InitiateCheckout', 'Search', 'Purchase'],
   }),
   // Administration (ADM-008 upload scanning, ADM-005 sanctions screening)
   antivirusAdapter({ systemName: 'Antivirus.Engine', name: 'Antivirus engine', feature: 'PRD-ADM-008' }),

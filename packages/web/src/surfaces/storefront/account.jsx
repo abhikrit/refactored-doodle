@@ -234,6 +234,8 @@ export const ACCOUNT_NAV = [
   // SRC-011 and SRC-012: what the shopper asked to be told about, and what they searched for
   { to: '/account/saved-searches', label: 'Saved searches and watches' },
   { to: '/account/search-history', label: 'Recent searches' },
+  // SRC-025: one box over the catalogue and the buyer's own orders, quotes and records
+  { to: '/search-everything', label: 'Search everything' },
   // PAY-009 and PAY-033: the shopper's own money in the shop, and what they owe on account
   { to: '/account/wallet', label: 'Wallet' },
   { to: '/account/statement', label: 'Statement' },

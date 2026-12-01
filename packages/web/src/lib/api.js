@@ -52,3 +52,46 @@ export const qs = (params) => {
   const s = sp.toString();
   return s ? `?${s}` : '';
 };
+
+/**
+ * PRD-SRC-023: a GET with a client-side timeout. The caller gives the timeout the shop set; with
+ * none set the request waits for the browser, because the specification states no value and the
+ * prototype keeps no hidden default. A timeout rejects with err.timeout === true, and an offline
+ * browser rejects with err.offline === true, so the caller can show the right message and keep
+ * what the shopper typed.
+ */
+export async function timedGet(path, { timeoutMs = null } = {}) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    const err = new Error('the browser is offline');
+    err.offline = true;
+    throw err;
+  }
+  if (!timeoutMs) return api.get(path);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Number(timeoutMs));
+  try {
+    const res = await fetch(`/api${path}`, {
+      headers: { 'content-type': 'application/json', 'x-session': sessionId() },
+      signal: controller.signal,
+    });
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch { data = { message: text }; }
+    if (!res.ok) {
+      const err = new Error(data?.message ?? `GET ${path} failed (${res.status})`);
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    return data;
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      const slow = new Error('the request took longer than the timeout the shop set');
+      slow.timeout = true;
+      throw slow;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}

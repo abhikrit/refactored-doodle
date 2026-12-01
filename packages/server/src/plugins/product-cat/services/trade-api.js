@@ -543,6 +543,8 @@ export const API_SCOPES = {
   read: 'products.read',
   readUnpublished: 'products.read.unpublished',
   write: 'products.write',
+  // PRD-SRC-024 calls the same INT-001 stand-in with the scope its own chapter names
+  search: 'search.read',
 };
 export const API_VERSION = 'v1';
 
@@ -615,7 +617,7 @@ export async function apiVersionStateAsync({ version, storeId = 1 }) {
   };
 }
 
-async function authenticateAsync({ token, scope, storeId }) {
+export async function authenticateAsync({ token, scope, storeId }) {
   // PRD-INT-001 owns the clients; ask its host first (IC-INT-01)
   const [host] = providers('IC-INT-01');
   if (host) {
@@ -648,7 +650,7 @@ async function authenticateAsync({ token, scope, storeId }) {
   return { ok: true, client, by: 'PRD-CAT-011 (standing in for PRD-INT-001)' };
 }
 
-async function withinRateLimitAsync({ client, at = new Date() }) {
+export async function withinRateLimitAsync({ client, at = new Date() }) {
   if (!client?.rateLimit) {
     return {
       within: true,
@@ -669,7 +671,7 @@ async function withinRateLimitAsync({ client, at = new Date() }) {
   };
 }
 
-async function recordCallAsync({
+export async function recordCallAsync({
   client, resource: res, status, message = null, storeId = 1, at = new Date(),
 }) {
   return callRepo().insertAsync({

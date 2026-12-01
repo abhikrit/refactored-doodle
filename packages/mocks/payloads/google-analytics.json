@@ -1,0 +1,18 @@
+{
+  "note": "Recorded shape of a Google Analytics 4 Measurement Protocol call and its answer. The real endpoint is https://www.google-analytics.com/mp/collect?measurement_id=<id>&api_secret=<secret>; it answers 204 with no body, so the mock reports the 204 and the events it accepted. The api_secret is never recorded here (BR-PLT-013).",
+  "request": {
+    "client_id": "1899.1699999999",
+    "events": [
+      {
+        "name": "view_item",
+        "params": {
+          "currency": "KES",
+          "value": 2.4,
+          "items": [{ "item_id": "KTDA-VB-BP1-100", "item_name": "Kangaita Black Tea BP1 - 100 g sample", "price": 2.4, "quantity": 1 }]
+        }
+      }
+    ]
+  },
+  "response": { "status": 204, "body": null },
+  "validationResponse": { "validationMessages": [] }
+}

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-30T23:57:50.197Z",
+  "generated": "2026-12-01T00:27:12.408Z",
   "generator": "scripts/build-trace.mjs",
   "registry": {
     "areas": 24,
@@ -31,14 +31,14 @@
   },
   "totals": {
     "features": 434,
-    "built": 220,
+    "built": 225,
     "partial": 3,
-    "heldWithDefault": 56,
+    "heldWithDefault": 55,
     "mocked": 22,
-    "notBuilt": 133,
+    "notBuilt": 129,
     "criteria": 2850,
-    "criteriaWithTests": 1458,
-    "testsPassing": 1458,
+    "criteriaWithTests": 1477,
+    "testsPassing": 1477,
     "testsFailing": 0,
     "stories": 1160,
     "reconciles": true
@@ -110,11 +110,11 @@
       "wave": 2,
       "waveName": "Catalogue",
       "features": 27,
-      "built": 22,
+      "built": 27,
       "partial": 0,
-      "held": 1,
+      "held": 0,
       "mocked": 0,
-      "notBuilt": 4
+      "notBuilt": 0
     },
     {
       "area": "CHK",
@@ -337,14 +337,14 @@
     {
       "client": "KTDA",
       "requirements": 95,
-      "demonstratedInPrototype": 46,
+      "demonstratedInPrototype": 47,
       "mappedToFeatures": 80,
       "projectService": 17
     },
     {
       "client": "MPC",
       "requirements": 411,
-      "demonstratedInPrototype": 196,
+      "demonstratedInPrototype": 199,
       "mappedToFeatures": 374,
       "projectService": 38
     }
@@ -9940,6 +9940,139 @@
       "status": "pass"
     },
     {
+      "criterion": "AC-SRC-021-01-01",
+      "feature": "PRD-SRC-021",
+      "test": "AC-SRC-021-01-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-021-01-02",
+      "feature": "PRD-SRC-021",
+      "test": "AC-SRC-021-01-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-021-01-03",
+      "feature": "PRD-SRC-021",
+      "test": "AC-SRC-021-01-03",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-021-01-04",
+      "feature": "PRD-SRC-021",
+      "test": "AC-SRC-021-01-04",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-022-01-01",
+      "feature": "PRD-SRC-022",
+      "test": "AC-SRC-022-01-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-022-01-02",
+      "feature": "PRD-SRC-022",
+      "test": "AC-SRC-022-01-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-022-01-03",
+      "feature": "PRD-SRC-022",
+      "test": "AC-SRC-022-01-03",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-022-01-04",
+      "feature": "PRD-SRC-022",
+      "test": "AC-SRC-022-01-04",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-023-01-01",
+      "feature": "PRD-SRC-023",
+      "test": "AC-SRC-023-01-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-023-01-02",
+      "feature": "PRD-SRC-023",
+      "test": "AC-SRC-023-01-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-023-01-03",
+      "feature": "PRD-SRC-023",
+      "test": "AC-SRC-023-01-03",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-023-01-04",
+      "feature": "PRD-SRC-023",
+      "test": "AC-SRC-023-01-04",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-024-01-01",
+      "feature": "PRD-SRC-024",
+      "test": "AC-SRC-024-01-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-024-01-02",
+      "feature": "PRD-SRC-024",
+      "test": "AC-SRC-024-01-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-024-01-03",
+      "feature": "PRD-SRC-024",
+      "test": "AC-SRC-024-01-03",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-024-01-04",
+      "feature": "PRD-SRC-024",
+      "test": "AC-SRC-024-01-04",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-025-01-01",
+      "feature": "PRD-SRC-025",
+      "test": "AC-SRC-025-01-01",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-025-01-02",
+      "feature": "PRD-SRC-025",
+      "test": "AC-SRC-025-01-02",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
+      "criterion": "AC-SRC-025-01-03",
+      "feature": "PRD-SRC-025",
+      "test": "AC-SRC-025-01-03",
+      "suite": "node (API and rules)",
+      "status": "pass"
+    },
+    {
       "criterion": "AC-SRC-026-01-01",
       "feature": "PRD-SRC-026",
       "test": "AC-SRC-026-01-01",
@@ -17951,17 +18084,38 @@
       "wave": 2,
       "pack": "Core (always on)",
       "implementation": "Configuration",
-      "state": "not-built",
+      "state": "built",
       "criteria": 4,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 4,
+      "criteriaPassing": 4,
       "heldBy": [],
       "prototypeDefaultLabel": null,
       "requirements": [
         "REQ-KTDA-ANL-001",
         "REQ-MPC-FR-091"
       ],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-SRC-021-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SRC-021-01-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SRC-021-01-03",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SRC-021-01-04",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-SRC-022",
@@ -17971,16 +18125,37 @@
       "wave": 2,
       "pack": "Core (always on)",
       "implementation": "Code-level",
-      "state": "not-built",
+      "state": "built",
       "criteria": 4,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 4,
+      "criteriaPassing": 4,
       "heldBy": [],
       "prototypeDefaultLabel": null,
       "requirements": [
         "REQ-MPC-FR-092"
       ],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-SRC-022-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SRC-022-01-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SRC-022-01-03",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SRC-022-01-04",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-SRC-023",
@@ -17990,16 +18165,37 @@
       "wave": 2,
       "pack": "Core (always on)",
       "implementation": "Code-level",
-      "state": "not-built",
+      "state": "built",
       "criteria": 4,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 4,
+      "criteriaPassing": 4,
       "heldBy": [],
       "prototypeDefaultLabel": null,
       "requirements": [
         "REQ-MPC-FR-096"
       ],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-SRC-023-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SRC-023-01-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SRC-023-01-03",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SRC-023-01-04",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-SRC-024",
@@ -18009,10 +18205,10 @@
       "wave": 2,
       "pack": "Analytics pack",
       "implementation": "Code-level",
-      "state": "held-default",
+      "state": "built",
       "criteria": 4,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 4,
+      "criteriaPassing": 4,
       "heldBy": [
         "PAID-STUB"
       ],
@@ -18020,7 +18216,28 @@
       "requirements": [
         "REQ-MPC-FR-097"
       ],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-SRC-024-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SRC-024-01-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SRC-024-01-03",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SRC-024-01-04",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-SRC-025",
@@ -18030,14 +18247,30 @@
       "wave": 2,
       "pack": "Core (always on)",
       "implementation": "Code-level",
-      "state": "not-built",
+      "state": "built",
       "criteria": 3,
-      "criteriaCovered": 0,
-      "criteriaPassing": 0,
+      "criteriaCovered": 3,
+      "criteriaPassing": 3,
       "heldBy": [],
       "prototypeDefaultLabel": null,
       "requirements": [],
-      "tests": []
+      "tests": [
+        {
+          "criterion": "AC-SRC-025-01-01",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SRC-025-01-02",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        },
+        {
+          "criterion": "AC-SRC-025-01-03",
+          "status": "pass",
+          "suite": "node (API and rules)"
+        }
+      ]
     },
     {
       "id": "PRD-SRC-026",

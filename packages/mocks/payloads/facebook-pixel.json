@@ -1,0 +1,10 @@
+{
+  "note": "Recorded shape of a Facebook Pixel browser event and its answer. The real call is fbq('track', '<event>', <payload>) in the page, which posts to https://www.facebook.com/tr/; the endpoint answers 200 with a 1x1 image, so the mock reports the 200 and the event it accepted.",
+  "request": {
+    "id": "0000000000000000",
+    "ev": "ViewContent",
+    "dl": "https://example.com/product/1011",
+    "cd": { "content_ids": ["1011"], "content_type": "product", "value": 2.4, "currency": "KES" }
+  },
+  "response": { "status": 200, "contentType": "image/gif", "body": "1x1" }
+}

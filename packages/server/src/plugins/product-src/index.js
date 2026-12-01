@@ -59,6 +59,14 @@ import {
   emailAFriendAsync, estimateOnProductPageAsync, quickViewAsync, buyNowAsync,
   previousAndNextAsync,
 } from './services/shopper.js';
+import {
+  analyticsConfigurationAsync, trackEcommerceEventAsync, trackPixelEventAsync,
+  savePixelConfigurationAsync, saveGoogleAnalyticsAsync, searchTermReportAsync,
+} from './services/analytics.js';
+import { labelsAsync, accessibilityAuditAsync } from './services/accessibility.js';
+import { resilienceAsync } from './services/resilience.js';
+import { channelSearchAsync, SRC_024_LABEL } from './services/channel-api.js';
+import { unifiedSearchAsync } from './services/unified.js';
 import { currentCustomerAsync } from '../product-iam/services/identity.js';
 
 export default definePlugin({
@@ -122,6 +130,28 @@ export default definePlugin({
     // BR-SRC-060: the action filter that refuses a direct post to the native category actions
     // while the PRD-SRC-016 taxonomy workflow is active
     registerTaxonomyFilter();
+
+    // PRD-SRC-021: the bundled Google Analytics widget sends the order event server-side from an
+    // event consumer with no per-visitor check (BR-SEC-021), so the consumer only sends and keeps
+    // its own errors to itself (L1 section 6.2 principle 8)
+    ctx.events.subscribe('OrderPlacedEvent', {
+      area: 'SRC',
+      feature: 'PRD-SRC-021',
+      name: 'analytics-purchase-event',
+      fn: async ({ order }) => {
+        await trackEcommerceEventAsync({
+          event: 'purchase',
+          serverSide: true,
+          storeId: order?.storeId ?? 1,
+          payload: {
+            transaction_id: order?.orderNumber ?? null,
+            value: order?.total ?? null,
+            currency: order?.currency ?? null,
+            affiliation: order?.vendorName ?? null,
+          },
+        });
+      },
+    });
 
     ctx.providers.claimOverride('ISearchProvider', {
       owner: 'Product.SRC',
@@ -806,6 +836,110 @@ export default definePlugin({
     });
 
     /* -- PRD-SRC-026 freshness and response time ---------------------------------------- */
+    /* -- PRD-SRC-021 the web analytics ------------------------------------------------- */
+    const visitor = (req) => req.query.visitorId ?? req.body?.visitorId ?? req.sessionId;
+    r.get('/analytics/configuration', async (req, res, next) => {
+      try {
+        res.json(await analyticsConfigurationAsync({
+          visitorId: visitor(req),
+          customer: await currentCustomerAsync(req.sessionId),
+          storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/analytics/events', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await trackEcommerceEventAsync({
+          event: req.body?.event,
+          payload: req.body?.payload ?? {},
+          serverSide: req.body?.serverSide === true,
+          visitorId: visitor(req),
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/analytics/pixel-events', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await trackPixelEventAsync({
+          event: req.body?.event,
+          payload: req.body?.payload ?? {},
+          visitorId: visitor(req),
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/analytics/google', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveGoogleAnalyticsAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/analytics/pixel', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await savePixelConfigurationAsync({ ...req.body, customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/analytics/search-terms', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await searchTermReportAsync({ customer, storeId: req.storeId });
+        res.status(out.ok ? 200 : 403).json(out);
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-SRC-022 the accessible search and navigation ------------------------------- */
+    r.get('/accessibility/labels', async (req, res, next) => {
+      try { res.json(await labelsAsync()); } catch (err) { next(err); }
+    });
+    r.get('/accessibility/audit', async (req, res, next) => {
+      try { res.json(await accessibilityAuditAsync({ storeId: req.storeId })); } catch (err) { next(err); }
+    });
+
+    /* -- PRD-SRC-023 the low-connectivity behaviour ------------------------------------- */
+    r.get('/resilience', async (req, res, next) => {
+      try { res.json(await resilienceAsync({ storeId: req.storeId })); } catch (err) { next(err); }
+    });
+
+    /* -- PRD-SRC-024 the search API for channels (held: PAID-STUB) ---------------------- */
+    r.get('/api/v1/search', async (req, res, next) => {
+      try {
+        const header = String(req.headers.authorization ?? '');
+        const out = await channelSearchAsync({
+          token: header.toLowerCase().startsWith('bearer ') ? header.slice(7) : (req.query.token ?? null),
+          keywords: req.query.q ?? req.query.keywords ?? '',
+          page: req.query.page ?? 1,
+          pageSize: req.query.pageSize ?? 10,
+          languageId: req.query.languageId ?? null,
+          format: req.query.format ?? 'full',
+          nameWidth: req.query.nameWidth ?? null,
+          storeId: req.storeId,
+        });
+        res.status(out.status ?? (out.ok ? 200 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/api/v1/search/label', (req, res) => res.json({ label: SRC_024_LABEL }));
+
+    /* -- PRD-SRC-025 the unified search ------------------------------------------------- */
+    r.get('/unified', async (req, res, next) => {
+      try {
+        res.json(await unifiedSearchAsync({
+          q: req.query.q ?? '',
+          customer: await currentCustomerAsync(req.sessionId),
+          storeId: req.storeId,
+          pageSize: req.query.pageSize ?? 6,
+        }));
+      } catch (err) { next(err); }
+    });
+
     r.get('/index-queue', async (req, res, next) => {
       try {
         res.json({

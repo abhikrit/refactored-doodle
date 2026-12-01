@@ -1,6 +1,6 @@
 # Trace report
 
-Generated 2026-11-30T23:57:50.197Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
+Generated 2026-12-01T00:27:12.408Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
 
 ## 1. Reconciliation
 
@@ -11,15 +11,15 @@ its criteria tested and the rest not is partial, and is never counted as built.
 
 | State | Features | Meaning |
 |---|---|---|
-| Built and passing | 220 | Every AC of the feature has a passing test named by the AC ID |
+| Built and passing | 225 | Every AC of the feature has a passing test named by the AC ID |
 | Partly covered | 3 | Some ACs have passing tests, the rest have none yet |
-| Held, prototype default | 56 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
+| Held, prototype default | 55 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
 | Mocked externally | 22 | External-system feature standing behind a mock adapter (P-3) |
-| Not built | 133 | Scaffolded in Session 0, built in its own session |
+| Not built | 129 | Scaffolded in Session 0, built in its own session |
 | **Total** | **434** | reconciles: yes |
 
 Acceptance criteria in the product: 2850. Criteria with a test in this repository:
-1458 (1458 passing, 0 failing).
+1477 (1477 passing, 0 failing).
 
 ## 2. Coverage by area and wave
 
@@ -32,7 +32,7 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 | 2 Catalogue | CAT | Catalogue and listings | 43 | 43 | 0 | 0 | 0 | 0 |
 | 2 Catalogue | INV | Inventory and warehouses | 13 | 0 | 0 | 1 | 0 | 12 |
 | 2 Catalogue | SEL | Sellers and marketplace onboarding | 25 | 25 | 0 | 0 | 0 | 0 |
-| 2 Catalogue | SRC | Search, discovery and merchandising | 27 | 22 | 0 | 1 | 0 | 4 |
+| 2 Catalogue | SRC | Search, discovery and merchandising | 27 | 27 | 0 | 0 | 0 | 0 |
 | 3 Buy | CHK | Cart and checkout | 19 | 19 | 0 | 0 | 0 | 0 |
 | 3 Buy | ORD | Orders and B2B transactions (RFQ, contracts, requisitions, offers, group buying) | 28 | 0 | 2 | 11 | 0 | 15 |
 | 3 Buy | PAY | Payments, tax, settlement and reconciliation | 36 | 36 | 0 | 0 | 0 | 0 |
@@ -54,8 +54,8 @@ Acceptance criteria in the product: 2850. Criteria with a test in this repositor
 
 | Client | Requirements | Mapped to a feature | Demonstrated in the prototype | Project service |
 |---|---|---|---|---|
-| KTDA | 95 | 80 | 46 | 17 |
-| Malawi Post | 411 | 374 | 196 | 38 |
+| KTDA | 95 | 80 | 47 | 17 |
+| Malawi Post | 411 | 374 | 199 | 38 |
 
 "Demonstrated in the prototype" means at least one feature that delivers the requirement has a
 passing AC-named test here. It is not a compliance statement: the compliance status of each
@@ -1414,6 +1414,25 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-SRC-020-01-01 | PRD-SRC-020 | node (API and rules) | pass |
 | AC-SRC-020-01-02 | PRD-SRC-020 | node (API and rules) | pass |
 | AC-SRC-020-01-03 | PRD-SRC-020 | node (API and rules) | pass |
+| AC-SRC-021-01-01 | PRD-SRC-021 | node (API and rules) | pass |
+| AC-SRC-021-01-02 | PRD-SRC-021 | node (API and rules) | pass |
+| AC-SRC-021-01-03 | PRD-SRC-021 | node (API and rules) | pass |
+| AC-SRC-021-01-04 | PRD-SRC-021 | node (API and rules) | pass |
+| AC-SRC-022-01-01 | PRD-SRC-022 | node (API and rules) | pass |
+| AC-SRC-022-01-02 | PRD-SRC-022 | node (API and rules) | pass |
+| AC-SRC-022-01-03 | PRD-SRC-022 | node (API and rules) | pass |
+| AC-SRC-022-01-04 | PRD-SRC-022 | node (API and rules) | pass |
+| AC-SRC-023-01-01 | PRD-SRC-023 | node (API and rules) | pass |
+| AC-SRC-023-01-02 | PRD-SRC-023 | node (API and rules) | pass |
+| AC-SRC-023-01-03 | PRD-SRC-023 | node (API and rules) | pass |
+| AC-SRC-023-01-04 | PRD-SRC-023 | node (API and rules) | pass |
+| AC-SRC-024-01-01 | PRD-SRC-024 | node (API and rules) | pass |
+| AC-SRC-024-01-02 | PRD-SRC-024 | node (API and rules) | pass |
+| AC-SRC-024-01-03 | PRD-SRC-024 | node (API and rules) | pass |
+| AC-SRC-024-01-04 | PRD-SRC-024 | node (API and rules) | pass |
+| AC-SRC-025-01-01 | PRD-SRC-025 | node (API and rules) | pass |
+| AC-SRC-025-01-02 | PRD-SRC-025 | node (API and rules) | pass |
+| AC-SRC-025-01-03 | PRD-SRC-025 | node (API and rules) | pass |
 | AC-SRC-026-01-01 | PRD-SRC-026 | node (API and rules) | pass |
 | AC-SRC-026-01-02 | PRD-SRC-026 | node (API and rules) | pass |
 | AC-SRC-026-01-03 | PRD-SRC-026 | node (API and rules) | pass |
@@ -1524,7 +1543,7 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-TRK-012-04-01 | PRD-TRK-012 | node (API and rules) | pass |
 | AC-TRK-012-04-02 | PRD-TRK-012 | node (API and rules) | pass |
 
-## 5. Features held by an open decision (56)
+## 5. Features held by an open decision (55)
 
 Each is built as the PRD's Proposed option and labelled "Prototype default - decision <ID> pending"
 in the user interface and here.
@@ -1715,11 +1734,11 @@ in the user interface and here.
 | PRD-SRC-018 | Delivery promise on listing cards | SRC | P1 | 2 | built | 5 | 5 | - |
 | PRD-SRC-019 | Search result eligibility | SRC | P1 | 2 | built | 7 | 7 | - |
 | PRD-SRC-020 | Services browsing area | SRC | P1 | 2 | built | 3 | 3 | FG-06 |
-| PRD-SRC-021 | Web analytics | SRC | P1 | 2 | not-built | 4 | 0 | - |
-| PRD-SRC-022 | Accessible search and navigation | SRC | P1 | 2 | not-built | 4 | 0 | - |
-| PRD-SRC-023 | Low-connectivity resilience | SRC | P1 | 2 | not-built | 4 | 0 | - |
-| PRD-SRC-024 | Search API for channels | SRC | P1 | 2 | held-default | 4 | 0 | PAID-STUB |
-| PRD-SRC-025 | Unified search | SRC | P2 | 2 | not-built | 3 | 0 | - |
+| PRD-SRC-021 | Web analytics | SRC | P1 | 2 | built | 4 | 4 | - |
+| PRD-SRC-022 | Accessible search and navigation | SRC | P1 | 2 | built | 4 | 4 | - |
+| PRD-SRC-023 | Low-connectivity resilience | SRC | P1 | 2 | built | 4 | 4 | - |
+| PRD-SRC-024 | Search API for channels | SRC | P1 | 2 | built | 4 | 4 | PAID-STUB |
+| PRD-SRC-025 | Unified search | SRC | P2 | 2 | built | 3 | 3 | - |
 | PRD-SRC-026 | Search performance and freshness | SRC | P2 | 2 | built | 4 | 4 | - |
 | PRD-SRC-027 | Storefront conveniences | SRC | P2 | 2 | built | 5 | 5 | - |
 | PRD-CHK-001 | Shopping cart | CHK | P1 | 3 | built | 6 | 6 | - |

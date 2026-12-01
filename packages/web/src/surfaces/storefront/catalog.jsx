@@ -11,7 +11,7 @@ import React, {
   useCallback, useEffect, useMemo, useState,
 } from 'react';
 import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { api, qs } from '../../lib/api.js';
+import { api, qs, timedGet } from '../../lib/api.js';
 import { useProduct, money } from '../../lib/store.jsx';
 import {
   Alert, Badge, Button, KeyValue, Panel, ProductPicture, Spinner, Tabs,
@@ -306,6 +306,10 @@ export function ProductList({ mode = 'search' }) {
   const [districts, setDistricts] = useState(null);
   const [outlets, setOutlets] = useState([]);
   const [promises, setPromises] = useState({});
+  // PRD-SRC-023 the weak-connection behaviour of the results request
+  const [resilience, setResilience] = useState(null);
+  const [slow, setSlow] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   // PRD-SRC-017 the seller badges in the productbox_addinfo_before zone of each card
   const [cardBadges, setCardBadges] = useState({});
   // PRD-SRC-027 the quick view, PRD-SRC-010 the wish list, PRD-SRC-011 the saved search
@@ -343,8 +347,34 @@ export function ProductList({ mode = 'search' }) {
         viewMode: view,
       })}`
       : `/search${qs(query)}`;
-    api.get(url).then(setData).catch(() => {});
-  }, [query, view, mode, content?.clientName]);
+    // PRD-SRC-023: the request carries the timeout the shop set; on a timeout or an offline
+    // browser the page says so and offers a retry, and the words in the box stay as they are
+    timedGet(url, { timeoutMs: resilience?.timeoutMs ?? null })
+      .then((answer) => { setData(answer); setSlow(null); })
+      .catch((err) => {
+        if (err.timeout === true || err.offline === true) {
+          setSlow({
+            kind: err.offline === true ? 'offline' : 'slow',
+            text: err.offline === true
+              ? (resilience?.messages?.offline?.text ?? 'You are offline. We will search again when your connection returns.')
+              : (resilience?.messages?.slow?.text ?? 'The search is taking longer than usual. Try again.'),
+            noMoreAutomaticRetries: resilience?.retryLimit !== null
+              && resilience?.retryLimit !== undefined
+              && attempt >= Number(resilience.retryLimit),
+          });
+        }
+      });
+  }, [query, view, mode, content?.clientName, resilience, attempt]);
+  useEffect(() => {
+    api.get('/search/resilience').then(setResilience).catch(() => setResilience(null));
+  }, []);
+  // AC-SRC-023-01-02: held while the browser is offline, sent once when it is back
+  useEffect(() => {
+    if (slow?.kind !== 'offline') return undefined;
+    const onOnline = () => setAttempt((n) => n + 1);
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [slow]);
   useEffect(() => {
     api.get('/catalogue/categories').then(setCategories).catch(() => {});
     api.get('/catalogue/vendors').then(setVendors).catch(() => {});
@@ -798,7 +828,19 @@ export function ProductList({ mode = 'search' }) {
           </div>
         )}
 
-        {!data ? <Spinner /> : data.searched === false ? null : data.items.length === 0 ? (
+        {slow && (
+          <div role="status" className="border border-nop-border bg-nop-head px-3 py-2 mb-3 text-[13px] flex items-center gap-3">
+            <span className="flex-1">{slow.text}</span>
+            <button
+              type="button"
+              className="underline brand-text"
+              onClick={() => { setSlow(null); setAttempt((n) => n + 1); }}
+            >
+              Try again
+            </button>
+          </div>
+        )}
+        {!data && slow ? null : !data ? <Spinner /> : data.searched === false ? null : data.items.length === 0 ? (
           <Alert tone="info">No products were found that match the selection.</Alert>
         ) : (
           <>

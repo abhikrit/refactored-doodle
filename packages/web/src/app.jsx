@@ -106,6 +106,8 @@ import {
 import {
   AdminSearchRelevance, AdminTaxonomyProposals, AdminSellerBadges,
 } from './surfaces/admin/src-governance.jsx';
+import { UnifiedSearchPage } from './surfaces/storefront/unified-search.jsx';
+import { AdminSearchTerms } from './surfaces/admin/src-analytics.jsx';
 import { SellerListingWizard } from './surfaces/admin/cat-wizard.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
@@ -158,6 +160,7 @@ export default function App() {
               <Route path="/category/:categoryId" element={store(<ProductList mode="category" />)} />
               <Route path="/product/:id" element={store(<ProductDetails />)} />
               <Route path="/manufacturer/:id" element={store(<ProducerPage />)} />
+              <Route path="/search-everything" element={store(<UnifiedSearchPage />)} />
               <Route path="/t/:systemName" element={store(<TopicPage />)} />
               <Route path="/tag/:id" element={store(<TagPage />)} />
               <Route path="/compare" element={store(<ComparePage />)} />
@@ -300,6 +303,7 @@ export default function App() {
               <Route path="/admin/promotions/seller-badges" element={<AdminSellerBadges />} />
               <Route path="/admin/catalog/category-proposals" element={<AdminTaxonomyProposals />} />
               <Route path="/admin/configuration/search-relevance" element={<AdminSearchRelevance />} />
+              <Route path="/admin/reports/search-terms" element={<AdminSearchTerms />} />
               <Route path="/admin/configuration/feeds" element={<AdminFeeds />} />
               <Route path="/admin/configuration/catalogue-api" element={<AdminCatalogueApi />} />
               <Route path="/admin/reports/catalogue-analytics" element={<AdminCatalogueAnalytics />} />

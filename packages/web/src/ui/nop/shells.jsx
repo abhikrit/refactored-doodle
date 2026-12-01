@@ -13,6 +13,7 @@ import {
 } from 'react-router-dom';
 import { useProduct, money } from '../../lib/store.jsx';
 import { api } from '../../lib/api.js';
+import { SearchBox } from './search-box.jsx';
 import {
   Badge, Button, ProductPicture, Spinner,
 } from './kit.jsx';
@@ -225,34 +226,9 @@ export function StorefrontShell({ children }) {
     content, cart, customer, entities, settings, refreshCustomer,
   } = useProduct();
   const [categories, setCategories] = useState([]);
-  const [term, setTerm] = useState('');
-  const [suggestions, setSuggestions] = useState([]);
-  // PRD-SRC-002: the suggestions, the link to all results and the category box are all native
-  // settings, so the box reads what the shop set rather than deciding for itself
-  const [suggestState, setSuggestState] = useState(null);
-  const [boxCategory, setBoxCategory] = useState('');
   const currency = (entities.currencies ?? []).find((c) => c.primary) ?? (entities.currencies ?? [])[0];
 
   useEffect(() => { api.get('/catalogue/categories/tree').then(setCategories).catch(() => {}); }, [content?.clientName]);
-  useEffect(() => {
-    if (term.trim() === '') { setSuggestions([]); setSuggestState(null); return undefined; }
-    const t = setTimeout(() => {
-      const scope = boxCategory ? `&categoryId=${encodeURIComponent(boxCategory)}` : '';
-      api.get(`/search/suggest?q=${encodeURIComponent(term)}${scope}`)
-        .then((answer) => {
-          setSuggestState(answer);
-          setSuggestions(answer.items ?? []);
-        })
-        .catch(() => { setSuggestions([]); setSuggestState(null); });
-    }, 180);
-    return () => clearTimeout(t);
-  }, [term, boxCategory]);
-  const [searchBoxCategories, setSearchBoxCategories] = useState(false);
-  useEffect(() => {
-    api.get('/search/form')
-      .then((form) => setSearchBoxCategories(form?.advanced?.searchByCategoryName === true))
-      .catch(() => setSearchBoxCategories(false));
-  }, [content?.clientName]);
 
   const languages = (entities.languages ?? []).filter((l) => l.published);
 
@@ -317,67 +293,7 @@ export function StorefrontShell({ children }) {
             </span>
           </Link>
 
-          <div className="relative flex-1 min-w-[12rem] max-w-xl mx-auto order-last w-full sm:order-none sm:w-auto">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const scope = boxCategory ? `&categoryId=${encodeURIComponent(boxCategory)}` : '';
-                window.location.assign(`/search?q=${encodeURIComponent(term)}${scope}`);
-              }}
-              className="flex"
-              role="search"
-            >
-              {searchBoxCategories && (
-                <select
-                  value={boxCategory}
-                  onChange={(e) => setBoxCategory(e.target.value)}
-                  aria-label="Search in category"
-                  className="border border-store-border border-r-0 px-2 h-9 text-[12.5px] bg-white max-w-[9rem]"
-                >
-                  <option value="">All categories</option>
-                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              )}
-              <input
-                value={term}
-                onChange={(e) => setTerm(e.target.value)}
-                placeholder="Search store"
-                aria-label="Search store"
-                className="w-full border border-store-border px-3 py-2 h-9 text-[13px] focus:border-store-accent"
-              />
-              <button type="submit" className="brand-bg px-5 h-9 text-[13px] font-medium uppercase tracking-wide">Search</button>
-            </form>
-            {suggestions.length > 0 && (
-              <ul
-                aria-label="Search suggestions"
-                className="absolute z-40 left-0 right-0 bg-white border border-nop-border border-t-0 shadow-lg max-h-80 overflow-auto"
-              >
-                {suggestions.map((s) => (
-                  <li key={s.id}>
-                    <Link
-                      to={`/product/${s.id}`}
-                      onClick={() => { setTerm(''); setSuggestions([]); }}
-                      className="flex items-center gap-2 px-3 py-2 hover:bg-gray-50 text-[13px]"
-                    >
-                      <span className="text-gray-700 flex-1 truncate">{s.name}</span>
-                      <span className="text-nop-muted text-[12px]">{s.price == null ? 'Call for price' : money(s.price, currency?.code)}</span>
-                    </Link>
-                  </li>
-                ))}
-                {suggestState?.linkToAllResults && (
-                  <li className="border-t border-nop-border">
-                    <Link
-                      to={`/search?q=${encodeURIComponent(term)}`}
-                      onClick={() => { setSuggestions([]); setSuggestState(null); }}
-                      className="block px-3 py-2 text-[12.5px] brand-text hover:bg-gray-50"
-                    >
-                      {`${suggestState.linkToAllResults.label} (${suggestState.linkToAllResults.total})`}
-                    </Link>
-                  </li>
-                )}
-              </ul>
-            )}
-          </div>
+          <SearchBox categories={categories} currency={currency?.code} />
 
           <MiniCart cart={cart} currency={currency?.code} />
         </div>
@@ -745,6 +661,7 @@ const ADMIN_NAV = [
     label: 'Reports',
     children: [
       { label: 'Catalogue analytics', to: '/admin/reports/catalogue-analytics' },
+      { label: 'Popular search terms', to: '/admin/reports/search-terms' },
     ],
   },
   { label: 'Plugins', to: '/admin/plugins' },
