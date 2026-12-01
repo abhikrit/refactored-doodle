@@ -81,7 +81,7 @@ export function AccountSellerFinance() {
                   <div className="font-semibold text-[14px]">{o.name}</div>
                   <div className="text-[12px] text-nop-muted">{o.partnerName} - {o.kind}</div>
                   {o.summary && <p className="text-[13px] mt-1">{o.summary}</p>}
-                  <Button small className="mt-2" onClick={() => open(o.id)}>Apply</Button>
+                  <Button size="sm" className="mt-2" onClick={() => open(o.id)}>Apply</Button>
                 </div>
               ))}
             </div>
@@ -101,7 +101,7 @@ export function AccountSellerFinance() {
           />
           <div className="flex gap-2 mt-2">
             <Button onClick={apply}>Send my details</Button>
-            <Button tone="secondary" onClick={() => setStep(null)}>Cancel</Button>
+            <Button variant="secondary" onClick={() => setStep(null)}>Cancel</Button>
           </div>
         </Panel>
       )}
@@ -235,7 +235,7 @@ export function AccountSellerInvoiceFinance() {
                     checked={agreed[i.id] === true}
                     onChange={(e) => setAgreed({ ...agreed, [i.id]: e.target.checked })}
                   />
-                  <Button small className="mt-2" onClick={() => offer(i.id)}>Offer this invoice</Button>
+                  <Button size="sm" className="mt-2" onClick={() => offer(i.id)}>Offer this invoice</Button>
                 </div>
               ))}
             </div>
@@ -303,7 +303,7 @@ export function AccountFinanceConsents() {
                 {
                   key: 'actions',
                   header: '',
-                  render: (r) => <Button small tone="secondary" onClick={() => withdraw(r.partnerId)}>Withdraw</Button>,
+                  render: (r) => <Button size="sm" variant="secondary" onClick={() => withdraw(r.partnerId)}>Withdraw</Button>,
                 },
               ]}
               rows={partners}

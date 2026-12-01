@@ -194,8 +194,8 @@ export function AdminOrderInterventions() {
               header: '',
               render: (row) => (
                 <div className="flex flex-wrap gap-2">
-                  <Button tone="secondary" onClick={() => decide(row, 'approve')}>Approve</Button>
-                  <Button tone="secondary" onClick={() => decide(row, 'reject')}>Reject</Button>
+                  <Button variant="secondary" onClick={() => decide(row, 'approve')}>Approve</Button>
+                  <Button variant="secondary" onClick={() => decide(row, 'reject')}>Reject</Button>
                 </div>
               ),
             },
@@ -224,7 +224,7 @@ export function AdminOrderInterventions() {
           empty="Every stage move went through."
         />
         <div className="mt-4">
-          <Button tone="secondary" onClick={retry}>Try the waiting moves again</Button>
+          <Button variant="secondary" onClick={retry}>Try the waiting moves again</Button>
         </div>
         <Citation>
           A move that cannot be made when its event arrives is never forced: it waits here and is
@@ -410,7 +410,7 @@ export function AdminOrderHolds() {
               header: '',
               render: (row) => (
                 <Button
-                  tone="secondary"
+                  variant="secondary"
                   onClick={() => say(
                     post(`/orders/holds/${row.id}/release`, { reason: releaseReason || null }),
                     'The hold is lifted and the order can be fulfilled again.',
@@ -464,7 +464,7 @@ export function AdminOrderHolds() {
           empty="No service level is configured."
         />
         <div className="mt-4">
-          <Button tone="secondary" onClick={async () => say(
+          <Button variant="secondary" onClick={async () => say(
             await post('/orders/service-level-task', {}),
             'The late orders have been flagged and the people who should know have been told.',
           )}
@@ -494,7 +494,7 @@ export function AdminOrderHolds() {
           empty="No order repeats."
         />
         <div className="mt-4">
-          <Button tone="secondary" onClick={async () => say(
+          <Button variant="secondary" onClick={async () => say(
             await post('/orders/recurring-task', {}),
             'The cycles that were due have been processed.',
           )}

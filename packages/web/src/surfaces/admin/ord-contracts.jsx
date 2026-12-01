@@ -141,9 +141,9 @@ export function AdminContracts() {
               header: '',
               render: (row) => (
                 <div className="flex flex-wrap gap-2">
-                  <Button tone="secondary" onClick={() => open(row.id)}>Open</Button>
+                  <Button variant="secondary" onClick={() => open(row.id)}>Open</Button>
                   <Button
-                    tone="secondary"
+                    variant="secondary"
                     onClick={async () => {
                       const res = await api.get(`/orders/contracts/${row.id}/export`)
                         .catch((err) => err.data ?? { ok: false, message: err.message });
@@ -183,7 +183,7 @@ export function AdminContracts() {
                     Approve
                   </Button>
                   <Button
-                    tone="secondary"
+                    variant="secondary"
                     onClick={async () => say(
                       await post('/orders/contracts/review', { contractId: row.id, decision: 'return', comments }),
                       'The contract goes back to the drafter with your comments.',
@@ -231,7 +231,7 @@ export function AdminContracts() {
             >
               Send for signature
             </Button>
-            <Button tone="secondary" onClick={async () => say(
+            <Button variant="secondary" onClick={async () => say(
               await post('/orders/contracts/complete', { contractId: detail.contractId }),
               'The contract is marked finished, so any guarantee can be released.',
             )}
@@ -266,7 +266,7 @@ export function AdminContracts() {
             <Field label="New scope">
               <Input aria-label="New scope" value={amendScope} onChange={(e) => setAmendScope(e.target.value)} />
             </Field>
-            <Button tone="secondary" onClick={async () => {
+            <Button variant="secondary" onClick={async () => {
               const changes = {};
               if (amendValue !== '') changes.value = Number(amendValue);
               if (amendScope !== '') changes.scope = amendScope;
@@ -290,7 +290,7 @@ export function AdminContracts() {
             <Field label="To version">
               <Input aria-label="To version" value={compare.to} onChange={(e) => setCompare({ ...compare, to: e.target.value })} />
             </Field>
-            <Button tone="secondary" onClick={async () => {
+            <Button variant="secondary" onClick={async () => {
               const res = await api
                 .get(`/orders/contracts/${detail.contractId}/compare?from=${compare.from}&to=${compare.to}`)
                 .catch((err) => err.data ?? { ok: false, message: err.message });
@@ -343,7 +343,7 @@ export function AdminContracts() {
             <Field label="Amount">
               <Input aria-label="Amount" value={schedule.amount} onChange={(e) => setSchedule({ ...schedule, amount: e.target.value })} />
             </Field>
-            <Button tone="secondary" onClick={async () => say(
+            <Button variant="secondary" onClick={async () => say(
               await post('/orders/contracts/schedule', {
                 contractId: detail.contractId,
                 date: schedule.date ? new Date(schedule.date).toISOString() : null,
@@ -365,7 +365,7 @@ export function AdminContracts() {
               {
                 header: '',
                 render: (row) => (row.status === 'Complete' ? null : (
-                  <Button tone="secondary" onClick={async () => say(
+                  <Button variant="secondary" onClick={async () => say(
                     await post('/orders/contracts/milestones/complete', { milestoneId: row.id }),
                     'The milestone is marked finished and the next phase is now an order we can follow.',
                   )}
@@ -388,7 +388,7 @@ export function AdminContracts() {
             <Field label="Amount">
               <Input aria-label="Amount" value={milestone.amount} onChange={(e) => setMilestone({ ...milestone, amount: e.target.value })} />
             </Field>
-            <Button tone="secondary" onClick={async () => say(
+            <Button variant="secondary" onClick={async () => say(
               await post('/orders/contracts/milestones', {
                 contractId: detail.contractId,
                 sequence: milestone.sequence === '' ? 1 : Number(milestone.sequence),
@@ -475,7 +475,7 @@ export function AdminLettersAndSecurities() {
             {
               header: '',
               render: (row) => (row.status === 'Sent' ? (
-                <Button tone="secondary" onClick={async () => say(
+                <Button variant="secondary" onClick={async () => say(
                   await post('/orders/letters/accept', { letterId: row.id }),
                   'The letter is marked accepted, with the time.',
                 )}
@@ -518,7 +518,7 @@ export function AdminLettersAndSecurities() {
             Send a letter
           </Button>
         </div>
-        <Button tone="secondary" className="mt-4" onClick={async () => say(
+        <Button variant="secondary" className="mt-4" onClick={async () => say(
           await post('/orders/letters/run-task', {}),
           'Letters past their reply date are now marked as lapsed and staff have been told.',
         )}
@@ -540,14 +540,14 @@ export function AdminLettersAndSecurities() {
               header: '',
               render: (row) => (row.status === 'Active' ? (
                 <div className="flex flex-wrap gap-2">
-                  <Button tone="secondary" onClick={async () => say(
+                  <Button variant="secondary" onClick={async () => say(
                     await post('/orders/securities/release', { securityId: row.id }),
                     'The guarantee is released.',
                   )}
                   >
                     Release
                   </Button>
-                  <Button tone="secondary" onClick={async () => {
+                  <Button variant="secondary" onClick={async () => {
                     const res = await post('/orders/securities/invoke', {
                       securityId: row.id,
                       documents: invocation.documents === '' ? [] : invocation.documents.split(',').map((d) => d.trim()),
@@ -574,7 +574,7 @@ export function AdminLettersAndSecurities() {
           <Field label="Approved by" hint="A claim cannot be made without an approval.">
             <Input aria-label="Approved by" value={invocation.approvedBy} onChange={(e) => setInvocation({ ...invocation, approvedBy: e.target.value })} />
           </Field>
-          <Button tone="secondary" onClick={async () => say(
+          <Button variant="secondary" onClick={async () => say(
             await post('/orders/securities/run-task', {}),
             'Guarantees close to their expiry date have been flagged to finance.',
           )}
@@ -713,7 +713,7 @@ export function AdminInvoices() {
           <Field label="Checkout reference">
             <Input aria-label="Checkout reference" value={reference} onChange={(e) => setReference(e.target.value)} />
           </Field>
-          <Button tone="secondary" onClick={async () => say(
+          <Button variant="secondary" onClick={async () => say(
             await post('/orders/invoices/checkout', { checkoutReference: reference }),
             'Every part of that checkout now has its own invoice, naming its seller.',
           )}
@@ -721,7 +721,7 @@ export function AdminInvoices() {
             Issue for a whole checkout
           </Button>
         </div>
-        <Button tone="secondary" className="mt-4" onClick={async () => say(
+        <Button variant="secondary" className="mt-4" onClick={async () => say(
           await post('/orders/invoices/run-task', {}),
           'The invoices that were waiting have been issued.',
         )}

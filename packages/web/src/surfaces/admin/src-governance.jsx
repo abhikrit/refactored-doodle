@@ -112,7 +112,7 @@ export function AdminSearchRelevance() {
                 {
                   header: '',
                   render: (row) => (
-                    <Button tone="secondary" onClick={() => flip('SynonymGroup', row)}>
+                    <Button variant="secondary" onClick={() => flip('SynonymGroup', row)}>
                       {row.isActive === false ? 'Switch on' : 'Switch off'}
                     </Button>
                   ),
@@ -160,7 +160,7 @@ export function AdminSearchRelevance() {
                 {
                   header: '',
                   render: (row) => (
-                    <Button tone="secondary" onClick={() => flip('BoostingRule', row)}>
+                    <Button variant="secondary" onClick={() => flip('BoostingRule', row)}>
                       {row.isActive === false ? 'Switch on' : 'Switch off'}
                     </Button>
                   ),
@@ -346,8 +346,8 @@ export function AdminTaxonomyProposals() {
                   render: (row) => (row.status === 'Submitted' ? (
                     <div className="flex gap-2">
                       <Button onClick={() => decide(row, 'approve')}>Approve</Button>
-                      <Button tone="secondary" onClick={() => decide(row, 'reject')}>Reject</Button>
-                      <Button tone="secondary" onClick={() => withdraw(row)}>Withdraw</Button>
+                      <Button variant="secondary" onClick={() => decide(row, 'reject')}>Reject</Button>
+                      <Button variant="secondary" onClick={() => withdraw(row)}>Withdraw</Button>
                     </div>
                   ) : null),
                 },

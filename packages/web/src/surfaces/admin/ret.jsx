@@ -79,7 +79,7 @@ export function AdminReturns() {
               header: '',
               render: (row) => (
                 <div className="flex flex-wrap gap-2">
-                  <Button tone="secondary" onClick={() => setSelected(row)}>Open</Button>
+                  <Button variant="secondary" onClick={() => setSelected(row)}>Open</Button>
                   {row.status === 'Requested' ? (
                     <>
                       <Button onClick={async () => say(
@@ -89,7 +89,7 @@ export function AdminReturns() {
                       >
                         Approve
                       </Button>
-                      <Button tone="secondary" onClick={async () => say(
+                      <Button variant="secondary" onClick={async () => say(
                         await post('/returns/decide', {
                           returnRequestId: row.id, decision: 'reject', reason: decision.reason,
                         }),
@@ -194,7 +194,7 @@ export function AdminReturns() {
         <Citation>Prototype default - decision T-MISS pending</Citation>
       </Panel>
 
-      <Button tone="secondary" onClick={async () => say(
+      <Button variant="secondary" onClick={async () => say(
         await post('/returns/seller-response-task', {}),
         'Returns the seller did not answer in time have been dealt with as configured.',
       )}
@@ -257,7 +257,7 @@ export function AdminCases() {
               header: '',
               render: (row) => (
                 <div className="flex flex-wrap gap-2">
-                  <Button tone="secondary" onClick={() => open(row.id)}>Open</Button>
+                  <Button variant="secondary" onClick={() => open(row.id)}>Open</Button>
                   {row.status === 'Open' ? (
                     <Button onClick={async () => say(
                       await post('/returns/cases/take', { caseId: row.id }),
@@ -275,21 +275,21 @@ export function AdminCases() {
           empty="No case is open."
         />
         <div className="flex flex-wrap gap-2 mt-4">
-          <Button tone="secondary" onClick={async () => say(
+          <Button variant="secondary" onClick={async () => say(
             await post('/returns/sla-task', {}),
             'Cases past their due time have been escalated and the next level told.',
           )}
           >
             Check the due times now
           </Button>
-          <Button tone="secondary" onClick={async () => say(
+          <Button variant="secondary" onClick={async () => say(
             await post('/returns/acceptance-task', {}),
             'Cases where the shopper has not answered are flagged for you.',
           )}
           >
             Check for silent shoppers
           </Button>
-          <Button tone="secondary" onClick={async () => say(
+          <Button variant="secondary" onClick={async () => say(
             await post('/returns/case-job-task', {}),
             'Cases for lost or damaged deliveries have been opened.',
           )}
@@ -387,7 +387,7 @@ export function AdminCases() {
 
           <h3 className="mt-6 font-semibold">Escalate</h3>
           <div className="grid gap-4 md:grid-cols-4 items-end">
-            <Button tone="secondary" onClick={async () => say(
+            <Button variant="secondary" onClick={async () => say(
               await post('/returns/cases/escalate', { caseId: detail.case.id }),
               'The case has moved up a level.',
             )}
@@ -397,7 +397,7 @@ export function AdminCases() {
             <Field label="Outside body">
               <Input aria-label="Outside body" value={external.body} onChange={(e) => setExternal({ ...external, body: e.target.value })} />
             </Field>
-            <Button tone="secondary" onClick={async () => {
+            <Button variant="secondary" onClick={async () => {
               const res = await post('/returns/cases/escalate-externally', {
                 caseId: detail.case.id, body: external.body || null,
               });
@@ -408,7 +408,7 @@ export function AdminCases() {
             >
               Send it outside
             </Button>
-            <Button tone="secondary" onClick={async () => say(
+            <Button variant="secondary" onClick={async () => say(
               await post('/returns/cases/external-outcome', {
                 caseId: detail.case.id,
                 outcome: external.outcome,
@@ -490,7 +490,7 @@ export function AdminReturnRules() {
             {
               header: '',
               render: (row) => (
-                <Button tone="secondary" onClick={async () => say(
+                <Button variant="secondary" onClick={async () => say(
                   await post('/returns/rules/delete', { ruleId: row.id }),
                   'The rule is gone.',
                 )}
@@ -714,7 +714,7 @@ export function AdminReturnsReport() {
           <Field label="To">
             <Input aria-label="To" type="date" value={period.to} onChange={(e) => setPeriod({ ...period, to: e.target.value })} />
           </Field>
-          <Button tone="secondary" onClick={async () => {
+          <Button variant="secondary" onClick={async () => {
             const res = await post('/returns/report-task', {});
             setNotice(res?.generated === true
               ? { tone: 'success', text: 'The report for the configured period has been produced and stored.' }

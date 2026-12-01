@@ -252,10 +252,10 @@ export function AdminCoverageAndOutlets() {
                   header: '',
                   render: (row) => (
                     <div className="flex flex-wrap gap-2">
-                      <Button tone="secondary" onClick={() => flag(row, 'isFull', !row.isFull)}>
+                      <Button variant="secondary" onClick={() => flag(row, 'isFull', !row.isFull)}>
                         {row.isFull ? 'Can take parcels' : 'Mark full'}
                       </Button>
-                      <Button tone="secondary" onClick={() => flag(row, 'acceptsReturns', !row.acceptsReturns)}>
+                      <Button variant="secondary" onClick={() => flag(row, 'acceptsReturns', !row.acceptsReturns)}>
                         {row.acceptsReturns ? 'Stop returns' : 'Accept returns'}
                       </Button>
                     </div>
@@ -295,7 +295,7 @@ export function AdminCoverageAndOutlets() {
                   </Select>
                 </Field>
               </div>
-              <Button tone="secondary" onClick={link} disabled={!chosen || !warehouse}>Link warehouse</Button>
+              <Button variant="secondary" onClick={link} disabled={!chosen || !warehouse}>Link warehouse</Button>
             </div>
             {outlets.some((o) => (o.closures ?? []).length > 0) && (
               <div className="mt-4">
@@ -308,7 +308,7 @@ export function AdminCoverageAndOutlets() {
                     {
                       header: '',
                       render: (row) => (row.toUtc ? null : (
-                        <Button tone="secondary" onClick={() => endClosure(row)}>End closure</Button>
+                        <Button variant="secondary" onClick={() => endClosure(row)}>End closure</Button>
                       )),
                     },
                   ]}

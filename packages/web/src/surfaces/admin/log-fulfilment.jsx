@@ -169,7 +169,7 @@ export function AdminFulfilment() {
                   header: '',
                   render: (row) => (
                     <div className="flex flex-wrap gap-2">
-                      <Button tone="secondary" onClick={() => openPickList(row)}>Pick list</Button>
+                      <Button variant="secondary" onClick={() => openPickList(row)}>Pick list</Button>
                       {row.status === 'Allocated' && (
                         <Button onClick={() => step(row, 'start-pick', {}, 'Picking has started.')}>Start picking</Button>
                       )}
@@ -180,10 +180,10 @@ export function AdminFulfilment() {
                         <Button onClick={() => confirmPack(row)}>Confirm pack</Button>
                       )}
                       {row.status === 'Packed' && (
-                        <Button tone="secondary" onClick={() => setChosen(row)}>Stage or dispatch</Button>
+                        <Button variant="secondary" onClick={() => setChosen(row)}>Stage or dispatch</Button>
                       )}
                       {row.status === 'Staged' && (
-                        <Button tone="secondary" onClick={() => setChosen(row)}>Dispatch</Button>
+                        <Button variant="secondary" onClick={() => setChosen(row)}>Dispatch</Button>
                       )}
                     </div>
                   ),
@@ -225,7 +225,7 @@ export function AdminFulfilment() {
                   <Input aria-label="Staging location" value={staging} onChange={(e) => setStaging(e.target.value)} />
                 </Field>
                 <Button
-                  tone="secondary"
+                  variant="secondary"
                   onClick={() => step(chosen, 'stage', { stagingLocation: staging }, 'The parcel is staged.')}
                 >
                   Move to staging
@@ -295,7 +295,7 @@ export function AdminFulfilment() {
                 </Select>
               </Field>
               <Button onClick={book}>Book the carrier</Button>
-              <Button tone="secondary" onClick={pollCarriers}>Poll the carriers now</Button>
+              <Button variant="secondary" onClick={pollCarriers}>Poll the carriers now</Button>
             </div>
             <div className="grid gap-4 md:grid-cols-4 items-end mt-4">
               <Field label="Carrier">
@@ -311,8 +311,8 @@ export function AdminFulfilment() {
                   onChange={(e) => setHazardClasses(e.target.value)}
                 />
               </Field>
-              <Button tone="secondary" onClick={() => saveHandling(true)}>Cold-chain capable</Button>
-              <Button tone="secondary" onClick={() => saveHandling(false)}>Not cold-chain capable</Button>
+              <Button variant="secondary" onClick={() => saveHandling(true)}>Cold-chain capable</Button>
+              <Button variant="secondary" onClick={() => saveHandling(false)}>Not cold-chain capable</Button>
             </div>
             <Citation>
               A chilled or a hazardous item may only go with a carrier flagged for it, and a

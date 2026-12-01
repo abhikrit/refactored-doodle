@@ -158,7 +158,7 @@ export function AdminLogisticsTasks() {
               render: (row) => (row.status === 'Scheduled' ? (
                 <div className="flex flex-wrap gap-2">
                   <Button
-                    tone="secondary"
+                    variant="secondary"
                     onClick={async () => say(
                       await call(`/logistics/seller-pickups/${row.id}/collected`, {
                         shipmentIds: (row.expected ?? []).map(Number),
@@ -169,7 +169,7 @@ export function AdminLogisticsTasks() {
                     Collected
                   </Button>
                   <Button
-                    tone="secondary"
+                    variant="secondary"
                     onClick={async () => say(
                       await call(`/logistics/seller-pickups/${row.id}/missed`, { reasonCode: 'nothing to collect' }),
                       'The visit is recorded as missed and can be booked again.',
@@ -269,7 +269,7 @@ export function AdminLogisticsTasks() {
               header: '',
               render: (row) => (
                 <Button
-                  tone="secondary"
+                  variant="secondary"
                   onClick={async () => {
                     const res = await api.get(`/logistics/hub-routes/${row.code}/missed-scans`)
                       .catch((err) => ({ ok: false, message: err.data?.message ?? err.message }));
@@ -433,7 +433,7 @@ export function FieldRound() {
                   render: (row) => (row.status === 'OutForDelivery' ? (
                     <div className="flex flex-wrap gap-2">
                       <Button
-                        tone="secondary"
+                        variant="secondary"
                         onClick={() => act(
                           `/logistics/route-items/${row.id}/delivered`,
                           { method: 'courier confirmation', recipientName: recipient || null },
@@ -443,7 +443,7 @@ export function FieldRound() {
                         Delivered
                       </Button>
                       <Button
-                        tone="secondary"
+                        variant="secondary"
                         onClick={() => act(
                           `/logistics/route-items/${row.id}/failed`,
                           { reasonCode: reason || 'not at home' },

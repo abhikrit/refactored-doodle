@@ -79,7 +79,7 @@ export function AdminOrderProgrammes() {
               render: (row) => (row.status === 'InReview' ? (
                 <div className="flex flex-wrap gap-2">
                   <Button
-                    tone="secondary"
+                    variant="secondary"
                     onClick={async () => say(
                       await post(`/orders/offers/${row.id}/decide`, {
                         decision: 'approve',
@@ -91,7 +91,7 @@ export function AdminOrderProgrammes() {
                     Approve
                   </Button>
                   <Button
-                    tone="secondary"
+                    variant="secondary"
                     onClick={async () => say(
                       await post(`/orders/offers/${row.id}/decide`, { decision: 'reject', reason: reason || null }),
                       'The offer goes back to the seller as a draft.',
@@ -113,7 +113,7 @@ export function AdminOrderProgrammes() {
           <Field label="Why send it back">
             <Input aria-label="Why send it back" value={reason} onChange={(e) => setReason(e.target.value)} />
           </Field>
-          <Button tone="secondary" onClick={async () => say(
+          <Button variant="secondary" onClick={async () => say(
             await post('/orders/offer-task', {}),
             'The offers that were due have been published, and the ones that ran out are closed.',
           )}
@@ -140,14 +140,14 @@ export function AdminOrderProgrammes() {
               header: '',
               render: (row) => (['Submitted', 'InApproval'].includes(row.status) ? (
                 <div className="flex flex-wrap gap-2">
-                  <Button tone="secondary" onClick={async () => say(
+                  <Button variant="secondary" onClick={async () => say(
                     await post(`/orders/requisitions/${row.id}/decide`, { decision: 'approve' }),
                     'The request is approved.',
                   )}
                   >
                     Approve
                   </Button>
-                  <Button tone="secondary" onClick={async () => say(
+                  <Button variant="secondary" onClick={async () => say(
                     await post(`/orders/requisitions/${row.id}/decide`, { decision: 'reject', reason: reason || null }),
                     'The request is turned down and the buyer has been told why.',
                   )}
@@ -210,7 +210,7 @@ export function AdminOrderProgrammes() {
           </Button>
         </div>
         <div className="mt-3">
-          <Button tone="secondary" onClick={async () => say(
+          <Button variant="secondary" onClick={async () => say(
             await post('/orders/group-deal-task', {}),
             'The deals that reached their target or passed their date have been settled.',
           )}
@@ -238,7 +238,7 @@ export function AdminOrderProgrammes() {
             {
               header: '',
               render: (row) => (['Submitted', 'InReview', 'Queued'].includes(row.status) ? (
-                <Button tone="secondary" onClick={async () => say(
+                <Button variant="secondary" onClick={async () => say(
                   await post(`/orders/scheme-applications/${row.id}/approve`, {}),
                   'The application is approved and the payment instruction is ready.',
                 )}

@@ -1401,7 +1401,7 @@ export function AccountApplications() {
               {
                 key: 'actions',
                 header: '',
-                render: (r) => <Button small onClick={() => setSelected(r.id)}>Open</Button>,
+                render: (r) => <Button size="sm" onClick={() => setSelected(r.id)}>Open</Button>,
               },
             ]}
             rows={list.applications ?? []}
@@ -1433,7 +1433,7 @@ export function AccountApplications() {
                   key: 'actions',
                   header: '',
                   render: (r) => (r.status === 'Rejected'
-                    ? <Button small onClick={() => upload(r.productAttributeMappingId ?? r.id)}>Upload a new copy</Button>
+                    ? <Button size="sm" onClick={() => upload(r.productAttributeMappingId ?? r.id)}>Upload a new copy</Button>
                     : null),
                 },
               ]}

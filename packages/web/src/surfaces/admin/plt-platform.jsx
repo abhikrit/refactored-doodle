@@ -103,9 +103,9 @@ export function AdminInstanceProfile() {
         active={tab}
         onChange={setTab}
         tabs={[
-          { key: 'instances', label: 'Instances' },
-          { key: 'golive', label: 'UAT sign-off and go-live' },
-          { key: 'isolation', label: 'Isolation checklist' },
+          { id: 'instances', label: 'Instances' },
+          { id: 'golive', label: 'UAT sign-off and go-live' },
+          { id: 'isolation', label: 'Isolation checklist' },
         ]}
       />
       {tab === 'instances' && (
@@ -124,7 +124,7 @@ export function AdminInstanceProfile() {
                 {
                   key: 'actions',
                   header: '',
-                  render: (r) => <Button small onClick={() => { setSelected(r.instanceCode); setTab('golive'); }}>Open</Button>,
+                  render: (r) => <Button size="sm" onClick={() => { setSelected(r.instanceCode); setTab('golive'); }}>Open</Button>,
                 },
               ]}
               rows={instances}
@@ -249,9 +249,9 @@ export function AdminUpgradeRuns() {
         active={tab}
         onChange={setTab}
         tabs={[
-          { key: 'runs', label: 'Runs' },
-          { key: 'plugins', label: 'Plugins in the release' },
-          { key: 'warnings', label: 'System warnings' },
+          { id: 'runs', label: 'Runs' },
+          { id: 'plugins', label: 'Plugins in the release' },
+          { id: 'warnings', label: 'System warnings' },
         ]}
       />
       {tab === 'runs' && (
@@ -367,7 +367,7 @@ export function AdminMigrationRuns() {
               {
                 key: 'actions',
                 header: '',
-                render: (r) => <Button small onClick={() => reconcile(r.id)}>Reconciliation report</Button>,
+                render: (r) => <Button size="sm" onClick={() => reconcile(r.id)}>Reconciliation report</Button>,
               },
             ]}
             rows={runs}
@@ -438,11 +438,11 @@ export function AdminMonitoring() {
         active={tab}
         onChange={setTab}
         tabs={[
-          { key: 'usage', label: 'Usage' },
-          { key: 'performance', label: 'Key transactions' },
-          { key: 'alerts', label: 'Alerts' },
-          { key: 'crossclient', label: 'Operator cross-client view' },
-          { key: 'backups', label: 'Backups and restore tests' },
+          { id: 'usage', label: 'Usage' },
+          { id: 'performance', label: 'Key transactions' },
+          { id: 'alerts', label: 'Alerts' },
+          { id: 'crossclient', label: 'Operator cross-client view' },
+          { id: 'backups', label: 'Backups and restore tests' },
         ]}
       />
       {tab === 'usage' && (
@@ -620,8 +620,8 @@ export function AdminHostingProfile() {
         active={tab}
         onChange={setTab}
         tabs={[
-          { key: 'profile', label: 'Components and sizing' },
-          { key: 'domains', label: 'Domains and TLS' },
+          { id: 'profile', label: 'Components and sizing' },
+          { id: 'domains', label: 'Domains and TLS' },
         ]}
       />
       {tab === 'profile' && (
@@ -768,7 +768,7 @@ export function AdminAccessibilityAudit() {
               {
                 key: 'actions',
                 header: '',
-                render: (r) => (r.status === 'open' ? <Button small onClick={() => close(r.id)}>Close</Button> : null),
+                render: (r) => (r.status === 'open' ? <Button size="sm" onClick={() => close(r.id)}>Close</Button> : null),
               },
             ]}
             rows={findings}
@@ -1014,9 +1014,9 @@ export function AdminTranslation() {
         active={tab}
         onChange={setTab}
         tabs={[
-          { key: 'coverage', label: 'Coverage' },
-          { key: 'files', label: 'Export and import' },
-          { key: 'review', label: 'Review status' },
+          { id: 'coverage', label: 'Coverage' },
+          { id: 'files', label: 'Export and import' },
+          { id: 'review', label: 'Review status' },
         ]}
       />
       {tab === 'coverage' && (
@@ -1084,7 +1084,7 @@ export function AdminTranslation() {
                 {
                   key: 'actions',
                   header: '',
-                  render: (r) => (r.status === 'Unchecked' ? <Button small onClick={() => check(r)}>Mark checked</Button> : null),
+                  render: (r) => (r.status === 'Unchecked' ? <Button size="sm" onClick={() => check(r)}>Mark checked</Button> : null),
                 },
               ]}
               rows={statuses}

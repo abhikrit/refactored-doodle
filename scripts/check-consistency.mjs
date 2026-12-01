@@ -7,6 +7,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkKitProps } from './check-kit-props.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const D = join(ROOT, 'packages', 'shared', 'data');
@@ -201,6 +202,10 @@ for (const file of screenFiles(join(ROOT, 'packages/web/src'))) {
   });
 }
 expectEmpty('screen text -> no PRD identifier', leaks, 'no PRD, AC, BR, IC, SM or AUD id on any screen');
+
+// A prop a kit component does not read falls through onto the DOM: the author's intent (a small
+// button, a panel footer, a tab that switches) is silently lost and React warns in the console.
+expectEmpty('screen props -> read by the kit', checkKitProps(), 'every prop passed to a UI-kit component is one it reads');
 
 // ---- report ----------------------------------------------------------------
 console.log(`check-consistency: ${ok.length} checks passed`);

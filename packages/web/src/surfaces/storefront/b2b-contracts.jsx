@@ -79,7 +79,7 @@ export function AccountContracts() {
             {
               header: '',
               render: (row) => (
-                <Button tone="secondary" onClick={() => open(row.id)}>Open</Button>
+                <Button variant="secondary" onClick={() => open(row.id)}>Open</Button>
               ),
             },
           ]}
@@ -125,7 +125,7 @@ export function AccountContracts() {
             >
               Sign this contract
             </Button>
-            <Button tone="secondary" onClick={async () => say(
+            <Button variant="secondary" onClick={async () => say(
               await post('/orders/contracts/signing-callback', {
                 contractId: detail.contractId,
                 payload: { party: 'buyer', signer, declined: true },
@@ -244,7 +244,7 @@ export function AccountProformas() {
             {
               header: '',
               render: (row) => (
-                <Button tone="secondary" onClick={async () => {
+                <Button variant="secondary" onClick={async () => {
                   const res = await post('/orders/proformas/use', { proformaId: row.id });
                   say(res, res?.ok === true
                     ? 'These prices still apply.'

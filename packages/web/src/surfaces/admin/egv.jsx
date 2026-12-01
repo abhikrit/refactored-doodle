@@ -106,7 +106,7 @@ export function AdminEgovApplications() {
               {
                 key: 'actions',
                 header: '',
-                render: (r) => <Button small onClick={() => setSelected(r.id)}>Review</Button>,
+                render: (r) => <Button size="sm" onClick={() => setSelected(r.id)}>Review</Button>,
               },
             ]}
             rows={queue.applications ?? []}
@@ -144,8 +144,8 @@ export function AdminEgovApplications() {
                   header: '',
                   render: (r) => (r.status === 'Uploaded' ? (
                     <span className="flex gap-1">
-                      <Button small onClick={() => decide(r.id, 'Accepted')}>Accept</Button>
-                      <Button small onClick={() => decide(r.id, 'Rejected')}>Reject</Button>
+                      <Button size="sm" onClick={() => decide(r.id, 'Accepted')}>Accept</Button>
+                      <Button size="sm" onClick={() => decide(r.id, 'Rejected')}>Reject</Button>
                     </span>
                   ) : null),
                 },
@@ -239,9 +239,9 @@ export function AdminEgovAgency() {
         active={tab}
         onChange={setTab}
         tabs={[
-          { key: 'users', label: 'Users and roles' },
-          { key: 'workflow', label: 'Workflow per service' },
-          { key: 'agencies', label: 'Agencies' },
+          { id: 'users', label: 'Users and roles' },
+          { id: 'workflow', label: 'Workflow per service' },
+          { id: 'agencies', label: 'Agencies' },
         ]}
       />
       {tab === 'users' && (
@@ -258,7 +258,7 @@ export function AdminEgovAgency() {
                   {
                     key: 'actions',
                     header: '',
-                    render: (r) => (r.active ? <Button small onClick={() => deactivate(r.id)}>Deactivate</Button> : null),
+                    render: (r) => (r.active ? <Button size="sm" onClick={() => deactivate(r.id)}>Deactivate</Button> : null),
                   },
                 ]}
                 rows={users.users ?? []}
@@ -431,10 +431,10 @@ export function AdminEgovRemittance() {
         active={tab}
         onChange={setTab}
         tabs={[
-          { key: 'lines', label: 'Lines' },
-          { key: 'batches', label: 'Batches' },
-          { key: 'connector', label: 'Connector status' },
-          { key: 'report', label: 'Agency report' },
+          { id: 'lines', label: 'Lines' },
+          { id: 'batches', label: 'Batches' },
+          { id: 'connector', label: 'Connector status' },
+          { id: 'report', label: 'Agency report' },
         ]}
       />
       {tab === 'lines' && (
@@ -474,8 +474,8 @@ export function AdminEgovRemittance() {
                   header: '',
                   render: (r) => (
                     <span className="flex gap-1">
-                      {!r.paymentReference && <Button small onClick={() => remit(r.id)}>Remit</Button>}
-                      {r.paymentReference && !r.confirmedOnUtc && <Button small onClick={() => confirm(r.id)}>Confirm</Button>}
+                      {!r.paymentReference && <Button size="sm" onClick={() => remit(r.id)}>Remit</Button>}
+                      {r.paymentReference && !r.confirmedOnUtc && <Button size="sm" onClick={() => confirm(r.id)}>Confirm</Button>}
                     </span>
                   ),
                 },

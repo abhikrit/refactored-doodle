@@ -109,8 +109,8 @@ export function AdminSupportTickets() {
             </Select>
           </Field>
           <div className="flex gap-2">
-            <Button tone="secondary" onClick={() => setFilter({ status: '', channel: '' })}>Clear</Button>
-            <Button tone="secondary" onClick={async () => say(await post('/support/auto-close-task'), 'The close task has run.')}>
+            <Button variant="secondary" onClick={() => setFilter({ status: '', channel: '' })}>Clear</Button>
+            <Button variant="secondary" onClick={async () => say(await post('/support/auto-close-task'), 'The close task has run.')}>
               Run the close task
             </Button>
           </div>
@@ -139,7 +139,7 @@ export function AdminSupportTickets() {
             { header: 'Last update', render: (row) => when(row.lastUpdatedOnUtc) },
             {
               header: '',
-              render: (row) => <Button tone="secondary" onClick={() => openTicket(row.id)}>Open</Button>,
+              render: (row) => <Button variant="secondary" onClick={() => openTicket(row.id)}>Open</Button>,
             },
           ]}
           rows={rows}
@@ -222,7 +222,7 @@ export function AdminSupportTickets() {
                     Send
                   </Button>
                   {['WhatsApp', 'WeChat', 'Chat'].includes(detail.ticket.channel) ? (
-                    <Button tone="secondary" onClick={async () => {
+                    <Button variant="secondary" onClick={async () => {
                       const res = await post('/support/tickets/reply-on-channel', { ticketId: open, body: reply.body });
                       setReply({ body: '', internal: false });
                       say(res, 'Your reply went out on the channel the shopper wrote from.');
@@ -240,7 +240,7 @@ export function AdminSupportTickets() {
                     {
                       header: '',
                       render: (row) => (
-                        <Button tone="secondary" onClick={async () => say(
+                        <Button variant="secondary" onClick={async () => say(
                           await post('/support/answers/insert', { ticketId: open, versionId: row.versionId }),
                           'The answer is on the ticket, with the shopper and order details filled in.',
                         )}
@@ -300,7 +300,7 @@ export function AdminSupportTickets() {
                 <h3 className="font-semibold">Move it on</h3>
                 <div className="flex flex-wrap gap-2">
                   {['Open', 'AwaitingCustomer', 'Resolved', 'Closed'].map((to) => (
-                    <Button key={to} tone="secondary" onClick={async () => say(
+                    <Button key={to} variant="secondary" onClick={async () => say(
                       await post('/support/tickets/status', {
                         ticketId: open,
                         to,
@@ -315,7 +315,7 @@ export function AdminSupportTickets() {
                   ))}
                 </div>
                 <Field label="Why escalate it"><Input aria-label="Why escalate it" value={escalate.reason} onChange={(e) => setEscalate({ reason: e.target.value })} /></Field>
-                <Button tone="secondary" onClick={async () => say(
+                <Button variant="secondary" onClick={async () => say(
                   await post('/support/tickets/escalate', { ticketId: open, reason: escalate.reason }),
                   'The ticket has gone up a level and the team has been told.',
                 )}
@@ -342,14 +342,14 @@ export function AdminSupportTickets() {
                 <Field label="Into which ticket" hint="The ticket number to keep.">
                   <Input aria-label="Into which ticket" value={merge.targetId} onChange={(e) => setMerge({ targetId: e.target.value })} />
                 </Field>
-                <Button tone="secondary" onClick={async () => say(
+                <Button variant="secondary" onClick={async () => say(
                   await post('/support/tickets/merge', { sourceId: open, targetId: merge.targetId }),
                   'The two tickets are one.',
                 )}
                 >
                   Merge
                 </Button>
-                <Button tone="secondary" onClick={async () => say(
+                <Button variant="secondary" onClick={async () => say(
                   await post('/support/tickets/open-case', { ticketId: open }),
                   'A case is open, and the ticket and the case point at each other.',
                 )}
@@ -409,7 +409,7 @@ export function AdminCustomer360() {
             { header: 'Shopper', render: (row) => (row.name ?? row.email) },
             { header: 'E-mail', render: (row) => row.email },
             { header: 'Phone', render: (row) => (row.phone ?? '-') },
-            { header: '', render: (row) => <Button tone="secondary" onClick={() => openOne(row.id)}>Open</Button> },
+            { header: '', render: (row) => <Button variant="secondary" onClick={() => openOne(row.id)}>Open</Button> },
           ]}
           rows={found?.customers ?? []}
           empty="Search for a shopper."
@@ -436,7 +436,7 @@ export function AdminCustomer360() {
           />
           <div className="flex flex-wrap gap-2 my-4">
             {(view.sensitiveFields ?? []).map((field) => (
-              <Button key={field} tone="secondary" onClick={async () => {
+              <Button key={field} variant="secondary" onClick={async () => {
                 const res = await post('/support/customers/reveal', { customerId: view.profile.id ?? found?.customers?.[0]?.id, field });
                 setNotice(res?.ok === true
                   ? { tone: 'success', text: `${field}: ${res.value}. Showing it has been recorded.` }
@@ -446,9 +446,9 @@ export function AdminCustomer360() {
                 {`Show ${field}`}
               </Button>
             ))}
-            <Button tone="secondary" href={view.links?.refund}>Refund</Button>
-            <Button tone="secondary" href={view.links?.cancel}>Cancel an order</Button>
-            <Button tone="secondary" href={view.links?.edit}>Edit the shopper</Button>
+            <Button variant="secondary" href={view.links?.refund}>Refund</Button>
+            <Button variant="secondary" href={view.links?.cancel}>Cancel an order</Button>
+            <Button variant="secondary" href={view.links?.edit}>Edit the shopper</Button>
           </div>
 
           <Tabs tabs={VIEW_TABS} active={active} onChange={setActive} />
@@ -587,17 +587,17 @@ export function AdminComplaints() {
               header: '',
               render: (row) => (
                 <div className="flex flex-wrap gap-2">
-                  <Button tone="secondary" onClick={async () => say(
+                  <Button variant="secondary" onClick={async () => say(
                     await post('/support/tickets/escalate', { ticketId: row.id, reason: 'the complaint goes up a level' }),
                     'The complaint has gone up a level.',
                   )}
                   >
                     Escalate
                   </Button>
-                  <Button tone="secondary" onClick={() => setRegulator({ ...regulator, ticketId: String(row.id) })}>
+                  <Button variant="secondary" onClick={() => setRegulator({ ...regulator, ticketId: String(row.id) })}>
                     To the regulator
                   </Button>
-                  <Button tone="secondary" onClick={async () => say(
+                  <Button variant="secondary" onClick={async () => say(
                     await post('/support/complaints/open-case', { ticketId: row.id }),
                     'A case is open and linked to the complaint.',
                   )}
@@ -710,7 +710,7 @@ export function AdminSupportDashboard() {
               <Field label="Category"><Input aria-label="Category" value={filter.category} onChange={(e) => setFilter({ ...filter, category: e.target.value })} /></Field>
               <Button onClick={() => load(filter)}>Apply</Button>
               <Button
-                tone="secondary"
+                variant="secondary"
                 onClick={() => {
                   const blob = new Blob([dashboard.excel], { type: 'text/csv' });
                   const url = URL.createObjectURL(blob);
@@ -771,7 +771,7 @@ export function AdminSupportDashboard() {
           <Field label="More than"><Input aria-label="More than" value={rule.threshold} onChange={(e) => setRule({ ...rule, threshold: e.target.value })} /></Field>
           <div className="flex gap-2">
             <Button onClick={async () => say(await post('/support/early-warning-rules', rule), 'The rule is saved.')}>Save</Button>
-            <Button tone="secondary" onClick={async () => say(await post('/support/early-warning-task'), 'The check has run.')}>Check now</Button>
+            <Button variant="secondary" onClick={async () => say(await post('/support/early-warning-task'), 'The check has run.')}>Check now</Button>
           </div>
         </div>
       </Panel>
@@ -821,7 +821,7 @@ export function AdminReadyAnswers() {
               header: '',
               render: (row) => (
                 <div className="flex flex-wrap gap-2">
-                  <Button tone="secondary" onClick={async () => setHistory(await get(`/support/answers/${row.answerId}/history`, null))}>
+                  <Button variant="secondary" onClick={async () => setHistory(await get(`/support/answers/${row.answerId}/history`, null))}>
                     History
                   </Button>
                   {row.state === 'Draft' ? (
@@ -833,7 +833,7 @@ export function AdminReadyAnswers() {
                       >
                         Approve
                       </Button>
-                      <Button tone="secondary" onClick={async () => say(
+                      <Button variant="secondary" onClick={async () => say(
                         await post('/support/answers/decide', {
                           versionId: row.versionId, decision: 'reject', reason: 'the wording needs work',
                         }),
@@ -955,7 +955,7 @@ export function AdminFraudReferrals() {
               render: (row) => (
                 <div className="flex flex-wrap gap-2">
                   {row.status === 'Open' ? (
-                    <Button tone="secondary" onClick={async () => say(
+                    <Button variant="secondary" onClick={async () => say(
                       await post('/support/referrals/review', { referralId: row.id }),
                       'You have taken it up.',
                     )}
@@ -974,7 +974,7 @@ export function AdminFraudReferrals() {
                       >
                         Confirmed
                       </Button>
-                      <Button tone="secondary" onClick={async () => say(
+                      <Button variant="secondary" onClick={async () => say(
                         await post('/support/referrals/review', {
                           referralId: row.id, outcome: 'Unfounded', ...review,
                         }),
@@ -986,7 +986,7 @@ export function AdminFraudReferrals() {
                     </>
                   ) : null}
                   {['Confirmed', 'Unfounded'].includes(row.status) ? (
-                    <Button tone="secondary" onClick={async () => say(
+                    <Button variant="secondary" onClick={async () => say(
                       await post('/support/referrals/close', { referralId: row.id }),
                       'The referral is closed.',
                     )}
@@ -1013,8 +1013,8 @@ export function AdminFraudReferrals() {
           <Field label="Within days"><Input aria-label="Within days" value={rule.periodDays} onChange={(e) => setRule({ ...rule, periodDays: e.target.value })} /></Field>
           <Button onClick={async () => say(await post('/support/indicator-rules', rule), 'The rule is saved.')}>Save</Button>
           <div className="flex gap-2">
-            <Button tone="secondary" onClick={async () => say(await post('/support/fraud-indicator-task'), 'The check has run.')}>Check sellers</Button>
-            <Button tone="secondary" onClick={async () => say(await post('/support/risk-flag-task'), 'The risk flags have been turned into referrals.')}>Risk flags</Button>
+            <Button variant="secondary" onClick={async () => say(await post('/support/fraud-indicator-task'), 'The check has run.')}>Check sellers</Button>
+            <Button variant="secondary" onClick={async () => say(await post('/support/risk-flag-task'), 'The risk flags have been turned into referrals.')}>Risk flags</Button>
           </div>
         </div>
       </Panel>
@@ -1079,7 +1079,7 @@ export function AdminFeedback() {
             {
               header: '',
               render: (row) => (
-                <Button tone="secondary" onClick={async () => say(
+                <Button variant="secondary" onClick={async () => say(
                   await post('/support/feedback/action', { feedbackId: row.id, ...action }),
                   'Your note is on the feedback.',
                 )}
@@ -1249,7 +1249,7 @@ export function AdminSupportSettings() {
             Save
           </Button>
         </div>
-        <Button tone="secondary" className="mt-3" onClick={async () => say(await post('/support/sla-task'), 'The service-level check has run.')}>
+        <Button variant="secondary" className="mt-3" onClick={async () => say(await post('/support/sla-task'), 'The service-level check has run.')}>
           Run the check
         </Button>
       </Panel>
@@ -1333,7 +1333,7 @@ export function AdminSupportSettings() {
             >
               Save
             </Button>
-            <Button tone="secondary" onClick={async () => say(await post('/support/mailbox-task'), 'The mailbox has been read.')}>Read the mailbox</Button>
+            <Button variant="secondary" onClick={async () => say(await post('/support/mailbox-task'), 'The mailbox has been read.')}>Read the mailbox</Button>
           </div>
         </div>
       </Panel>
@@ -1388,8 +1388,8 @@ export function AdminAccountManagers() {
               header: '',
               render: (row) => (
                 <div className="flex gap-2">
-                  <Button tone="secondary" onClick={() => setAssign({ ...assign, customerId: String(row.id) })}>Assign</Button>
-                  <Button tone="secondary" onClick={() => setBehalf({ ...behalf, customerId: String(row.id) })}>Order for them</Button>
+                  <Button variant="secondary" onClick={() => setAssign({ ...assign, customerId: String(row.id) })}>Assign</Button>
+                  <Button variant="secondary" onClick={() => setBehalf({ ...behalf, customerId: String(row.id) })}>Order for them</Button>
                 </div>
               ),
             },

@@ -94,7 +94,7 @@ export function AdminQuestions() {
                   render: (row) => (
                     <div className="flex gap-2">
                       <Button onClick={() => decide('question', row.id, 'approve')}>Approve</Button>
-                      <Button tone="secondary" onClick={() => decide('question', row.id, 'reject')}>Reject</Button>
+                      <Button variant="secondary" onClick={() => decide('question', row.id, 'reject')}>Reject</Button>
                     </div>
                   ),
                 },
@@ -115,7 +115,7 @@ export function AdminQuestions() {
                   render: (row) => (
                     <div className="flex gap-2">
                       <Button onClick={() => decide('answer', row.id, 'approve')}>Approve</Button>
-                      <Button tone="secondary" onClick={() => decide('answer', row.id, 'reject')}>Reject</Button>
+                      <Button variant="secondary" onClick={() => decide('answer', row.id, 'reject')}>Reject</Button>
                     </div>
                   ),
                 },
@@ -426,9 +426,9 @@ export function AdminProductReviews() {
                 render: (row) => (
                   <div className="flex gap-2">
                     {row.isApproved
-                      ? <Button tone="secondary" onClick={() => approve(row.id, false)}>Hide</Button>
+                      ? <Button variant="secondary" onClick={() => approve(row.id, false)}>Hide</Button>
                       : <Button onClick={() => approve(row.id, true)}>Approve</Button>}
-                    <Button tone="secondary" onClick={() => setReply({ id: row.id, text: row.replyText ?? '' })}>Reply</Button>
+                    <Button variant="secondary" onClick={() => setReply({ id: row.id, text: row.replyText ?? '' })}>Reply</Button>
                   </div>
                 ),
               },
@@ -595,7 +595,7 @@ export function AdminPlacements() {
               render: (row) => (row.status === 'Requested' ? (
                 <div className="flex gap-2">
                   <Button onClick={() => decide(row.id, 'approve')}>Approve</Button>
-                  <Button tone="secondary" onClick={() => decide(row.id, 'reject')}>Turn down</Button>
+                  <Button variant="secondary" onClick={() => decide(row.id, 'reject')}>Turn down</Button>
                 </div>
               ) : null),
             },

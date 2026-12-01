@@ -112,12 +112,12 @@ export function AdminFinancePartners() {
         active={tab}
         onChange={setTab}
         tabs={[
-          { key: 'partners', label: 'Partners and products' },
-          { key: 'referrals', label: 'Referrals' },
-          { key: 'financing', label: 'Invoice financing' },
-          { key: 'repayments', label: 'Repayments' },
-          { key: 'insurance', label: 'Policies and claims' },
-          { key: 'fulfilments', label: 'Partner fulfilments' },
+          { id: 'partners', label: 'Partners and products' },
+          { id: 'referrals', label: 'Referrals' },
+          { id: 'financing', label: 'Invoice financing' },
+          { id: 'repayments', label: 'Repayments' },
+          { id: 'insurance', label: 'Policies and claims' },
+          { id: 'fulfilments', label: 'Partner fulfilments' },
         ]}
       />
       {tab === 'partners' && (
@@ -136,7 +136,7 @@ export function AdminFinancePartners() {
                     key: 'actions',
                     header: '',
                     render: (r) => (
-                      <Button small onClick={() => activate(r.id, r.status !== 'Active')}>
+                      <Button size="sm" onClick={() => activate(r.id, r.status !== 'Active')}>
                         {r.status === 'Active' ? 'Deactivate' : 'Activate'}
                       </Button>
                     ),
@@ -256,9 +256,9 @@ export function AdminFinancePartners() {
                     key: 'actions',
                     header: '',
                     render: (r) => (r.status === 'Active'
-                      ? <Button small onClick={() => setRepaymentState(r.id, 'Suspended')}>Suspend</Button>
+                      ? <Button size="sm" onClick={() => setRepaymentState(r.id, 'Suspended')}>Suspend</Button>
                       : (r.status === 'Suspended'
-                        ? <Button small onClick={() => setRepaymentState(r.id, 'Active')}>Resume</Button>
+                        ? <Button size="sm" onClick={() => setRepaymentState(r.id, 'Active')}>Resume</Button>
                         : null)),
                   },
                 ]}

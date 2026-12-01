@@ -117,7 +117,7 @@ export function AccountTickets() {
           {
             header: '',
             render: (row) => (
-              <Button tone="secondary" onClick={() => setOpen(open === row.number ? null : row.number)}>
+              <Button variant="secondary" onClick={() => setOpen(open === row.number ? null : row.number)}>
                 {open === row.number ? 'Hide' : 'Open'}
               </Button>
             ),
@@ -413,7 +413,7 @@ export function HelpCentre() {
             <Input aria-label="What are you looking for" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
           </Field>
           <Button onClick={() => load(keyword)}>Search</Button>
-          <Button tone="secondary" onClick={() => { setKeyword(''); load(); }}>Show all</Button>
+          <Button variant="secondary" onClick={() => { setKeyword(''); load(); }}>Show all</Button>
         </div>
       </Panel>
 

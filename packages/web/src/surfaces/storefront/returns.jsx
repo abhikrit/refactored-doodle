@@ -239,7 +239,7 @@ export function AccountReturns() {
               >
                 Ask us to collect it
               </Button>
-              <Button tone="secondary" onClick={async () => {
+              <Button variant="secondary" onClick={async () => {
                 const res = await api.get(`/returns/drop-off/${row.returnRequestId ?? row.id}`)
                   .catch((err) => err.data ?? { ok: false });
                 setPoints(res);
@@ -310,7 +310,7 @@ export function AccountCases() {
             { header: 'Opened', render: (row) => when(row.openedOnUtc) },
             {
               header: '',
-              render: (row) => <Button tone="secondary" onClick={() => open(row.id)}>Open</Button>,
+              render: (row) => <Button variant="secondary" onClick={() => open(row.id)}>Open</Button>,
             },
           ]}
           rows={mine}
@@ -340,7 +340,7 @@ export function AccountCases() {
               <Field label="Why not">
                 <Input aria-label="Why not" value={reason} onChange={(e) => setReason(e.target.value)} />
               </Field>
-              <Button tone="secondary" onClick={async () => say(
+              <Button variant="secondary" onClick={async () => say(
                 await post('/returns/cases/remedy', {
                   caseId: detail.case.id, decision: 'reject', reason,
                 }),
@@ -424,7 +424,7 @@ export function SellerReturns() {
                   >
                     Accept
                   </Button>
-                  <Button tone="secondary" onClick={async () => say(
+                  <Button variant="secondary" onClick={async () => say(
                     await post('/returns/decide', {
                       returnRequestId: row.id, decision: 'reject', reason,
                     }),
@@ -433,7 +433,7 @@ export function SellerReturns() {
                   >
                     Refuse
                   </Button>
-                  <Button tone="secondary" onClick={async () => say(
+                  <Button variant="secondary" onClick={async () => say(
                     await post('/returns/decide', {
                       returnRequestId: row.id, decision: 'more-information', reason,
                     }),
@@ -444,7 +444,7 @@ export function SellerReturns() {
                   </Button>
                 </div>
               ) : (row.status === 'Received' ? (
-                <Button tone="secondary" onClick={async () => say(
+                <Button variant="secondary" onClick={async () => say(
                   await post('/returns/inspections', {
                     returnRequestId: row.id,
                     conditionGrade: inspection.conditionGrade,

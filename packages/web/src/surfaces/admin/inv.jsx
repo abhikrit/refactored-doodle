@@ -75,7 +75,7 @@ export function AdminStock() {
               ))}
             </Select>
           </Field>
-          <Button tone="secondary" onClick={() => load(productId)}>Refresh</Button>
+          <Button variant="secondary" onClick={() => load(productId)}>Refresh</Button>
         </div>
       </Panel>
 
@@ -130,7 +130,7 @@ export function AdminStock() {
                 rows={holds?.holds ?? []}
                 empty="Nobody is holding this item."
               />
-              <Button tone="secondary" className="mt-3" onClick={async () => {
+              <Button variant="secondary" className="mt-3" onClick={async () => {
                 const res = await post('/inventory/holds/release-task');
                 setNotice({ tone: 'success', text: `${res.released ?? 0} holds were let go.` });
                 load(productId);
@@ -182,7 +182,7 @@ export function AdminWarehouses() {
             {
               header: '',
               render: (row) => (
-                <Button tone="secondary" onClick={() => setForm({
+                <Button variant="secondary" onClick={() => setForm({
                   id: row.id,
                   name: row.name,
                   code: row.code ?? '',
@@ -354,7 +354,7 @@ export function AdminStockAdjustments() {
                   >
                     Agree
                   </Button>
-                  <Button tone="secondary" onClick={async () => say(
+                  <Button variant="secondary" onClick={async () => say(
                     await post('/inventory/adjustments/decide', {
                       adjustmentId: row.id, decision: 'reject', reason,
                     }),
@@ -421,7 +421,7 @@ export function AdminUnpaidOrders() {
               header: '',
               render: (row) => (
                 <div className="flex flex-wrap gap-2">
-                  <Button tone="secondary" onClick={async () => say(
+                  <Button variant="secondary" onClick={async () => say(
                     await post('/inventory/unpaid-orders/decide', {
                       watchId: row.watchId, decision: 'release',
                     }),
@@ -430,7 +430,7 @@ export function AdminUnpaidOrders() {
                   >
                     Cancel the order
                   </Button>
-                  <Button tone="secondary" onClick={async () => say(
+                  <Button variant="secondary" onClick={async () => say(
                     await post('/inventory/unpaid-orders/decide', {
                       watchId: row.watchId, decision: 'dismiss', reason,
                     }),
@@ -451,7 +451,7 @@ export function AdminUnpaidOrders() {
             <Input aria-label="Why leave it" value={reason} onChange={(e) => setReason(e.target.value)} />
           </Field>
         </div>
-        <Button tone="secondary" className="mt-3" onClick={async () => say(
+        <Button variant="secondary" className="mt-3" onClick={async () => say(
           await post('/inventory/unpaid-orders/task'),
           'The check has run.',
         )}
@@ -561,8 +561,8 @@ export function AdminReceiving() {
               header: '',
               render: (row) => (
                 <div className="flex gap-2">
-                  <Button tone="secondary" onClick={async () => setLines(await get(`/inventory/purchase-orders/${row.id}/lines`, null))}>Lines</Button>
-                  <Button tone="secondary" onClick={() => setReceipt({ ...receipt, purchaseOrderId: String(row.id) })}>Receive</Button>
+                  <Button variant="secondary" onClick={async () => setLines(await get(`/inventory/purchase-orders/${row.id}/lines`, null))}>Lines</Button>
+                  <Button variant="secondary" onClick={() => setReceipt({ ...receipt, purchaseOrderId: String(row.id) })}>Receive</Button>
                 </div>
               ),
             },
@@ -734,7 +734,7 @@ export function AdminTransfersAndCounts() {
                       >
                         Send
                       </Button>
-                      <Button tone="secondary" onClick={async () => say(
+                      <Button variant="secondary" onClick={async () => say(
                         await post('/inventory/transfers/cancel', { transferId: row.id }),
                         'The move is cancelled.',
                       )}
@@ -790,7 +790,7 @@ export function AdminTransfersAndCounts() {
             >
               Save
             </Button>
-            <Button tone="secondary" onClick={async () => say(
+            <Button variant="secondary" onClick={async () => say(
               await post('/inventory/count-plans/task'),
               'The count sheets are ready.',
             )}
@@ -822,7 +822,7 @@ export function AdminTransfersAndCounts() {
               header: '',
               render: (row) => (
                 <div className="flex flex-wrap gap-2">
-                  <Button tone="secondary" onClick={async () => setSheet(await get(`/inventory/counts/${row.id}`, null))}>Open the sheet</Button>
+                  <Button variant="secondary" onClick={async () => setSheet(await get(`/inventory/counts/${row.id}`, null))}>Open the sheet</Button>
                   {row.status === 'Submitted' ? (
                     <Button onClick={async () => say(
                       await post('/inventory/counts/post', { countId: row.id }),
@@ -958,7 +958,7 @@ export function AdminLots() {
                     </Button>
                   ) : null}
                   {['Quarantine', 'Released'].includes(row.status) ? (
-                    <Button tone="secondary" onClick={async () => say(
+                    <Button variant="secondary" onClick={async () => say(
                       await post('/inventory/lots/status', {
                         lotId: row.id, to: 'Blocked', qualityResult: 'Failed',
                       }),
@@ -969,7 +969,7 @@ export function AdminLots() {
                     </Button>
                   ) : null}
                   {row.status !== 'Recalled' ? (
-                    <Button tone="secondary" onClick={async () => {
+                    <Button variant="secondary" onClick={async () => {
                       const res = await post('/inventory/lots/status', {
                         lotId: row.id, to: 'Recalled', reason: 'a safety recall',
                       });
@@ -980,9 +980,9 @@ export function AdminLots() {
                       Recall
                     </Button>
                   ) : null}
-                  <Button tone="secondary" onClick={async () => setCustody(await get(`/inventory/lots/${row.id}/custody`, null))}>Custody</Button>
+                  <Button variant="secondary" onClick={async () => setCustody(await get(`/inventory/lots/${row.id}/custody`, null))}>Custody</Button>
                   {row.status === 'Expired' ? (
-                    <Button tone="secondary" onClick={async () => say(
+                    <Button variant="secondary" onClick={async () => say(
                       await post('/inventory/lots/dispose', { lotId: row.id }),
                       'The batch is written off.',
                     )}
@@ -998,9 +998,9 @@ export function AdminLots() {
           empty="No batches yet."
         />
         <div className="flex flex-wrap gap-2 mt-3">
-          <Button tone="secondary" onClick={async () => say(await post('/inventory/expiry-task'), 'The use-by dates have been checked.')}>Check use-by dates</Button>
-          <Button tone="secondary" onClick={async () => say(await post('/inventory/near-expiry-task'), 'The near-expiry list is up to date.')}>Find what is close to its date</Button>
-          <Button tone="secondary" onClick={async () => say(await post('/inventory/reconciliation-task'), 'The figures have been compared.')}>Compare batches with stock</Button>
+          <Button variant="secondary" onClick={async () => say(await post('/inventory/expiry-task'), 'The use-by dates have been checked.')}>Check use-by dates</Button>
+          <Button variant="secondary" onClick={async () => say(await post('/inventory/near-expiry-task'), 'The near-expiry list is up to date.')}>Find what is close to its date</Button>
+          <Button variant="secondary" onClick={async () => say(await post('/inventory/reconciliation-task'), 'The figures have been compared.')}>Compare batches with stock</Button>
         </div>
       </Panel>
 
@@ -1101,7 +1101,7 @@ export function AdminLots() {
             {
               header: '',
               render: (row) => (row.status === 'Open' ? (
-                <Button tone="secondary" onClick={async () => say(
+                <Button variant="secondary" onClick={async () => say(
                   await post('/inventory/captures/exceptions/resolve', { exceptionId: row.id }),
                   'The exception is cleared.',
                 )}
@@ -1115,8 +1115,8 @@ export function AdminLots() {
           empty="Nothing to look at."
         />
         <div className="flex gap-2 mt-3">
-          <Button tone="secondary" onClick={async () => say(await post('/inventory/captures/check-task'), 'The shipments have been checked.')}>Check shipments</Button>
-          <Button tone="secondary" onClick={async () => say(await post('/inventory/captures/expiry-task'), 'The open captures have been checked.')}>Check open captures</Button>
+          <Button variant="secondary" onClick={async () => say(await post('/inventory/captures/check-task'), 'The shipments have been checked.')}>Check shipments</Button>
+          <Button variant="secondary" onClick={async () => say(await post('/inventory/captures/expiry-task'), 'The open captures have been checked.')}>Check open captures</Button>
         </div>
       </Panel>
     </AdminPage>
@@ -1162,9 +1162,9 @@ export function AdminStockSync() {
           ]}
           />
           <div className="flex flex-wrap gap-2">
-            <Button tone="secondary" onClick={async () => say(await post('/inventory/sync/valuation'), 'The valuation has gone.')}>Send the valuation</Button>
-            <Button tone="secondary" onClick={async () => say(await post('/inventory/sync/purchase-triggers'), 'The buying triggers have gone.')}>Send buying triggers</Button>
-            <Button tone="secondary" onClick={async () => say(await post('/inventory/analytics/snapshot-task'), 'Today figures are recorded.')}>Record today figures</Button>
+            <Button variant="secondary" onClick={async () => say(await post('/inventory/sync/valuation'), 'The valuation has gone.')}>Send the valuation</Button>
+            <Button variant="secondary" onClick={async () => say(await post('/inventory/sync/purchase-triggers'), 'The buying triggers have gone.')}>Send buying triggers</Button>
+            <Button variant="secondary" onClick={async () => say(await post('/inventory/analytics/snapshot-task'), 'Today figures are recorded.')}>Record today figures</Button>
           </div>
         </Panel>
       ) : null}
@@ -1197,14 +1197,14 @@ export function AdminStockSync() {
               header: '',
               render: (row) => (row.status === 'Open' ? (
                 <div className="flex gap-2">
-                  <Button tone="secondary" onClick={async () => say(
+                  <Button variant="secondary" onClick={async () => say(
                     await post('/inventory/sync/conflicts/resolve', { conflictId: row.id, keep: 'external' }),
                     'Their figure stands.',
                   )}
                   >
                     Keep theirs
                   </Button>
-                  <Button tone="secondary" onClick={async () => say(
+                  <Button variant="secondary" onClick={async () => say(
                     await post('/inventory/sync/conflicts/resolve', { conflictId: row.id, keep: 'platform' }),
                     'Our figure stands.',
                   )}

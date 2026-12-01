@@ -371,7 +371,7 @@ export function AdminCampaigns() {
                   header: '',
                   render: (row) => (
                     <div className="flex gap-2">
-                      <Button tone="secondary" onClick={async () => say(await post(`/marketing/campaigns/${row.id}/test`, { email: testTo }), 'The test was sent to that address only.')}>Send a test</Button>
+                      <Button variant="secondary" onClick={async () => say(await post(`/marketing/campaigns/${row.id}/test`, { email: testTo }), 'The test was sent to that address only.')}>Send a test</Button>
                       <Button onClick={async () => say(await post(`/marketing/campaigns/${row.id}/send`), 'The campaign is queued for every matching subscriber.')}>Send</Button>
                     </div>
                   ),
@@ -431,8 +431,8 @@ export function AdminCampaigns() {
           />
           <div className="mt-3 flex gap-2">
             <Button onClick={async () => say(await post('/marketing/reminders', { enabled: true }), 'Reminders are on.')}>Switch on</Button>
-            <Button tone="secondary" onClick={async () => say(await post('/marketing/reminders', { enabled: false }), 'Reminders are off.')}>Switch off</Button>
-            <Button tone="secondary" onClick={async () => say(await post('/marketing/tasks/abandoned-cart'), 'The reminder run finished.')}>Run now</Button>
+            <Button variant="secondary" onClick={async () => say(await post('/marketing/reminders', { enabled: false }), 'Reminders are off.')}>Switch off</Button>
+            <Button variant="secondary" onClick={async () => say(await post('/marketing/tasks/abandoned-cart'), 'The reminder run finished.')}>Run now</Button>
           </div>
         </Panel>
       ) : null}
@@ -507,9 +507,9 @@ export function AdminPopups() {
               render: (row) => (
                 <div className="flex gap-2">
                   {row.status !== 'Active' ? (
-                    <Button tone="secondary" onClick={async () => say(await post(`/marketing/popups/${row.id}/state`, { state: 'Active' }), 'It is showing now.')}>Show it</Button>
+                    <Button variant="secondary" onClick={async () => say(await post(`/marketing/popups/${row.id}/state`, { state: 'Active' }), 'It is showing now.')}>Show it</Button>
                   ) : (
-                    <Button tone="secondary" onClick={async () => say(await post(`/marketing/popups/${row.id}/state`, { state: 'Inactive' }), 'It is hidden now.')}>Hide it</Button>
+                    <Button variant="secondary" onClick={async () => say(await post(`/marketing/popups/${row.id}/state`, { state: 'Inactive' }), 'It is hidden now.')}>Hide it</Button>
                   )}
                 </div>
               ),
@@ -588,7 +588,7 @@ export function AdminContentApproval() {
                 render: (row) => (
                   <div className="flex gap-2">
                     <Button onClick={async () => say(await post(`/marketing/content/revisions/${row.id}/decide`, { decision: 'approve' }), 'The change is live.')}>Approve</Button>
-                    <Button tone="secondary" onClick={async () => say(await post(`/marketing/content/revisions/${row.id}/decide`, { decision: 'reject', reason }), 'It was sent back with your reason.')}>Send back</Button>
+                    <Button variant="secondary" onClick={async () => say(await post(`/marketing/content/revisions/${row.id}/decide`, { decision: 'reject', reason }), 'It was sent back with your reason.')}>Send back</Button>
                   </div>
                 ),
               },
@@ -792,8 +792,8 @@ export function AdminSegments() {
               header: '',
               render: (row) => (
                 <div className="flex gap-2">
-                  <Button tone="secondary" onClick={async () => say(await post('/marketing/tasks/segment', { ruleId: row.id }), 'The group was brought up to date.')}>Run</Button>
-                  <Button tone="secondary" onClick={async () => setMembers(await get(`/marketing/segments/members?role=${encodeURIComponent(row.targetRoleSystemName)}`, null))}>Who is in it</Button>
+                  <Button variant="secondary" onClick={async () => say(await post('/marketing/tasks/segment', { ruleId: row.id }), 'The group was brought up to date.')}>Run</Button>
+                  <Button variant="secondary" onClick={async () => setMembers(await get(`/marketing/segments/members?role=${encodeURIComponent(row.targetRoleSystemName)}`, null))}>Who is in it</Button>
                 </div>
               ),
             },
@@ -938,7 +938,7 @@ export function AdminReferrals() {
               empty="Nothing is owed."
             />
             <div className="mt-3">
-              <Button tone="secondary" onClick={async () => say(await post('/marketing/tasks/commission-hold'), 'The waiting periods were checked.')}>Check waiting periods</Button>
+              <Button variant="secondary" onClick={async () => say(await post('/marketing/tasks/commission-hold'), 'The waiting periods were checked.')}>Check waiting periods</Button>
             </div>
           </Panel>
           {report ? (

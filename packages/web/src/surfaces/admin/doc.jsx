@@ -91,7 +91,7 @@ export function AdminDocumentTemplates() {
                       Put in use
                     </Button>
                   ) : (
-                    <Button tone="secondary" onClick={async () => say(
+                    <Button variant="secondary" onClick={async () => say(
                       await post('/documents/templates/retire', { templateId: row.id }),
                       'The template has been retired.',
                     )}
@@ -99,7 +99,7 @@ export function AdminDocumentTemplates() {
                       Retire
                     </Button>
                   )}
-                  <Button tone="secondary" onClick={async () => {
+                  <Button variant="secondary" onClick={async () => {
                     const res = await post('/documents/generate', {
                       documentType: row.documentType, templateCode: row.code,
                     });
@@ -304,8 +304,8 @@ export function AdminDocumentRepository() {
               header: '',
               render: (row) => (
                 <div className="flex flex-wrap gap-2">
-                  <Button tone="secondary" onClick={() => open(row.id)}>Open</Button>
-                  <Button tone="secondary" onClick={async () => say(
+                  <Button variant="secondary" onClick={() => open(row.id)}>Open</Button>
+                  <Button variant="secondary" onClick={async () => say(
                     await post('/documents/documents/delete', { documentRecordId: row.id }),
                     'The document has been removed.',
                   )}
@@ -335,14 +335,14 @@ export function AdminDocumentRepository() {
                 header: '',
                 render: (row) => (
                   <div className="flex flex-wrap gap-2">
-                    <Button tone="secondary" onClick={async () => say(
+                    <Button variant="secondary" onClick={async () => say(
                       await post('/documents/verify-version', { versionId: row.id }),
                       'The document has been checked against its fingerprint.',
                     )}
                     >
                       Check
                     </Button>
-                    <Button tone="secondary" onClick={async () => say(
+                    <Button variant="secondary" onClick={async () => say(
                       await post('/documents/download', { versionId: row.id }),
                       'The file has been prepared, with its watermark if one applies.',
                     )}
@@ -360,7 +360,7 @@ export function AdminDocumentRepository() {
             <Field label="Why hold it">
               <Input aria-label="Why hold it" value={hold.reason} onChange={(e) => setHold({ ...hold, reason: e.target.value })} />
             </Field>
-            <Button tone="secondary" onClick={async () => say(
+            <Button variant="secondary" onClick={async () => say(
               await post('/documents/legal-holds', {
                 scope: 'document', documentRecordId: detail.id, reason: hold.reason,
               }),
@@ -369,7 +369,7 @@ export function AdminDocumentRepository() {
             >
               Hold this document
             </Button>
-            <Button tone="secondary" onClick={async () => say(
+            <Button variant="secondary" onClick={async () => say(
               await post('/documents/sign', { documentRecordId: detail.id }),
               'The document has been signed and the signed copy is now the current version.',
             )}
@@ -392,7 +392,7 @@ export function AdminDocumentRepository() {
             {
               header: '',
               render: (row) => (row.status === 'Active' ? (
-                <Button tone="secondary" onClick={async () => say(
+                <Button variant="secondary" onClick={async () => say(
                   await post('/documents/legal-holds/release', { holdId: row.id }),
                   'The hold is lifted and the normal retention applies again.',
                 )}
@@ -407,7 +407,7 @@ export function AdminDocumentRepository() {
         />
       </Panel>
 
-      <Button tone="secondary" onClick={async () => say(
+      <Button variant="secondary" onClick={async () => say(
         await post('/documents/integrity-task', {}),
         'Every current document has been checked against its fingerprint.',
       )}
@@ -478,7 +478,7 @@ export function AdminDocumentReview() {
             {
               header: '',
               render: (row) => (row.status === 'Ready' ? (
-                <Button tone="secondary" onClick={async () => say(
+                <Button variant="secondary" onClick={async () => say(
                   await post('/documents/exports/download', { exportId: row.id }),
                   'The package is ready for you to take.',
                 )}
@@ -513,7 +513,7 @@ export function AdminDocumentReview() {
             Run an export
           </Button>
         </div>
-        <Button tone="secondary" className="mt-4" onClick={async () => say(
+        <Button variant="secondary" className="mt-4" onClick={async () => say(
           await post('/documents/exports/expiry-task', {}),
           'Packages past their availability date have been deleted.',
         )}
@@ -722,7 +722,7 @@ export function AdminExportDocumentSet() {
               >
                 Packing list
               </Button>
-              <Button tone="secondary" onClick={async () => say(
+              <Button variant="secondary" onClick={async () => say(
                 await post('/documents/export-set/certificate-of-origin', { orderId: Number(orderId) }),
                 'The certificate of origin has been produced from your own template.',
               )}
@@ -741,7 +741,7 @@ export function AdminExportDocumentSet() {
                 <Input aria-label="Issued on" type="date" value={authority.issueDate} onChange={(e) => setAuthority({ ...authority, issueDate: e.target.value })} />
               </Field>
               <div className="flex flex-wrap gap-2">
-                <Button tone="secondary" onClick={async () => say(
+                <Button variant="secondary" onClick={async () => say(
                   await post('/documents/export-set/certificate-of-origin', {
                     orderId: Number(orderId),
                     issuedByAuthority: true,
@@ -754,7 +754,7 @@ export function AdminExportDocumentSet() {
                 >
                   Record a certificate of origin
                 </Button>
-                <Button tone="secondary" onClick={async () => say(
+                <Button variant="secondary" onClick={async () => say(
                   await post('/documents/export-set/phytosanitary', {
                     orderId: Number(orderId),
                     reference: authority.reference,

@@ -126,7 +126,7 @@ export function SellerDocuments() {
           empty="Nothing here yet."
         />
         <Button
-          tone="secondary"
+          variant="secondary"
           className="mt-4"
           onClick={async () => {
             const res = await api.post('/documents/vault', {

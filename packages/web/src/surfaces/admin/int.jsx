@@ -136,8 +136,8 @@ export function AdminApiClients() {
                   header: '',
                   render: (row) => (
                     <div className="flex gap-2">
-                      <Button tone="secondary" onClick={async () => say(await post(`/integrations/clients/${row.id}/rotate-key`), 'A new key was issued. It is shown once.')}>New key</Button>
-                      <Button tone="secondary" onClick={async () => say(await post(`/integrations/clients/${row.id}/revoke`), 'The system can no longer call us.')}>Revoke</Button>
+                      <Button variant="secondary" onClick={async () => say(await post(`/integrations/clients/${row.id}/rotate-key`), 'A new key was issued. It is shown once.')}>New key</Button>
+                      <Button variant="secondary" onClick={async () => say(await post(`/integrations/clients/${row.id}/revoke`), 'The system can no longer call us.')}>Revoke</Button>
                     </div>
                   ),
                 },
@@ -162,8 +162,8 @@ export function AdminApiClients() {
                 header: '',
                 render: (row) => (
                   <div className="flex gap-2">
-                    <Button tone="secondary" onClick={async () => say(await post('/integrations/versions/deprecate', { version: row.version }), 'The version now carries its retirement date.')}>Give notice</Button>
-                    <Button tone="secondary" onClick={async () => say(await post('/integrations/versions/retire', { version: row.version }), 'The version no longer answers.')}>Retire</Button>
+                    <Button variant="secondary" onClick={async () => say(await post('/integrations/versions/deprecate', { version: row.version }), 'The version now carries its retirement date.')}>Give notice</Button>
+                    <Button variant="secondary" onClick={async () => say(await post('/integrations/versions/retire', { version: row.version }), 'The version no longer answers.')}>Retire</Button>
                   </div>
                 ),
               },
@@ -280,15 +280,15 @@ export function AdminWebhooks({ sellerView = false }) {
               render: (row) => (
                 <div className="flex gap-2">
                   {row.status === 'PendingVerification' ? (
-                    <Button tone="secondary" onClick={async () => say(await post(`/integrations/subscriptions/${row.id}/verify`), 'The address now receives messages.')}>Confirm</Button>
+                    <Button variant="secondary" onClick={async () => say(await post(`/integrations/subscriptions/${row.id}/verify`), 'The address now receives messages.')}>Confirm</Button>
                   ) : null}
                   {row.status === 'Active' ? (
-                    <Button tone="secondary" onClick={async () => say(await post(`/integrations/subscriptions/${row.id}/state`, { state: 'Paused', reason: 'the owner paused it' }), 'Paused.')}>Pause</Button>
+                    <Button variant="secondary" onClick={async () => say(await post(`/integrations/subscriptions/${row.id}/state`, { state: 'Paused', reason: 'the owner paused it' }), 'Paused.')}>Pause</Button>
                   ) : null}
                   {row.status === 'Paused' ? (
-                    <Button tone="secondary" onClick={async () => say(await post(`/integrations/subscriptions/${row.id}/state`, { state: 'Active' }), 'Receiving again.')}>Resume</Button>
+                    <Button variant="secondary" onClick={async () => say(await post(`/integrations/subscriptions/${row.id}/state`, { state: 'Active' }), 'Receiving again.')}>Resume</Button>
                   ) : null}
-                  <Button tone="secondary" onClick={async () => setDeliveries(await get(`/integrations/subscriptions/${row.id}/deliveries`, null))}>History</Button>
+                  <Button variant="secondary" onClick={async () => setDeliveries(await get(`/integrations/subscriptions/${row.id}/deliveries`, null))}>History</Button>
                 </div>
               ),
             },
@@ -396,8 +396,8 @@ export function AdminIntegrationMessages() {
                 header: '',
                 render: (row) => (
                   <div className="flex gap-2">
-                    <Button tone="secondary" onClick={async () => say(await post(`/integrations/dead-letter/${row.id}/decide`, { action: 'replay', reason }), 'It is queued again.')}>Send again</Button>
-                    <Button tone="secondary" onClick={async () => say(await post(`/integrations/dead-letter/${row.id}/decide`, { action: 'discard', reason }), 'It was dropped.')}>Drop</Button>
+                    <Button variant="secondary" onClick={async () => say(await post(`/integrations/dead-letter/${row.id}/decide`, { action: 'replay', reason }), 'It is queued again.')}>Send again</Button>
+                    <Button variant="secondary" onClick={async () => say(await post(`/integrations/dead-letter/${row.id}/decide`, { action: 'discard', reason }), 'It was dropped.')}>Drop</Button>
                   </div>
                 ),
               },
@@ -425,7 +425,7 @@ export function AdminIntegrationMessages() {
               empty="No connection has been used yet."
             />
             <div className="mt-3">
-              <Button tone="secondary" onClick={async () => say(await post('/integrations/health-check'), 'The check ran.')}>Check now</Button>
+              <Button variant="secondary" onClick={async () => say(await post('/integrations/health-check'), 'The check ran.')}>Check now</Button>
             </div>
           </Panel>
           <Panel title="What we do when a message fails">
@@ -563,7 +563,7 @@ export function AdminPostings() {
           <Field label="System"><Input aria-label="System" value={system} onChange={(e) => setSystem(e.target.value)} /></Field>
           <Button onClick={async () => say(await post('/integrations/erp/close-period', { systemName: system }), 'The period is ready to send.')}>Close the period</Button>
           <Button onClick={async () => say(await post('/integrations/erp/posting-task', { systemName: system }), 'What was ready has been sent.')}>Send now</Button>
-          <Button tone="secondary" onClick={async () => say(await post('/integrations/posting/reconcile', { systemName: system }), 'The two sets of figures were compared.')}>Compare figures</Button>
+          <Button variant="secondary" onClick={async () => say(await post('/integrations/posting/reconcile', { systemName: system }), 'The two sets of figures were compared.')}>Compare figures</Button>
         </div>
       </Panel>
 
@@ -580,7 +580,7 @@ export function AdminPostings() {
             {
               header: '',
               render: (row) => (row.status === 'Failed' ? (
-                <Button tone="secondary" onClick={async () => say(await post(`/integrations/posting/batches/${row.id}/repost`), 'It will be sent again.')}>Send again</Button>
+                <Button variant="secondary" onClick={async () => say(await post(`/integrations/posting/batches/${row.id}/repost`), 'It will be sent again.')}>Send again</Button>
               ) : null),
             },
           ]}
@@ -604,7 +604,7 @@ export function AdminPostings() {
             {
               header: '',
               render: (row) => (
-                <Button tone="secondary" onClick={async () => say(await post(`/integrations/posting/exceptions/${row.id}/resolve`, { note }), 'The difference is closed.')}>Close</Button>
+                <Button variant="secondary" onClick={async () => say(await post(`/integrations/posting/exceptions/${row.id}/resolve`, { note }), 'The difference is closed.')}>Close</Button>
               ),
             },
           ]}
@@ -693,7 +693,7 @@ export function AdminSubmissions() {
               render: (row) => (row.status === 'PendingApproval' ? (
                 <div className="flex gap-2">
                   <Button onClick={async () => say(await post(`/integrations/submissions/${row.id}/decide`, { decision: 'approve' }), 'Approved and sent.')}>Approve</Button>
-                  <Button tone="secondary" onClick={async () => say(await post(`/integrations/submissions/${row.id}/decide`, { decision: 'decline', reason }), 'Declined. Nothing was sent.')}>Decline</Button>
+                  <Button variant="secondary" onClick={async () => say(await post(`/integrations/submissions/${row.id}/decide`, { decision: 'decline', reason }), 'Declined. Nothing was sent.')}>Decline</Button>
                 </div>
               ) : null),
             },

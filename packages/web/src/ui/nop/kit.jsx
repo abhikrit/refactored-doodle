@@ -15,7 +15,7 @@ import { Link } from 'react-router-dom';
 /* ------------------------------------------------------------------ admin ---- */
 
 export function Panel({
-  title, subtitle, actions, children, className = '', bodyClass = 'p-4',
+  title, subtitle, actions, children, className = '', bodyClass = 'p-4', footer,
 }) {
   return (
     <section className={`bg-white border border-nop-border rounded-sm shadow-[0_1px_1px_rgba(0,0,0,0.06)] ${className}`}>
@@ -29,6 +29,9 @@ export function Panel({
         </header>
       )}
       <div className={bodyClass}>{children}</div>
+      {footer && (
+        <footer className="border-t border-nop-border px-4 py-2.5 text-xs text-nop-muted">{footer}</footer>
+      )}
     </section>
   );
 }
@@ -36,6 +39,8 @@ export function Panel({
 const BTN = {
   primary: 'bg-nop-blue hover:bg-nop-blue-dark text-white border-nop-blue-dark',
   default: 'bg-white hover:bg-gray-50 text-nop-ink border-nop-border',
+  // native nopCommerce names the plain button btn-secondary; it is the same white button
+  secondary: 'bg-white hover:bg-gray-50 text-nop-ink border-nop-border',
   success: 'bg-nop-green hover:brightness-95 text-white border-transparent',
   danger: 'bg-nop-red hover:brightness-95 text-white border-transparent',
   warning: 'bg-nop-amber hover:brightness-95 text-white border-transparent',

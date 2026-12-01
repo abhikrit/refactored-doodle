@@ -230,15 +230,15 @@ export function AdminLogisticsOperations() {
             <Input aria-label="Receipt reference" value={receipt} onChange={(e) => setReceipt(e.target.value)} />
           </Field>
           <Button onClick={() => recordCharge('paid')}>Record the charge as paid</Button>
-          <Button tone="secondary" onClick={runUncollected}>Run the collection-deadline check</Button>
+          <Button variant="secondary" onClick={runUncollected}>Run the collection-deadline check</Button>
           <Field label="Reason for a waiver">
             <Input aria-label="Reason for a waiver" value={waiverReason} onChange={(e) => setWaiverReason(e.target.value)} />
           </Field>
-          <Button tone="secondary" onClick={() => recordCharge('waived')}>Waive the charge</Button>
+          <Button variant="secondary" onClick={() => recordCharge('waived')}>Waive the charge</Button>
           <Field label="The day it arrived at the outlet">
             <Input aria-label="The day it arrived at the outlet" type="date" value={arrivedOn} onChange={(e) => setArrivedOn(e.target.value)} />
           </Field>
-          <Button tone="secondary" onClick={registerParcel}>Register the parcel at the outlet</Button>
+          <Button variant="secondary" onClick={registerParcel}>Register the parcel at the outlet</Button>
         </div>
         <Citation>
           Who is billed for storage is still being decided, so the prototype takes the charge at
@@ -273,7 +273,7 @@ export function AdminLogisticsOperations() {
             {
               header: '',
               render: (row) => (row.status === 'Accepted' ? null : (
-                <Button tone="secondary" onClick={() => submitDeclaration(row)}>Submit to customs</Button>
+                <Button variant="secondary" onClick={() => submitDeclaration(row)}>Submit to customs</Button>
               )),
             },
           ]}
@@ -285,7 +285,7 @@ export function AdminLogisticsOperations() {
             <Input aria-label="Declared shipment" value={declarationShipment} onChange={(e) => setDeclarationShipment(e.target.value)} />
           </Field>
           <Button onClick={draftDeclaration}>Draft a declaration</Button>
-          <Button tone="secondary" onClick={runGms}>Run the monitoring exchange</Button>
+          <Button variant="secondary" onClick={runGms}>Run the monitoring exchange</Button>
         </div>
         <Citation>
           The tariff code and the country of origin come from the item itself. Customs, the
@@ -314,13 +314,13 @@ export function AdminLogisticsOperations() {
                   render: (row) => (row.status === 'Resolved' ? null : (
                     <div className="flex flex-wrap gap-2">
                       <Button
-                        tone="secondary"
+                        variant="secondary"
                         onClick={() => act(row, 'return-to-sender', {}, 'The parcel goes back to the sender.')}
                       >
                         Return to sender
                       </Button>
                       <Button
-                        tone="secondary"
+                        variant="secondary"
                         onClick={() => act(row, 'resolve', { outcome: 'Redelivered' }, 'The exception is closed.')}
                       >
                         Redelivered
@@ -375,7 +375,7 @@ export function AdminLogisticsOperations() {
               <Field label="Note for a difference">
                 <Input aria-label="Note for a difference" value={note} onChange={(e) => setNote(e.target.value)} />
               </Field>
-              <Button tone="secondary" onClick={resolveRemittance}>Resolve and lock</Button>
+              <Button variant="secondary" onClick={resolveRemittance}>Resolve and lock</Button>
             </div>
             <Citation>
               What the couriers collected is compared with what they handed over at the depot. A
