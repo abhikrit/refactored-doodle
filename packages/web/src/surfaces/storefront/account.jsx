@@ -231,6 +231,7 @@ export const ACCOUNT_NAV = [
   { to: '/account/privacy', label: 'Privacy' },
   { to: '/account/activity', label: 'Account activity' },
   { to: '/account/wishlist', label: 'Wishlist' },
+  { to: '/account/rewards', label: 'Points and recommendations' },
   // SRC-011 and SRC-012: what the shopper asked to be told about, and what they searched for
   { to: '/account/saved-searches', label: 'Saved searches and watches' },
   { to: '/account/search-history', label: 'Recent searches' },
@@ -880,6 +881,90 @@ export function AccountAddresses() {
           </ul>
         )}
 </Panel>
+    </AccountLayout>
+  );
+}
+
+/**
+ * PRD-MKT section 11.1, My account: the reward-point balance and history (MKT-003) and the
+ * referral link with the status of each referral (MKT-013).
+ */
+export function AccountRewards() {
+  const [points, setPoints] = useState(null);
+  const [referrals, setReferrals] = useState(null);
+
+  useEffect(() => {
+    api.get('/marketing/my/reward-points').then(setPoints).catch(() => setPoints({ shown: false }));
+    api.get('/marketing/my/referrals').then(setReferrals).catch(() => setReferrals({ shown: false }));
+  }, []);
+
+  return (
+    <AccountLayout title="Points and recommendations">
+      {points === null ? <Spinner /> : null}
+      <Panel title="My points">
+        {points?.shown === true ? (
+          <>
+            <p className="text-[15px] mb-3">
+              {`You have `}
+              <span className="font-semibold">{points.balance}</span>
+              {` points.`}
+            </p>
+            <table className="w-full text-[13px]">
+              <thead className="bg-nop-head text-[12.5px] text-gray-600">
+                <tr>
+                  <th className="text-left px-3 py-2 font-medium">When</th>
+                  <th className="text-left px-3 py-2 font-medium">What for</th>
+                  <th className="text-right px-3 py-2 font-medium">Points</th>
+                  <th className="text-left px-3 py-2 font-medium">Good until</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(points.history ?? []).map((row, index) => (
+                  <tr key={`${row.createdOnUtc}-${index}`} className="border-t border-nop-border">
+                    <td className="px-3 py-2">{row.createdOnUtc ? new Date(row.createdOnUtc).toLocaleDateString() : '-'}</td>
+                    <td className="px-3 py-2">{row.message}</td>
+                    <td className="px-3 py-2 text-right">{row.points}</td>
+                    <td className="px-3 py-2">{row.endDateUtc ? new Date(row.endDateUtc).toLocaleDateString() : 'no end date'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        ) : (
+          <p className="text-[13px] text-nop-muted">Points are not switched on for this shop.</p>
+        )}
+      </Panel>
+
+      <Panel title="Recommend us" className="mt-4">
+        {referrals?.shown === true ? (
+          <>
+            <p className="text-[13px] mb-2">Share this link. When someone buys for the first time, you earn points.</p>
+            <div className="font-mono text-[13px] border border-nop-border bg-nop-head px-3 py-2" aria-label="My referral link">
+              {referrals.link}
+            </div>
+            <table className="w-full text-[13px] mt-3">
+              <thead className="bg-nop-head text-[12.5px] text-gray-600">
+                <tr>
+                  <th className="text-left px-3 py-2 font-medium">When</th>
+                  <th className="text-left px-3 py-2 font-medium">Where it stands</th>
+                  <th className="text-right px-3 py-2 font-medium">Points</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(referrals.referrals ?? []).map((row, index) => (
+                  <tr key={`${row.createdOnUtc}-${index}`} className="border-t border-nop-border">
+                    <td className="px-3 py-2">{row.createdOnUtc ? new Date(row.createdOnUtc).toLocaleDateString() : '-'}</td>
+                    <td className="px-3 py-2">{row.status}</td>
+                    <td className="px-3 py-2 text-right">{row.pointsAwarded ?? 0}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        ) : (
+          <p className="text-[13px] text-nop-muted">Recommendations are not switched on for this shop.</p>
+        )}
+      </Panel>
     </AccountLayout>
   );
 }

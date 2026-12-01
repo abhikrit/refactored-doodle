@@ -47,6 +47,79 @@ function CurrencyDisclosure({ systemName, amount }) {
 
 /* --------------------------------------------------------------------- cart --- */
 
+/**
+ * PRD-MKT section 11.1, storefront: the native cart discount box and gift card box. Both are
+ * shown only where the client switched them on (ShoppingCartSettings.ShowDiscountBox,
+ * ShowGiftCardBox), and both answer with the native message when a code cannot be used.
+ */
+function CartCodeBoxes({ currency, subtotal }) {
+  const { settings } = useProduct();
+  const [code, setCode] = useState('');
+  const [giftCode, setGiftCode] = useState('');
+  const [notice, setNotice] = useState(null);
+  const showDiscountBox = settings('shoppingcartsettings.showdiscountbox', false);
+  const showGiftCardBox = settings('shoppingcartsettings.showgiftcardbox', false);
+  if (!showDiscountBox && !showGiftCardBox) return null;
+
+  const say = (res, done) => setNotice(res?.ok === true
+    ? { tone: 'success', text: done }
+    : { tone: 'warning', text: res?.message ?? 'That code could not be used.' });
+
+  return (
+    <Panel title="Codes" bodyClass="p-3 space-y-3">
+      {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
+      {showDiscountBox ? (
+        <div className="space-y-1.5">
+          <label className="block text-[12.5px] text-nop-muted" htmlFor="cart-discount-code">Discount code</label>
+          <div className="flex gap-2">
+            <input
+              id="cart-discount-code"
+              aria-label="Discount code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className="flex-1 border border-nop-border rounded-sm px-2 py-1.5 text-[13px]"
+            />
+            <Button
+              size="sm"
+              onClick={async () => {
+                const res = await api.post('/marketing/cart/coupon', { code, subTotal: subtotal })
+                  .catch((err) => err.data ?? { ok: false, message: err.message });
+                say(res, `The code took ${money(res.discountAmount ?? 0, currency)} off.`);
+              }}
+            >
+              Apply
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      {showGiftCardBox ? (
+        <div className="space-y-1.5">
+          <label className="block text-[12.5px] text-nop-muted" htmlFor="cart-gift-card-code">Gift card</label>
+          <div className="flex gap-2">
+            <input
+              id="cart-gift-card-code"
+              aria-label="Gift card"
+              value={giftCode}
+              onChange={(e) => setGiftCode(e.target.value)}
+              className="flex-1 border border-nop-border rounded-sm px-2 py-1.5 text-[13px]"
+            />
+            <Button
+              size="sm"
+              onClick={async () => {
+                const res = await api.post('/marketing/cart/gift-card', { code: giftCode, orderTotal: subtotal })
+                  .catch((err) => err.data ?? { ok: false, message: err.message });
+                say(res, `The gift card paid ${money(res.deducted ?? 0, currency)}.`);
+              }}
+            >
+              Apply
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </Panel>
+  );
+}
+
 export function Cart() {
   const { cart, refreshCart, settings } = useProduct();
   const navigate = useNavigate();
@@ -199,6 +272,7 @@ export function Cart() {
             </div>
 
             <div className="space-y-3">
+              <CartCodeBoxes currency={currency} subtotal={cart.subtotal} />
               <Panel title="Order summary" bodyClass="p-3 bg-store-totals">
                 <div className="flex justify-between text-[13px] py-1"><span>Sub-total</span><span className="font-medium">{money(cart.subtotal, currency)}</span></div>
                 <div className="flex justify-between text-[12.5px] py-1 text-nop-muted"><span>Delivery</span><span>calculated at checkout</span></div>

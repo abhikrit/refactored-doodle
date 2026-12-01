@@ -545,6 +545,12 @@ const ADMIN_NAV = [
     children: [
       { label: 'Promoted placements', to: '/admin/promotions/placements' },
       { label: 'Seller badges', to: '/admin/promotions/seller-badges' },
+      // MKT: discounts, loyalty, the newsletter, pop-ups and the partner programme
+      { label: 'Discounts', to: '/admin/promotions/discounts' },
+      { label: 'Gift cards and reward points', to: '/admin/promotions/gift-cards' },
+      { label: 'Newsletter and campaigns', to: '/admin/promotions/newsletter' },
+      { label: 'Pop-ups', to: '/admin/promotions/popups' },
+      { label: 'Partners and referrals', to: '/admin/promotions/partners' },
     ],
   },
   {
@@ -606,6 +612,7 @@ const ADMIN_NAV = [
       { label: 'Fraud referrals', to: '/admin/customers/fraud-referrals' },
       { label: 'Feedback', to: '/admin/customers/feedback' },
       { label: 'Account managers', to: '/admin/customers/account-managers' },
+      { label: 'Customer groups', to: '/admin/customers/groups' },
       { label: 'Customer roles', to: '/admin/customers/roles' },
       { label: 'Sellers', to: '/admin/customers/vendors' },
       { label: 'Sessions and sign-in security', to: '/admin/customers/security' },
@@ -667,6 +674,7 @@ const ADMIN_NAV = [
       { label: 'Notifications to other systems', to: '/admin/configuration/notifications-out' },
       { label: 'Connections to other systems', to: '/admin/configuration/connections' },
       { label: 'Integration console', to: '/admin/configuration/integration-console' },
+      { label: 'Search engines and tags', to: '/admin/configuration/search-engines' },
     ],
   },
   {
@@ -678,6 +686,7 @@ const ADMIN_NAV = [
       { label: 'Locale resources', to: '/admin/content/locale-resources' },
       { label: 'Document templates', to: '/admin/content/document-templates' },
       { label: 'Ready-made answers', to: '/admin/content/ready-made-answers' },
+      { label: 'Content approval', to: '/admin/content/approval' },
     ],
   },
   {

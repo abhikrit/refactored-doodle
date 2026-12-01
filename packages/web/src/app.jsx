@@ -41,6 +41,10 @@ import {
   AdminSubmissions, AdminGatewayConsole,
 } from './surfaces/admin/int.jsx';
 import {
+  AdminDiscounts, AdminLoyalty, AdminCampaigns, AdminPopups, AdminContentApproval, AdminSeo,
+  AdminSegments, AdminReferrals,
+} from './surfaces/admin/mkt.jsx';
+import {
   AdminSupportTickets, AdminCustomer360, AdminComplaints, AdminSupportDashboard,
   AdminReadyAnswers, AdminFraudReferrals, AdminFeedback, AdminSupportSettings,
   AdminAccountManagers,
@@ -60,7 +64,8 @@ import {
   AccountRateSeller, AccountSellerHelp, AccountSellerPerformance,
 } from './surfaces/storefront/seller-running.jsx';
 import {
-  AccountAddresses, AccountInfo, AccountOrderDetails, AccountOrders, AccountWishlist,
+  AccountAddresses, AccountInfo, AccountOrderDetails, AccountOrders, AccountRewards,
+  AccountWishlist,
   AccountWallet, AccountStatement, Login,
   Register,
   AccountSavedSearches, AccountSearchHistory,
@@ -232,6 +237,7 @@ export default function App() {
               <Route path="/account/orders/:orderNumber" element={store(<AccountOrderDetails />)} />
               <Route path="/account/addresses" element={store(<AccountAddresses />)} />
               <Route path="/account/wishlist" element={store(<AccountWishlist />)} />
+              <Route path="/account/rewards" element={store(<AccountRewards />)} />
               <Route path="/account/saved-searches" element={store(<AccountSavedSearches />)} />
               <Route path="/account/search-history" element={store(<AccountSearchHistory />)} />
               <Route path="/account/wallet" element={store(<AccountWallet />)} />
@@ -379,6 +385,14 @@ export default function App() {
               <Route path="/admin/reports/government-submissions" element={<AdminSubmissions />} />
               <Route path="/admin/configuration/integration-console" element={<AdminGatewayConsole />} />
               <Route path="/seller/notifications" element={<AdminWebhooks sellerView />} />
+              <Route path="/admin/promotions/discounts" element={<AdminDiscounts />} />
+              <Route path="/admin/promotions/gift-cards" element={<AdminLoyalty />} />
+              <Route path="/admin/promotions/newsletter" element={<AdminCampaigns />} />
+              <Route path="/admin/promotions/popups" element={<AdminPopups />} />
+              <Route path="/admin/content/approval" element={<AdminContentApproval />} />
+              <Route path="/admin/configuration/search-engines" element={<AdminSeo />} />
+              <Route path="/admin/customers/groups" element={<AdminSegments />} />
+              <Route path="/admin/promotions/partners" element={<AdminReferrals />} />
               <Route path="/admin/customers/support-tickets" element={<AdminSupportTickets />} />
               <Route path="/admin/customers/at-a-glance" element={<AdminCustomer360 />} />
               <Route path="/admin/customers/complaints" element={<AdminComplaints />} />

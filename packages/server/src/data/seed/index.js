@@ -48,6 +48,13 @@ async function seedSecurityAsync() {
   const { ensureProductRolesAsync } = await import('../../plugins/product-iam/services/access.js');
   await ensureProductRolesAsync();
 
+  // A chapter's permission cell lists several names at once, with the native view/edit split
+  // after a slash and a second settings class after a semicolon:
+  //   "Promotions.SubscribersView / SubscribersCreateEditDelete / SubscribersImportExport;
+  //    Promotions.SubscriptionTypeView / SubscriptionTypeCreateEditDelete"
+  // A fragment with no class of its own carries the class of the last fragment that had one, and
+  // the prose a cell ends with ("... (bundled Misc.News plugin, Plugins/...)", "- the names were
+  // removed in 5.00") is not a permission name at all.
   // Permissions come from the module chapters' section 4 permission tables (304 rows),
   // so the ACL screen shows the real 5.00.1 system names, not invented ones.
   const seen = new Set();
@@ -55,7 +62,7 @@ async function seedSecurityAsync() {
   // prose about where the permission comes from, never part of its system name
   const nameOf = (value) => String(value).replace(/\s*\([^)]*\)\s*$/, '').trim();
   for (const p of registry.permissions) {
-    for (const raw of p.systemName.split('/').map((x) => x.trim()).filter(Boolean)) {
+    for (const raw of permissionNames(p.systemName)) {
       const systemName = nameOf(raw);
       if (seen.has(systemName)) continue;
       seen.add(systemName);
@@ -128,6 +135,22 @@ async function seedSecurityAsync() {
     await grantAsync(systemName, 'Administrators');
   }
 
+  // Promotions.ManageReminders is the native 5.00 permission of the admin Reminders page, which
+  // AC-MKT-012-01-06 names; the MKT chapter permission table does not list it, so it is added and
+  // flagged rather than leaving the abandoned-cart switch ungated.
+  await addPermissionAsync({
+    systemName: 'Promotions.ManageReminders',
+    name: 'Promotions.ManageReminders',
+    category: 'Promotions',
+    area: 'MKT',
+    native: true,
+    allows: 'Open the admin Reminders page and change the abandoned-cart switch or a follow-up template (MKT-012)',
+    defaultRoles: ['Administrators', 'Marketing'],
+    notInChapterTable: 'native 5.00 permission named by AC-MKT-012-01-06; the MKT chapter permission table does not list it',
+  });
+  await grantAsync('Promotions.ManageReminders', 'Administrators');
+  await grantAsync('Promotions.ManageReminders', 'Marketing');
+
   await addPermissionAsync({
     systemName: 'Customers.ActivityLogDelete',
     name: 'Customers.ActivityLogDelete',
@@ -154,7 +177,7 @@ async function seedSecurityAsync() {
   // the admin customer page an account manager acts from (CRM-015) are all admin screens.
   // Stock and Quality are the INV chapter's roles: the stock, adjustment, receiving, transfer,
   // count, lot and analytics pages of INV section 11.1 are all admin screens.
-  for (const role of ['Vendors', 'Catalogue', 'Finance', 'Logistics', 'Warehouse', 'Support', 'SupportManager', 'ContentApprover', 'AccountManager', 'Compliance', 'Agent', 'Risk', 'PlatformTeam', 'Operations', 'PrivacyOfficer', 'SecurityOfficer', 'Procurement', 'Marketing', 'Stock', 'Quality']) {
+  for (const role of ['Vendors', 'Catalogue', 'Finance', 'Logistics', 'Warehouse', 'Support', 'SupportManager', 'ContentApprover', 'Content', 'AccountManager', 'Compliance', 'Agent', 'Risk', 'PlatformTeam', 'Operations', 'PrivacyOfficer', 'SecurityOfficer', 'Procurement', 'Marketing', 'Stock', 'Quality']) {
     try { await grantAsync('Security.AccessAdminPanel', role); } catch { /* role not seeded */ }
   }
   // "Administration.Core.Approvals.Act: Administrators and the roles named on approval steps"
@@ -239,9 +262,9 @@ async function seedSecurityAsync() {
     'logistics operations': 'LogisticsOps',
   };
   for (const p of registry.permissions) {
-    for (const raw of p.systemName.split('/').map((x) => x.trim()).filter(Boolean)) {
-      // the same note the installation loop strips: the system name ends before it
-      const systemName = raw.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    // a permission named by two chapters takes the default roles of both: each chapter's
+    // section 4 table is a source of truth for the roles it names
+    for (const systemName of permissionNames(p.systemName)) {
       for (const spoken of p.defaultRoles) {
         const target = roleBySpokenName[spoken.trim().toLowerCase()];
         if (!target) continue;
@@ -534,6 +557,11 @@ async function seedCustomersAsync(clientId) {
     { email: 'stock@example.com', firstName: 'Stock', lastName: 'Controller', roles: ['Stock'], password: 'demo' },
     { email: 'warehouse@example.com', firstName: 'Warehouse', lastName: 'Operative', roles: ['Warehouse'], password: 'demo' },
     { email: 'quality@example.com', firstName: 'Quality', lastName: 'Officer', roles: ['Quality'], password: 'demo' },
+    // the MKT chapter's own roles (section 4): content staff write the pages, the approver
+    // decides a revision, and a second approver is needed because nobody approves their own
+    { email: 'content@example.com', firstName: 'Content', lastName: 'Editor', roles: ['Content'], password: 'demo' },
+    { email: 'content.approver@example.com', firstName: 'Content', lastName: 'Approver', roles: ['ContentApprover'], password: 'demo' },
+    { email: 'marketing2@example.com', firstName: 'Marketing', lastName: 'Assistant', roles: ['Marketing'], password: 'demo' },
   ];
   const clientSpecific = clientId === 'MPC'
     ? [{
@@ -563,6 +591,40 @@ async function seedCustomersAsync(clientId) {
       });
     }
   }
+}
+
+
+/**
+ * The permission system names a chapter's section 4 cell lists. A fragment after a slash keeps
+ * the settings class of the fragment before it (the native view / create-edit-delete split), a
+ * semicolon starts a new class, and the prose a cell carries is not a name.
+ */
+export function permissionNames(cell) {
+  const text = String(cell ?? '')
+    // the prose tail a cell can end with, after an em dash
+    .replace(/\s+[—-]\s+the\s.*$/i, '')
+    // "(bundled Misc.News plugin, Plugins/Nop.Plugin.Misc.News/NewsDefaults.cs:139-140)"
+    .replace(/\([^)]*\)/g, ' ');
+  const out = [];
+  let currentClass = null;
+  /* eslint-disable no-restricted-syntax */
+  for (const group of text.split(';')) {
+    // the class carries across a semicolon too, until a fragment names one of its own
+    for (const piece of group.split('/')) {
+      const name = piece.trim();
+      if (!name) continue;
+      // a name is <Class>.<Property> or a bare property that inherits the class before it
+      if (!/^[A-Za-z][A-Za-z0-9.]*$/.test(name)) continue;
+      if (name.includes('.')) {
+        currentClass = name.slice(0, name.lastIndexOf('.'));
+        out.push(name);
+        continue;
+      }
+      if (!currentClass) continue;
+      out.push(`${currentClass}.${name}`);
+    }
+  }
+  return out;
 }
 
 export async function seedAsync({ clientId, report }) {
