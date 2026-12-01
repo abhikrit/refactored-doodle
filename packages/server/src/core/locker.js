@@ -5,8 +5,19 @@
 // The native order-placement lock (OrderSettings.PlaceOrderWithLock) is a host-local Mutex in
 // 5.00.1 (OrderProcessingService.cs:1681-1717), so a single-process lock is the faithful stand-in.
 
+import { AsyncLocalStorage } from 'node:async_hooks';
+
 const held = new Map(); // key -> promise chain tail
 const history = [];
+
+/**
+ * Which keys the work running right now already holds. The native lock is a Mutex
+ * (OrderProcessingService.cs:1681-1717), and a Mutex is re-entrant for the thread that owns it:
+ * work inside the lock may take the same key again and carries on. Without this, a module that
+ * calls another module which locks the same key would wait for a lock it holds itself and the
+ * request would hang for ever.
+ */
+const heldByThisWork = new AsyncLocalStorage();
 
 /** Named lock keys used by the prototype, as the PRD writes them. */
 export const lockKey = {
@@ -32,6 +43,19 @@ export const lockKey = {
 
 /** PerformActionWithLockAsync: serialises work under a named key. */
 export async function withLockAsync(key, action) {
+  const mine = heldByThisWork.getStore();
+  if (mine?.has(key)) {
+    // already held by this very piece of work: carry on rather than wait for ourselves
+    const startedAt = new Date().toISOString();
+    try {
+      return await action();
+    } finally {
+      history.push({
+        key, startedAt, endedAt: new Date().toISOString(), reentrant: true,
+      });
+      if (history.length > 500) history.shift();
+    }
+  }
   const previous = held.get(key) ?? Promise.resolve();
   let release;
   const current = new Promise((resolve) => { release = resolve; });
@@ -39,7 +63,9 @@ export async function withLockAsync(key, action) {
   await previous;
   const startedAt = new Date().toISOString();
   try {
-    return await action();
+    const keysHeld = new Set(mine ?? []);
+    keysHeld.add(key);
+    return await heldByThisWork.run(keysHeld, action);
   } finally {
     history.push({ key, startedAt, endedAt: new Date().toISOString() });
     if (history.length > 500) history.shift();
