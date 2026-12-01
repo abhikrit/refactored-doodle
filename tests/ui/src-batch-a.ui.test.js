@@ -221,7 +221,7 @@ describe('PRD-SRC-002 the suggestions, in the browser', { skip }, () => {
     await page.waitForTimeout(600);
     await page.getByLabel('Search store').fill('tea');
     await page.waitForTimeout(1200);
-    const suggestions = page.getByRole('list', { name: 'Search suggestions' }).locator('li a');
+    const suggestions = page.getByRole('listbox', { name: 'Search suggestions' }).locator('li a');
     const count = await suggestions.count();
     assert.ok(count >= 1, 'the suggestions appear while the shopper types');
     assert.ok(count <= 4, `at most the configured three plus the link to all results, got ${count}`);
@@ -276,7 +276,12 @@ describe('PRD-SRC-003 the filters, in the browser', { skip }, () => {
     const before = await page.locator('main').innerText();
     assert.match(before, /Price/, 'the price filter is offered');
     await page.goto(`${BASE}/category/${category.id}?minPrice=0&maxPrice=1`, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(1000);
+    // wait for the result itself rather than a fixed pause: under load the list arrives later
+    await page.waitForFunction(
+      () => /No products were found|\d+ products?/.test(document.querySelector('main')?.innerText ?? ''),
+      null,
+      { timeout: 15000 },
+    );
     const after = await page.locator('main').innerText();
     assert.match(after, /No products were found|0 product/,
       'a range nothing falls into lists nothing');

@@ -121,9 +121,9 @@ describe('PRD-SRC-006 the category pages, in the browser', { skip }, () => {
     await page.waitForTimeout(1200);
     const sizes = await page.getByLabel('Products per page').locator('option').allInnerTexts();
     assert.deepEqual(sizes, ['4', '8', '16'], 'the page sizes are the shop’s options');
-    await page.getByRole('button', { name: 'List' }).click();
+    await page.getByRole('button', { name: 'List', exact: true }).click();
     await page.waitForTimeout(1000);
-    assert.ok(await page.getByRole('button', { name: 'List' }).count() > 0);
+    assert.ok(await page.getByRole('button', { name: 'List', exact: true }).count() > 0);
     await page.screenshot({ path: `${SHOTS}/src-006-view-mode.png`, fullPage: true });
     // with the setting off the buttons are not offered
     await asStaff('POST', '/api/platform/change-control/settings', {
@@ -131,7 +131,7 @@ describe('PRD-SRC-006 the category pages, in the browser', { skip }, () => {
     });
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForTimeout(1200);
-    const hidden = await page.getByRole('button', { name: 'List' }).count();
+    const hidden = await page.getByRole('button', { name: 'List', exact: true }).count();
     assert.equal(hidden, 0, 'the view-mode buttons are gone');
     await asStaff('POST', '/api/platform/change-control/settings', {
       key: 'catalogsettings.allowproductviewmodechanging', value: true, storeId: 1,

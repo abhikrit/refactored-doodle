@@ -257,7 +257,11 @@ describe('PRD-SRC-017 the seller badges, in the browser', { skip }, () => {
     await signInAsync(page, 'marketing@example.com');
     const call = await callerAsync(page);
     const vendors = await call('GET', '/api/catalogue/vendors');
-    const seller = vendors[vendors.length - 1];
+    // an inactive seller is correctly left out of the block, so this features an active one;
+    // earlier suites leave inactive sellers behind and the last row is not always usable
+    const active = vendors.filter((v) => v.active !== false && v.deleted !== true);
+    const seller = active[active.length - 1];
+    assert.ok(seller, 'the shop has an active seller to feature');
     const day = 24 * 60 * 60 * 1000;
     const from = new Date(Date.now() - day).toISOString().slice(0, 10);
     const until = new Date(Date.now() + 6 * day).toISOString().slice(0, 10);
@@ -274,7 +278,7 @@ describe('PRD-SRC-017 the seller badges, in the browser', { skip }, () => {
 
     // a seller whose dates have not started is not in the block
     const later = await call('POST', '/api/search/featured-sellers', {
-      vendorId: vendors[0].id,
+      vendorId: active[0].id,
       startUtc: new Date(Date.now() + 30 * day).toISOString(),
       endUtc: new Date(Date.now() + 60 * day).toISOString(),
     });
@@ -287,7 +291,7 @@ describe('PRD-SRC-017 the seller badges, in the browser', { skip }, () => {
     assert.match(home, /Featured sellers/, 'the block is on the home page');
     assert.ok(await shopper.page.locator(`[data-featured-seller="${seller.id}"]`).count() > 0,
       'the seller inside its dates is in the block');
-    assert.equal(await shopper.page.locator(`[data-featured-seller="${vendors[0].id}"]`).count(), 0,
+    assert.equal(await shopper.page.locator(`[data-featured-seller="${active[0].id}"]`).count(), 0,
       'and the one whose dates have not started is not');
     assert.ok(m);
     await shopper.page.screenshot({ path: `${SHOTS}/src-017-featured.png`, fullPage: true });
