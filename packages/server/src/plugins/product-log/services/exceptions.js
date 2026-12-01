@@ -113,9 +113,12 @@ export async function recordFailedAttemptAsync({
   });
   // AC-LOG-013-01-01: the attempt-failed event belongs to the PRD-TRK-002 hub, and PRD-TRK-012
   // notifies the buyer from it with the reason. LOG records the event and sends nothing itself.
-  const { submitEventsAsync } = await import('../../product-trk/services/event-hub.js');
+  const { submitEventsAsync, ensureHubInstalledAsync } = await import('../../product-trk/services/event-hub.js');
+  await ensureHubInstalledAsync();
   const recorded = await submitEventsAsync({
     sourceCode: 'manual',
+    credentials: (await repository('TrackingSource')
+      .getOneAsync((s) => s.code === 'manual'))?.credentialsRef ?? null,
     events: [{
       reference: shipment.trackingNumber,
       code: 'ATTEMPT_FAILED',

@@ -66,6 +66,12 @@ import {
 import {
   labelAsync, sellerLabelsAsync, returnLabelAsync, symbologyAsync,
 } from './services/labels.js';
+import {
+  installCarriersAsync, carriersAsync, capabilityOfAsync, saveCarrierRuleAsync, carrierRulesAsync,
+  assignCarrierAsync, reassignCarrierAsync, bookCarrierAsync, cancelBookingAsync, bookingsAsync,
+  uploadCarrierLabelAsync, carrierCallbackAsync, runCarrierPollTaskAsync, shipmentTrackerAsync,
+  markCarrierUpdatesUnavailableAsync, recordManualMilestoneAsync, partnerJobListAsync,
+} from './services/carriers.js';
 
 export default definePlugin({
   area: 'LOG',
@@ -121,6 +127,8 @@ export default definePlugin({
     // AC-LOG-020-02-01: the filter that validates an S10 identifier typed into the native
     // tracking-number fields (BR-LOG-160)
     registerS10Filter();
+    // AC-LOG-021-01-01: every carrier adapter declares what it can do when it is installed
+    await installCarriersAsync({ storeId: 1 });
     const r = Router();
     r.get('/methods', async (req, res, next) => {
       try { res.json(await shippingMethodsAsync()); } catch (err) { next(err); }
@@ -753,6 +761,116 @@ export default definePlugin({
     });
     r.get('/label-symbology', async (req, res, next) => {
       try { res.json(await symbologyAsync(req.storeId)); } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-021 and the carrier adapters ------------------------------------------ */
+    r.get('/carriers', async (req, res, next) => {
+      try {
+        const rows = await carriersAsync({ storeId: req.storeId });
+        const out = [];
+        for (const row of rows) {
+          // eslint-disable-next-line no-await-in-loop
+          out.push(await capabilityOfAsync(row.systemName));
+        }
+        res.json({ carriers: out, rules: await carrierRulesAsync({ storeId: req.storeId }) });
+      } catch (err) { next(err); }
+    });
+    r.post('/carrier-rules', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveCarrierRuleAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/shipments/:id/assign-carrier', async (req, res, next) => {
+      try {
+        res.json(await assignCarrierAsync({ ...body(req), shipmentId: req.params.id }));
+      } catch (err) { next(err); }
+    });
+    r.post('/shipments/:id/reassign-carrier', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await reassignCarrierAsync({ ...body(req), shipmentId: req.params.id, customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/shipments/:id/book', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await bookCarrierAsync({ ...body(req), shipmentId: req.params.id, customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/bookings/:id/cancel', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await cancelBookingAsync({ ...body(req), bookingId: req.params.id, customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/bookings', async (req, res, next) => {
+      try {
+        res.json({
+          bookings: await bookingsAsync({
+            shipmentId: req.query.shipmentId ?? null, storeId: req.storeId,
+          }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/carrier-callback/:carrier', async (req, res, next) => {
+      try {
+        const out = await carrierCallbackAsync({
+          carrierSystemName: req.params.carrier,
+          credentials: req.headers['x-carrier-token'] ?? req.body?.credentials ?? null,
+          events: req.body?.events ?? [],
+          sourceIp: req.ip ?? null,
+          storeId: req.storeId,
+        });
+        res.status(out.status ?? (out.ok ? 200 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/carrier-poll-task', async (req, res, next) => {
+      try { res.json(await runCarrierPollTaskAsync({ storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.get('/shipments/:id/tracker', async (req, res, next) => {
+      try { res.json(await shipmentTrackerAsync({ shipmentId: req.params.id, storeId: req.storeId })); } catch (err) { next(err); }
+    });
+    r.post('/shipments/:id/carrier-updates-unavailable', async (req, res, next) => {
+      try {
+        res.json(await markCarrierUpdatesUnavailableAsync({
+          shipmentId: req.params.id, storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/shipments/:id/manual-milestone', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await recordManualMilestoneAsync({
+          ...body(req), shipmentId: req.params.id, actor: customer?.email ?? null,
+        });
+        res.status(out.ok ? 200 : 400).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/partner-job-list/:carrier', async (req, res, next) => {
+      try {
+        res.json(await partnerJobListAsync({
+          carrierSystemName: req.params.carrier, date: req.query.date ?? null, storeId: req.storeId,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/carrier-label', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await uploadCarrierLabelAsync({
+          shipmentId: req.body?.shipmentId,
+          fileName: req.body?.fileName,
+          contentType: req.body?.contentType ?? null,
+          bytes: Buffer.from(String(req.body?.base64 ?? ''), 'base64'),
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
     });
 
     ctx.addRouter('/api/logistics', r);

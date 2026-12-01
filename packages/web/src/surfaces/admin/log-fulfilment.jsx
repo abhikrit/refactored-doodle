@@ -39,6 +39,9 @@ export function AdminFulfilment() {
   const [tracking, setTracking] = useState('');
   const [manifest, setManifest] = useState(null);
   const [operator, setOperator] = useState('');
+  const [carriers, setCarriers] = useState([]);
+  const [bookShipment, setBookShipment] = useState('');
+  const [bookCarrier, setBookCarrier] = useState('');
 
   const load = useCallback(() => {
     api.get('/logistics/tasks')
@@ -46,6 +49,11 @@ export function AdminFulfilment() {
       .catch((err) => setData({ denied: err.status === 403 }));
   }, []);
   useEffect(load, [load]);
+  useEffect(() => {
+    api.get('/logistics/carriers')
+      .then((d) => setCarriers(d.carriers ?? []))
+      .catch(() => setCarriers([]));
+  }, []);
 
   const say = (res, done) => {
     setNotice(res?.ok === true
@@ -76,6 +84,21 @@ export function AdminFulfilment() {
       items: (list.lines ?? []).map((l) => ({ orderItemId: l.orderItemId, quantity: l.quantity })),
     }).catch((err) => ({ ok: false, message: err.data?.message ?? err.message }));
     say(res, 'The package is confirmed packed.');
+  };
+
+  const book = async () => {
+    const res = await api.post(`/logistics/shipments/${bookShipment}/book`, {
+      carrierSystemName: bookCarrier,
+    }).catch((err) => ({ ok: false, message: err.data?.message ?? err.message }));
+    say(res, res?.alreadyBooked
+      ? 'That parcel already has an active booking with this carrier.'
+      : `Booked. The carrier reference is ${res?.trackingNumber ?? ''}.`);
+  };
+
+  const pollCarriers = async () => {
+    const res = await api.post('/logistics/carrier-poll-task', {})
+      .catch((err) => ({ ok: false, message: err.data?.message ?? err.message }));
+    say(res, `${(res?.polled ?? []).length} parcel(s) were asked after.`);
   };
 
   const showManifest = async () => {
@@ -218,6 +241,45 @@ export function AdminFulfilment() {
               </Citation>
             </Panel>
           ) : null}
+
+          <Panel title="Carriers and bookings">
+            <Grid
+              columns={[
+                { header: 'Carrier', render: (row) => row.systemName },
+                { header: 'Can do', render: (row) => (row.capabilities ?? []).join(', ') || 'nothing through an API' },
+                { header: 'Not supported', render: (row) => (row.notSupported ?? []).join(', ') || '-' },
+                { header: 'Service levels', render: (row) => (row.serviceLevels ?? []).join(', ') },
+                { header: 'Labels', render: (row) => (row.labelFormats ?? []).join(', ') || 'from our own template' },
+                {
+                  header: 'Events',
+                  render: (row) => (row.callbacks
+                    ? <Badge tone="success">pushed</Badge>
+                    : ((row.capabilities ?? []).includes('Track')
+                      ? <Badge tone="info">polled</Badge>
+                      : <Badge tone="warning">not available</Badge>)),
+                },
+              ]}
+              rows={carriers}
+              empty="No carrier adapter is installed."
+            />
+            <div className="grid gap-4 md:grid-cols-4 items-end mt-4">
+              <Field label="Shipment" required>
+                <Input aria-label="Booking shipment" value={bookShipment} onChange={(e) => setBookShipment(e.target.value)} />
+              </Field>
+              <Field label="Carrier" required>
+                <Select aria-label="Booking carrier" value={bookCarrier} onChange={(e) => setBookCarrier(e.target.value)}>
+                  <option value="">Choose a carrier</option>
+                  {carriers.map((c) => <option key={c.systemName} value={c.systemName}>{c.systemName}</option>)}
+                </Select>
+              </Field>
+              <Button onClick={book}>Book the carrier</Button>
+              <Button tone="secondary" onClick={pollCarriers}>Poll the carriers now</Button>
+            </div>
+            <Citation>
+              An operation a carrier does not support is answered plainly, and the screen offers the
+              manual path instead: enter the waybill, or upload the carrier label.
+            </Citation>
+          </Panel>
 
           <Panel title="Dispatch manifest">
             <div className="grid gap-4 md:grid-cols-[1fr_auto] items-end">
