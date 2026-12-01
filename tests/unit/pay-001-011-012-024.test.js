@@ -470,8 +470,12 @@ describe('PRD-PAY-001 which methods are offered, and where', () => {
     } finally {
       await repository('ServiceArea').deleteAsync(area.id);
     }
-    // PAY holds no location type of its own: the only rows are LOG-004's
-    assert.equal((await repository('ServiceArea').getAllAsync()).length, 0);
+    // PAY holds no location type of its own: the only rows are LOG-004's, which this test
+    // deleted its own row from; the ones that remain are the coverage areas the LOG pack seeded
+    assert.equal(await repository('ServiceArea').getByIdAsync(area.id), null);
+    const left = await repository('ServiceArea').getAllAsync();
+    assert.ok(left.every((a) => a.synthetic === true || a.county !== 'Karonga'),
+      'PAY created none of its own');
   });
 
   test('AC-PAY-001-03-01', async () => {

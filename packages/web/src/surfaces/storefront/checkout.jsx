@@ -809,6 +809,20 @@ export function Checkout() {
                           <div className="font-medium">{money(g.fee, currency)}</div>
                         </div>
                         <p className="text-[11.5px] text-nop-muted mt-1.5">{g.basisText ?? ''}</p>
+                        {/* PRD-LOG-002: what the fee is made of, component by component */}
+                        {(g.components ?? []).length > 1 && (
+                          <div className="mt-2 border-t border-nop-border pt-2">
+                            <div className="text-[11.5px] font-medium text-gray-700">Delivery fee breakdown</div>
+                            <ul className="mt-1 space-y-0.5">
+                              {g.components.map((c, i) => (
+                                <li key={`${g.key}-c-${i}`} className="flex justify-between text-[11.5px] text-nop-muted">
+                                  <span>{c.label}</span>
+                                  <span>{money(c.amount, currency)}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>

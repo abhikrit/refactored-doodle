@@ -291,6 +291,96 @@ async function seedPackEntitiesAsync(report) {
     }
   }
 
+  // PRD-LOG-002 fee tables, PRD-ORD-011 service levels, PRD-LOG-004 coverage areas and
+  // PRD-LOG-005 delivery standards. Every amount, cut-off and transit day comes from the client
+  // pack's deliveryFees block, which says plainly that no client value is stated in the
+  // specification and that these are synthetic (P-5). Nothing here is a default in code.
+  const fees = entities.deliveryFees ?? null;
+  if (fees) {
+    const methods = await repository('ShippingMethod').getAllAsync(() => true);
+    const outlets = await repository('StorePickupPoint').getAllAsync(() => true);
+    const areasByCounty = new Map();
+    for (const district of fees.districts ?? []) {
+      const serving = outlets
+        .filter((o) => String(o.district ?? o.city ?? '').toLowerCase() === String(district.county).toLowerCase())
+        .map((o) => o.id);
+      const area = await repository('ServiceArea').insertAsync({
+        countryId: null,
+        stateProvinceId: null,
+        county: district.county,
+        postalCodePattern: null,
+        locationType: district.locationType,
+        allowedShippingMethodIds: methods.map((m2) => m2.id),
+        servingStorePickupPointIds: serving,
+        storeId: 1,
+        synthetic: true,
+      });
+      areasByCounty.set(district.county, area);
+    }
+    for (const method of methods) {
+      const isPickup = /pickup|collect/i.test(String(method.name));
+      await repository('ServiceLevel').insertAsync({
+        shippingMethodId: method.id,
+        serviceCode: null,
+        cutOffTime: fees.cutOffTime ?? null,
+        handlingTimeDays: Number(fees.handlingTimeDays ?? 0),
+        pickupDeadlineDays: Number(fees.pickupDeadlineDays ?? 0),
+        escalationRoles: ['LogisticsOps'],
+        workingWeekdays: fees.workingWeekdays ?? null,
+        holidays: [],
+        storeId: 1,
+        synthetic: true,
+      });
+      const table = await repository('DeliveryFeeTable').insertAsync({
+        shippingMethodId: method.id,
+        basis: 'zone',
+        version: 1,
+        effectiveFromUtc: '2026-01-01T00:00:00.000Z',
+        externalKey: null,
+        storeId: 1,
+        synthetic: true,
+      });
+      const components = isPickup
+        ? [{ type: 'pickup', amount: Number(fees.pickupFee ?? 0) }]
+        : [
+          { type: 'base', amount: Number(fees.baseFee ?? 0) },
+          { type: 'weight band', from: 0, to: 1000, rate: Number(fees.perKg ?? 0) },
+          { type: 'location type', locationType: 'rural', amount: Number(fees.ruralSurcharge ?? 0) },
+          { type: 'pickup', amount: Number(fees.pickupFee ?? 0) },
+        ];
+      for (const component of components) {
+        await repository('DeliveryFeeComponent').insertAsync({
+          feeTableId: table.id,
+          type: component.type,
+          from: component.from ?? null,
+          to: component.to ?? null,
+          amount: component.amount ?? null,
+          rate: component.rate ?? null,
+          serviceAreaId: null,
+          locationType: component.locationType ?? null,
+          storePickupPointId: null,
+          storeId: 1,
+          synthetic: true,
+        });
+      }
+      const transit = Number(method.transitDays ?? 0);
+      if (transit > 0) {
+        for (const area of areasByCounty.values()) {
+          await repository('DeliveryStandard').insertAsync({
+            originId: null,
+            serviceAreaId: area.id,
+            shippingMethodId: method.id,
+            transitMin: transit,
+            transitMax: transit + Number(method.transitDaysSpread ?? 1),
+            departureWeekdays: null,
+            storeId: 1,
+            synthetic: true,
+          });
+        }
+      }
+    }
+  }
+
   // CHK-006 delivery windows and CHK-007 address attributes come from the pack layers that own
   // them (CHK section 10.2): windows per client, address attributes per country then client.
   for (const w of entities.deliveryWindows ?? []) {

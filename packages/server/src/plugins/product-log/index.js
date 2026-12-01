@@ -22,6 +22,21 @@ import {
   saveOutletAsync, saveOutletExtensionAsync, addClosureAsync, endClosureAsync, linkWarehouseAsync,
   outletsForAsync, recordOrderOutletAsync, orderOutletAsync, ordersForOutletAsync, allOutletsAsync,
 } from './services/outlets.js';
+import {
+  saveDeliveryStandardAsync, deliveryStandardsAsync, edtAsync, storePromiseAsync, orderQuoteAsync,
+  runDeliveryWindowTaskAsync,
+} from './services/edt.js';
+import {
+  saveServiceLevelAsync, serviceLevelsAsync,
+} from '../product-ord/services/service-levels.js';
+import {
+  saveFeeTableAsync, feeTablesAsync, feeComponentsAsync, quoteFeeAsync, tableInForceAsync,
+  applyTariffRowsAsync, savePartnerShareRuleAsync, recordPartnerShareAsync, partnerShareRulesAsync,
+  shipmentSharesAsync, configurationExceptionsAsync, storeQuoteOnOrderAsync,
+} from './services/fees.js';
+import {
+  shippingOptionsAsync, storeChosenOptionAsync, activeRateMethodsAsync,
+} from './services/shipping-options.js';
 
 export default definePlugin({
   area: 'LOG',
@@ -249,7 +264,125 @@ export default definePlugin({
       try { res.json({ orderOutlet: await orderOutletAsync(req.params.orderId) }); } catch (err) { next(err); }
     });
 
+    /* -- PRD-LOG-005 the delivery standards and the estimate --------------------------- */
+    r.get('/delivery-standards', async (req, res, next) => {
+      try {
+        res.json({
+          standards: await deliveryStandardsAsync({ storeId: req.storeId }),
+          serviceLevels: await serviceLevelsAsync({ storeId: req.storeId }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/delivery-standards', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveDeliveryStandardAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/service-levels/save', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveServiceLevelAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/estimate', async (req, res, next) => {
+      try { res.json(await edtAsync(body(req))); } catch (err) { next(err); }
+    });
+    r.post('/order-promise', async (req, res, next) => {
+      try { res.json(await storePromiseAsync(body(req))); } catch (err) { next(err); }
+    });
+    r.get('/order-promise/:orderId', async (req, res, next) => {
+      try { res.json({ quote: await orderQuoteAsync(req.params.orderId) }); } catch (err) { next(err); }
+    });
+    r.post('/delivery-window-task', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const { authorizeAsync } = await import('../../core/permissions.js');
+        if (!await authorizeAsync('Configuration.ManageShippingSettings', customer)) {
+          return res.status(403).json({ denied: true, permission: 'Configuration.ManageShippingSettings' });
+        }
+        return res.json(await runDeliveryWindowTaskAsync({ storeId: req.storeId }));
+      } catch (err) { return next(err); }
+    });
+
+    /* -- PRD-LOG-002 the fee tables and the partner share ------------------------------ */
+    r.get('/fee-tables', async (req, res, next) => {
+      try {
+        const tables = await feeTablesAsync({ storeId: req.storeId });
+        const out = [];
+        for (const table of tables) {
+          // eslint-disable-next-line no-await-in-loop
+          out.push({ ...table, components: await feeComponentsAsync(table.id) });
+        }
+        res.json({
+          tables: out,
+          partnerShareRules: await partnerShareRulesAsync({ storeId: req.storeId }),
+          exceptions: await configurationExceptionsAsync({ storeId: req.storeId }),
+          rateMethod: await activeRateMethodsAsync(req.storeId),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/fee-tables', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveFeeTableAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/fee-tables/in-force', async (req, res, next) => {
+      try {
+        res.json({
+          table: await tableInForceAsync({
+            shippingMethodId: req.query.shippingMethodId,
+            at: req.query.at ?? new Date(),
+            storeId: req.storeId,
+          }),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/quote-fee', async (req, res, next) => {
+      try { res.json(await quoteFeeAsync(body(req))); } catch (err) { next(err); }
+    });
+    r.post('/tariff-rows', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await applyTariffRowsAsync({ ...body(req), customer }));
+      } catch (err) { next(err); }
+    });
+    r.post('/partner-share-rules', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await savePartnerShareRuleAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/partner-share', async (req, res, next) => {
+      try { res.json(await recordPartnerShareAsync(body(req))); } catch (err) { next(err); }
+    });
+    r.get('/shipments/:id/partner-share', async (req, res, next) => {
+      try { res.json({ shares: await shipmentSharesAsync(req.params.id) }); } catch (err) { next(err); }
+    });
+    r.get('/configuration-exceptions', async (req, res, next) => {
+      try {
+        res.json({ exceptions: await configurationExceptionsAsync({ storeId: req.storeId }) });
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-001 the delivery step ------------------------------------------------- */
+    r.post('/shipping-options', async (req, res, next) => {
+      try { res.json(await shippingOptionsAsync(body(req))); } catch (err) { next(err); }
+    });
+    r.post('/order-quote', async (req, res, next) => {
+      try { res.json(await storeChosenOptionAsync(body(req))); } catch (err) { next(err); }
+    });
+
     ctx.addRouter('/api/logistics', r);
-    ctx.declare({ built: true, owns: ['PRD-LOG-001', 'PRD-LOG-002', 'PRD-LOG-003', 'PRD-LOG-010', 'PRD-LOG-012'], note: 'methods, fee engine, outlets, shipments and handover are built in Session 0' });
+    ctx.declare({
+      built: true,
+      owns: ['PRD-LOG-001', 'PRD-LOG-002', 'PRD-LOG-003', 'PRD-LOG-004', 'PRD-LOG-005', 'PRD-LOG-010', 'PRD-LOG-012'],
+      note: 'the coverage areas and outlets (LOG-003, LOG-004), the estimate engine (LOG-005), the fee tables and the delivery step (LOG-001, LOG-002); the shipment and handover paths of LOG-010 and LOG-012 are built in their own batches',
+    });
   },
 });

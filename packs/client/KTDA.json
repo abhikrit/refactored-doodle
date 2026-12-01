@@ -165,7 +165,44 @@
         "longitude": 36.8219,
         "servesOutlet": "KTDA Nairobi Depot"
       }
-    ]
+    ],
+    "deliveryFees": {
+      "note": "PRD-LOG-002 fee tables, PRD-ORD-011 service levels and PRD-LOG-005 delivery standards. The specification states no client values for any of them (LOG section 10.2 \"values not stated\"), so these are synthetic prototype data (P-5) kept here, in the pack, rather than as a default in code.",
+      "baseFee": 3.5,
+      "perKg": 0.45,
+      "ruralSurcharge": 1.25,
+      "pickupFee": 0,
+      "cutOffTime": "14:00",
+      "handlingTimeDays": 1,
+      "pickupDeadlineDays": 10,
+      "workingWeekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "districts": [
+        {
+          "county": "Kirinyaga",
+          "locationType": "rural"
+        },
+        {
+          "county": "Nyeri",
+          "locationType": "rural"
+        },
+        {
+          "county": "Nairobi",
+          "locationType": "urban"
+        },
+        {
+          "county": "Mombasa",
+          "locationType": "urban"
+        }
+      ],
+      "pickupFeeNote": "No collection fee is stated for either client, and CHK-005 says plainly that collection at an outlet carries no delivery fee, so the seeded tables charge nothing for it. The engine supports a collection fee per outlet and per service level where a client sets one."
+    }
   },
   "_sources": {
     "ordersettings.anonymouscheckoutallowed": "On - REQ-KTDA-CUS-006 (guest checkout). BR-CHK-002: a per-client setting, no code differs between clients",

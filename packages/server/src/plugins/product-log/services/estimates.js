@@ -1,8 +1,7 @@
-// LOG-005 delivery estimate and LOG-015 address coordinates, both read by CHK.
+// The IC-CHK-03 estimate adapter, LOG-015 address coordinates and the outlets of one line.
 //
 // IC-CHK-03: "Supplied by LOG-005 (BR-LOG-030); displayed by CHK-014 with message Log.EdtRange."
-// CHK calculates no date of its own (AC-CHK-014-01-01), so the calculation lives here even
-// though LOG-005's own criteria are not in this wave - the trace reports LOG-005 as not built.
+// CHK calculates no date of its own (AC-CHK-014-01-01). The engine is edt.js (PRD-LOG-005).
 //
 // BR-LOG-140: coordinates are LOG-015's AddressGeo row, keyed by AddressId with source "pin";
 // CHK-007 passes them here and stores none of its own (AC-CHK-007-01-02).
@@ -11,63 +10,53 @@ import { repository } from '../../../core/repository.js';
 import { getSettingAsync } from '../../../core/settings.js';
 import { resource } from '../../../core/messages.js';
 
-const day = 24 * 60 * 60 * 1000;
 const isoDate = (d) => new Date(d).toISOString().slice(0, 10);
 
-/** Working days only, so an estimate never lands on a day nothing moves. */
-function addWorkingDays(from, days) {
-  const date = new Date(from);
-  let left = Math.max(0, Number(days) || 0);
-  while (left > 0) {
-    date.setTime(date.getTime() + day);
-    if (date.getUTCDay() !== 0) left -= 1; // Sunday is not a working day
-  }
-  return date;
-}
-
 /**
- * BR-LOG-030: the estimate of one shipping option or one outlet. The transit days of the option,
- * the lead time of the outlet and the handling days of the store are the only inputs the sources
- * state; a client's own matrix is not stated in source, so nothing else is assumed here.
+ * The IC-CHK-03 adapter over the PRD-LOG-005 engine (BR-LOG-030). The engine itself lives in
+ * edt.js, where the delivery standards, the ORD-011 service level and the working-day calendar
+ * are read; this function keeps CHK-014's own contract, in which "no date" is simply no date
+ * (AC-CHK-014-01-03), while the engine's own answer carries Log.EdtUnavailable (AC-LOG-005-01-04).
  */
 export async function estimateAsync({
-  shippingMethod = null, pickupPoint = null, address = null, cart = null, storeId = 1, placedAt = null,
+  shippingMethod = null, pickupPoint = null, address = null, cart = null, storeId = 1,
+  placedAt = null,
 }) {
-  const handling = await getSettingAsync('log.handlingdays', storeId, 1);
-  const from = placedAt ? new Date(placedAt) : new Date();
-
+  const { edtAsync } = await import('./edt.js');
+  const answer = await edtAsync({
+    shippingMethod,
+    shippingMethodId: shippingMethod?.id ?? null,
+    pickupPoint,
+    address: address ?? {},
+    placedAt,
+    storeId,
+  });
   if (pickupPoint) {
-    const transit = Number(pickupPoint.transitDays ?? 0);
-    const ready = addWorkingDays(from, Number(handling) + transit);
-    // AC-CHK-014-01-02 states no message key of its own for the collection date, so the date is
-    // returned and the screen words it; no key is invented here.
+    if (answer.unavailable === true) return null;
     return {
       kind: 'pickup',
       pickupPointId: pickupPoint.id,
-      earliest: isoDate(ready),
-      latest: isoDate(ready),
-      collectFrom: isoDate(ready),
+      earliest: answer.earliest,
+      latest: answer.latest,
+      collectFrom: answer.collectFrom,
       source: 'PRD-LOG-005',
       messageKey: null,
     };
   }
-
   if (!shippingMethod) return null;
-  const transit = Number(shippingMethod.transitDays ?? shippingMethod.transitdays ?? 0);
-  if (!transit) return null; // no transit days for this option: CHK-014 falls back (AC-CHK-014-01-03)
-  const spread = Number(shippingMethod.transitDaysSpread ?? 1);
-  const earliest = addWorkingDays(from, Number(handling) + transit);
-  const latest = addWorkingDays(earliest, spread);
+  if (answer.unavailable === true) return null;
   return {
     kind: 'delivery',
     shippingMethod: shippingMethod.name,
-    earliest: isoDate(earliest),
-    latest: isoDate(latest),
+    earliest: answer.earliest,
+    latest: answer.latest,
     source: 'PRD-LOG-005',
-    messageKey: 'Log.EdtRange',
-    message: resource('Log.EdtRange', { 0: isoDate(earliest), 1: isoDate(latest) }),
+    messageKey: answer.messageKey,
+    message: answer.message,
     area: address?.city ?? null,
     lines: cart?.items?.length ?? null,
+    dispatchDay: answer.dispatchDay ?? null,
+    basis: answer.basis ?? null,
   };
 }
 

@@ -26,54 +26,130 @@ export async function pickupPointsAsync() {
 }
 
 /**
- * The LOG-002 fee engine. A delivery fee is calculated per seller group, so it stays with that
- * seller's sub-order (BR-CHK-007 exception). Pickup at an outlet carries no delivery fee.
+ * The fee for each seller group of a cart, which PRD-CHK-003 asks for when it recalculates the
+ * totals. The fee itself comes from the PRD-LOG-002 engine (fees.js), so there is one fee rule;
+ * this function only groups the cart the way the sub-orders will be split (BR-CHK-007 exception)
+ * and asks the engine once per group. Collection at an outlet carries the pickup fee of the
+ * table and of the outlet, and nothing else.
  */
-export async function quoteFulfilmentAsync({ cart, storeId = 1 }) {
-  const freeOver = await getSettingAsync('shippingsettings.freeshippingoverxvalue', storeId, null);
+export async function quoteFulfilmentAsync({
+  cart, address = null, storeId = 1, at = null,
+}) {
+  const { quoteFeeAsync } = await import('./fees.js');
+  const { serviceLevelsForAsync } = await import('./coverage.js');
+  const freeOverEnabled = await getSettingAsync('shippingsettings.freeshippingoverxenabled', storeId);
+  const freeOverValue = await getSettingAsync('shippingsettings.freeshippingoverxvalue', storeId);
   const currency = cart.items[0]?.product?.currency ?? 'USD';
   const groups = new Map();
   for (const item of cart.items) {
     const key = `${item.vendorId}|${item.fulfilment}|${item.pickupPointId ?? 0}`;
     if (!groups.has(key)) {
       groups.set(key, {
-        key, vendorId: item.vendorId, vendorName: item.product.vendor?.name ?? null, fulfilment: item.fulfilment, pickupPointId: item.pickupPointId, weightKg: 0, subtotal: 0, lines: 0,
+        key,
+        vendorId: item.vendorId,
+        vendorName: item.product.vendor?.name ?? null,
+        fulfilment: item.fulfilment,
+        pickupPointId: item.pickupPointId,
+        weightKg: 0,
+        subtotal: 0,
+        lines: 0,
+        productIds: [],
       });
     }
     const g = groups.get(key);
     g.weightKg += (item.product.weightKg ?? 0) * item.quantity;
     g.subtotal += item.subtotal;
     g.lines += 1;
+    g.productIds.push(item.productId);
   }
-  const perGroup = [...groups.values()].map((g) => {
-    if (g.fulfilment === 'pickup') {
-      return {
-        ...g, fee: 0, basis: 'Pickup at an outlet - no delivery fee (LOG-003)', basisText: 'Collection at an outlet - no delivery fee.',
-      };
+
+  // the address the fee is for: the one given, else the outlet's own district, else nothing
+  const perGroup = [];
+  for (const g of groups.values()) {
+    let where = address ?? {};
+    if (g.fulfilment === 'pickup' && g.pickupPointId) {
+      // eslint-disable-next-line no-await-in-loop
+      const point = await repository('StorePickupPoint').getByIdAsync(Number(g.pickupPointId));
+      if (point) where = { county: point.district ?? point.county ?? point.city ?? null };
     }
-    if (freeOver != null && g.subtotal >= Number(freeOver)) {
-      return {
+    // eslint-disable-next-line no-await-in-loop
+    const levels = await serviceLevelsForAsync({
+      address: where,
+      vendorIds: g.vendorId ? [g.vendorId] : [],
+      productIds: g.productIds,
+      storeId,
+    });
+    const level = levels.offered[0] ?? null;
+    // eslint-disable-next-line no-await-in-loop
+    const quote = level === null ? null : await quoteFeeAsync({
+      shippingMethodId: level.id,
+      address: where,
+      weightKg: g.weightKg,
+      subtotal: g.subtotal,
+      option: g.fulfilment === 'pickup' ? 'pickup' : 'delivery',
+      pickupPointId: g.pickupPointId ?? null,
+      at: at ?? new Date(),
+      storeId,
+    });
+    const free = freeOverEnabled === true
+      && freeOverValue !== undefined && freeOverValue !== null && freeOverValue !== ''
+      && Number(g.subtotal) >= Number(freeOverValue);
+    if (g.fulfilment === 'pickup') {
+      const fee = quote?.offered === true ? quote.fee : 0;
+      perGroup.push({
+        ...g,
+        fee,
+        components: quote?.components ?? [],
+        feeTableVersion: quote?.feeTableVersion ?? null,
+        basis: fee === 0
+          ? 'Pickup at an outlet - no delivery fee (LOG-003)'
+          : `Collection fee from the PRD-LOG-002 table, version ${quote.feeTableVersion}`,
+        basisText: fee === 0
+          ? 'Collection at an outlet - no delivery fee.'
+          : 'A fee for collecting at this outlet.',
+      });
+      continue;
+    }
+    if (free) {
+      perGroup.push({
         ...g,
         fee: 0,
-        basis: `Free delivery over ${freeOver} (ShippingSettings.FreeShippingOverXValue)`,
-        basisText: `Free delivery on orders over ${freeOver}.`,
-      };
+        components: [{ type: 'delivery', label: 'Free delivery on this order', amount: 0 }],
+        feeTableVersion: quote?.feeTableVersion ?? null,
+        basis: `Free delivery over ${freeOverValue} (ShippingSettings.FreeShippingOverXValue)`,
+        basisText: `Free delivery on orders over ${freeOverValue}.`,
+      });
+      continue;
     }
-    // weight band - the real fee table (DeliveryFeeTable) is a new entity owned by LOG-002
-    const base = 3.5;
-    const perKg = 0.45;
-    const fee = Number((base + perKg * g.weightKg).toFixed(2));
-    return {
+    if (quote?.offered !== true) {
+      // BR-LOG-010 and BR-LOG-011: with no fee table in force the option is not offered and the
+      // case is logged by the engine; the group carries no fee and the step says so
+      perGroup.push({
+        ...g,
+        fee: 0,
+        components: [],
+        feeTableVersion: null,
+        noFeeTable: true,
+        basis: 'no delivery fee table is in force for this address (PRD-LOG-002)',
+        basisText: 'A delivery fee cannot be calculated for this address.',
+      });
+      continue;
+    }
+    perGroup.push({
       ...g,
-      fee,
-      basis: `Weight band: base ${base} + ${perKg}/kg x ${g.weightKg.toFixed(2)} kg (LOG-002 fee engine; the client fee table is not stated in source)`,
-      basisText: `Weight ${g.weightKg.toFixed(2)} kg - a base fee plus a charge for each kilogram.`,
-    };
-  });
+      fee: quote.fee,
+      components: quote.components,
+      feeTableVersion: quote.feeTableVersion,
+      serviceLevel: level.name,
+      basis: `${quote.components.map((c) => `${c.label} ${c.amount}`).join(' + ')} (PRD-LOG-002 fee table version ${quote.feeTableVersion})`,
+      basisText: quote.components.map((c) => c.label).join(', '),
+    });
+  }
   return {
     perGroup,
     totalFee: Number(perGroup.reduce((s, g) => s + g.fee, 0).toFixed(2)),
     currency,
+    breakdownKey: 'Log.FeeBreakdown',
     features: ['PRD-LOG-001', 'PRD-LOG-002', 'PRD-LOG-003'],
   };
 }

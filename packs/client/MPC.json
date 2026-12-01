@@ -382,7 +382,44 @@
         "longitude": 34.0151,
         "servesOutlet": "Mzuzu Post Office"
       }
-    ]
+    ],
+    "deliveryFees": {
+      "note": "PRD-LOG-002 fee tables, PRD-ORD-011 service levels and PRD-LOG-005 delivery standards. The specification states no client values for any of them (LOG section 10.2 \"values not stated\"), so these are synthetic prototype data (P-5) kept here, in the pack, rather than as a default in code.",
+      "baseFee": 2.0,
+      "perKg": 0.3,
+      "ruralSurcharge": 0.75,
+      "pickupFee": 0,
+      "cutOffTime": "12:00",
+      "handlingTimeDays": 1,
+      "pickupDeadlineDays": 10,
+      "workingWeekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "districts": [
+        {
+          "county": "Central",
+          "locationType": "urban"
+        },
+        {
+          "county": "Southern",
+          "locationType": "rural"
+        },
+        {
+          "county": "Northern",
+          "locationType": "rural"
+        },
+        {
+          "county": "Eastern",
+          "locationType": "rural"
+        }
+      ],
+      "pickupFeeNote": "No collection fee is stated for either client, and CHK-005 says plainly that collection at an outlet carries no delivery fee, so the seeded tables charge nothing for it. The engine supports a collection fee per outlet and per service level where a client sets one."
+    }
   },
   "_sources": {
     "ordersettings.anonymouscheckoutallowed": "Off - REQ-MPC-FR-125 (guests browse, login required before payment). BR-CHK-002",
