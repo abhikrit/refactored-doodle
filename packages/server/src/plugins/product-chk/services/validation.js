@@ -11,8 +11,9 @@ import { repository } from '../../../core/repository.js';
 import { getSettingAsync } from '../../../core/settings.js';
 import { resource } from '../../../core/messages.js';
 import { runProviders, providers, registerProvider } from '../../../core/providers.js';
-import { withLockAsync } from '../../../core/locker.js';
+import { withLockAsync, lockKey } from '../../../core/locker.js';
 import { auditAsync } from '../../../core/audit.js';
+import { publishAsync } from '../../../core/events.js';
 
 /** The native warning keys the override produces, so a replacer can match one by key. */
 export const NATIVE_WARNINGS = {
@@ -358,6 +359,113 @@ export async function guardOrderActionAsync({
   return {
     ok: true, action, guards: results.length, nativeMethodRun: true,
   };
+}
+
+/**
+ * The three native shipment state changes of IOrderProcessingService, which PRD-CHK-003 owns
+ * (OVR-REG). Every module - LOG fulfilment, the admin pages, the tracking hub, the outlet
+ * counter - goes through here, so the guards of IC-CHK-07 run once and the native rules hold:
+ * ShipAsync refuses a pickup order, ReadyForPickupAsync is only for a pickup order, and each
+ * state is set at most once per shipment (BR-LOG-001).
+ */
+export async function processShipmentActionAsync({
+  action, shipmentId, actor = null, at = null, storeId = 1,
+}) {
+  const field = {
+    Ship: 'shippedDateUtc',
+    ReadyForPickup: 'readyForPickupDateUtc',
+    Deliver: 'deliveryDateUtc',
+  }[action];
+  if (!field) return { ok: false, message: `${action} is not a shipment action` };
+  const shipment = await repository('Shipment').getByIdAsync(Number(shipmentId));
+  if (!shipment) return { ok: false, message: 'no such shipment' };
+  const order = await repository('Order').getByIdAsync(Number(shipment.orderId));
+  if (!order) return { ok: false, message: 'no such order' };
+  const pickup = order.pickUpInStore === true || order.fulfilment === 'pickup';
+  if (action === 'Ship' && pickup) {
+    return {
+      ok: false,
+      native: true,
+      message: 'ShipAsync refuses a pickup order: call ReadyForPickupAsync instead',
+      nothingChanged: true,
+    };
+  }
+  if (action === 'ReadyForPickup' && !pickup) {
+    return {
+      ok: false,
+      native: true,
+      message: 'ReadyForPickupAsync is for a pickup order only',
+      nothingChanged: true,
+    };
+  }
+  return withLockAsync(lockKey.shipment(shipment.id), async () => {
+    // re-read under the lock, so the state is set at most once (BR-LOG-001)
+    const fresh = await repository('Shipment').getByIdAsync(Number(shipmentId));
+    if (fresh[field]) {
+      return {
+        ok: false,
+        alreadySet: true,
+        message: `this shipment is already ${action === 'Ship' ? 'shipped' : (action === 'ReadyForPickup' ? 'ready for pickup' : 'delivered')}`,
+        nothingChanged: true,
+      };
+    }
+    const guard = await guardOrderActionAsync({
+      action, order, shipment: fresh, actor,
+    });
+    if (guard.ok !== true) return { ...guard, nothingChanged: true };
+    const when = at ?? new Date().toISOString();
+    const saved = await repository('Shipment').updateAsync({
+      ...fresh,
+      [field]: when,
+      // the prototype's earlier field names, kept so older screens keep working
+      shippedOnUtc: action === 'Ship' ? when : fresh.shippedOnUtc ?? null,
+      deliveredOnUtc: action === 'Deliver' ? when : fresh.deliveredOnUtc ?? null,
+    });
+
+    // the native order shipping status: Shipped only when nothing is left unshipped
+    const items = await repository('OrderItem').getAllAsync((i) => Number(i.orderId) === Number(order.id));
+    const shipments = await repository('Shipment').getAllAsync((s) => Number(s.orderId) === Number(order.id));
+    const shippedQuantity = new Map();
+    for (const row of shipments) {
+      if (!row.shippedDateUtc && !row.readyForPickupDateUtc) continue;
+      for (const line of row.items ?? []) {
+        shippedQuantity.set(
+          Number(line.orderItemId),
+          (shippedQuantity.get(Number(line.orderItemId)) ?? 0) + Number(line.quantity ?? 0),
+        );
+      }
+    }
+    const everything = items.every((i) => (shippedQuantity.get(Number(i.id)) ?? 0) >= Number(i.quantity));
+    const delivered = shipments.every((s) => s.deliveryDateUtc);
+    const shippingStatus = action === 'Deliver' && delivered
+      ? 'Delivered'
+      : (everything ? (pickup ? 'ReadyForPickup' : 'Shipped') : 'PartiallyShipped');
+    await repository('Order').updateAsync({ ...order, shippingStatus });
+    await auditAsync({
+      event: 'AUD-LOG-001',
+      area: 'CHK',
+      feature: 'PRD-CHK-003',
+      entity: 'Shipment',
+      entityId: saved.id,
+      actor,
+      storeId,
+      after: { action, field, value: when, shippingStatus },
+    });
+    await publishAsync(
+      action === 'Ship' ? 'ShipmentSentEvent' : (action === 'ReadyForPickup' ? 'ShipmentReadyForPickupEvent' : 'ShipmentDeliveredEvent'),
+      { shipment: saved, order },
+    );
+    return {
+      ok: true,
+      action,
+      shipment: saved,
+      shippingStatus,
+      calledOnce: true,
+      through: 'IOrderProcessingService (PRD-CHK-003 override)',
+      lockKey: lockKey.shipment(shipment.id),
+      rule: 'BR-LOG-001',
+    };
+  });
 }
 
 /* ====================================================== IC-CHK-08 cancellation ========= */

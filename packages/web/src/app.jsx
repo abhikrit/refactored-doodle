@@ -111,6 +111,7 @@ import { UnifiedSearchPage } from './surfaces/storefront/unified-search.jsx';
 import { AdminSearchTerms } from './surfaces/admin/src-analytics.jsx';
 import { AdminCoverageAndOutlets } from './surfaces/admin/log-network.jsx';
 import { AdminDeliveryFees } from './surfaces/admin/log-fees.jsx';
+import { AdminFulfilment } from './surfaces/admin/log-fulfilment.jsx';
 import { SellerListingWizard } from './surfaces/admin/cat-wizard.jsx';
 import { PaymentStatus, MobileMoneyWaiting, PaymentInstructions } from './surfaces/storefront/payment.jsx';
 import {
@@ -310,6 +311,7 @@ export default function App() {
               <Route path="/admin/reports/search-terms" element={<AdminSearchTerms />} />
               <Route path="/admin/configuration/coverage-and-outlets" element={<AdminCoverageAndOutlets />} />
               <Route path="/admin/configuration/delivery-fees" element={<AdminDeliveryFees />} />
+              <Route path="/admin/fulfilment" element={<AdminFulfilment />} />
               <Route path="/admin/configuration/feeds" element={<AdminFeeds />} />
               <Route path="/admin/configuration/catalogue-api" element={<AdminCatalogueApi />} />
               <Route path="/admin/reports/catalogue-analytics" element={<AdminCatalogueAnalytics />} />

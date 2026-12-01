@@ -24,6 +24,10 @@ export const lockKey = {
   discount: (discountId) => `mkt-discount-${discountId}`,
   scheme: (schemeId) => `fin-scheme-${schemeId}`,
   inventory: (productId, warehouseId) => `inv-stock-${productId}-${warehouseId ?? 0}`,
+  // BR-LOG-001: every native shipment state change happens under this key, which LOG and TRK
+  // share; BR-LOG-050: an S10 serial is taken under its series key.
+  shipment: (shipmentId) => `shipment-${shipmentId}`,
+  s10Series: (series) => `log-s10-${series}`,
 };
 
 /** PerformActionWithLockAsync: serialises work under a named key. */

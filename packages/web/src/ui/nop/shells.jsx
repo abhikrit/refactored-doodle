@@ -542,6 +542,7 @@ const ADMIN_NAV = [
     children: [
       { label: 'Orders', to: '/admin/sales/orders' },
       { label: 'Shipments', to: '/admin/sales/shipments' },
+      { label: 'Fulfilment', to: '/admin/fulfilment' },
       { label: 'Payments', to: '/admin/sales/payments' },
       { label: 'Checkout exceptions', to: '/admin/sales/checkout-exceptions' },
       { label: 'Orders placed at a counter', to: '/admin/sales/assisted-orders' },

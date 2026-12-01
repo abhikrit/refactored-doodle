@@ -37,6 +37,16 @@ import {
 import {
   shippingOptionsAsync, storeChosenOptionAsync, activeRateMethodsAsync,
 } from './services/shipping-options.js';
+import {
+  allocateOrderAsync, overrideAllocationAsync, tasksAsync, pickListAsync, saveShelfLocationAsync,
+  startPickAsync, confirmPickAsync, confirmPackAsync, stageAsync, dispatchAsync,
+  markReadyAtOutletAsync, manifestAsync, sellerBatchListsAsync, enabledStepsAsync,
+  registerFulfilmentContract, modelForLineAsync, routeLineAsync,
+} from './services/fulfilment.js';
+import {
+  createShipmentForItemsAsync, unshippedItemsAsync, shipAsync, correctShipmentDateAsync,
+  shipmentsOfOrderAsync, packingSlipAsync, registerShipmentFilters,
+} from './services/shipments.js';
 
 export default definePlugin({
   area: 'LOG',
@@ -79,19 +89,12 @@ export default definePlugin({
       startupOrder: 3300,
       note: 'Delivery fee rules and the rate method (LOG-001, LOG-002).',
     });
-    // IC-LOG-07 GetOperationalStage (BR-LOG-170): LOG supplies the stage of an open shipment.
-    // The ADM-007 operations console reads it and derives no stage of its own (AC-ADM-007-02-01).
-    ctx.providers.registerProvider('IC-LOG-07', {
-      name: 'shipment operational stage',
-      area: 'LOG',
-      feature: 'PRD-LOG-011',
-      fn: async ({ shipment }) => {
-        if (!shipment || shipment.deliveredDateUtc) return { stage: null };
-        if (shipment.shippedDateUtc) return { stage: 'OutForLastMile' };
-        if (shipment.readyForPickupDateUtc) return { stage: 'AwaitingDispatch' };
-        return { stage: 'AwaitingSorting' };
-      },
-    });
+    // IC-LOG-07 (PRD-LOG-008 and PRD-LOG-009): the fulfilment service every path goes through -
+    // the LOG screens, the ADM-002 workflow steps and the ADM-007 console, which also reads
+    // GetOperationalStage and derives no stage of its own (AC-ADM-007-02-01, BR-LOG-170).
+    registerFulfilmentContract();
+    // BR-LOG-160: the action filter on the native shipment date fields
+    registerShipmentFilters();
     const r = Router();
     r.get('/methods', async (req, res, next) => {
       try { res.json(await shippingMethodsAsync()); } catch (err) { next(err); }
@@ -376,6 +379,131 @@ export default definePlugin({
     });
     r.post('/order-quote', async (req, res, next) => {
       try { res.json(await storeChosenOptionAsync(body(req))); } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-008 the allocation ---------------------------------------------------- */
+    r.get('/tasks', async (req, res, next) => {
+      try {
+        res.json({
+          tasks: await tasksAsync({
+            storeId: req.storeId,
+            status: req.query.status ?? null,
+            orderId: req.query.orderId ?? null,
+          }),
+          steps: await enabledStepsAsync(req.storeId),
+        });
+      } catch (err) { next(err); }
+    });
+    r.post('/allocate', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await allocateOrderAsync({
+          ...body(req), actor: customer?.email ?? null,
+        }));
+      } catch (err) { next(err); }
+    });
+    r.post('/tasks/:id/override', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await overrideAllocationAsync({ ...body(req), taskId: req.params.id, customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/line-model', async (req, res, next) => {
+      try { res.json(await modelForLineAsync(body(req))); } catch (err) { next(err); }
+    });
+    r.post('/route-line', async (req, res, next) => {
+      try { res.json(await routeLineAsync(body(req))); } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-009 the warehouse steps ----------------------------------------------- */
+    r.post('/pick-list', async (req, res, next) => {
+      try { res.json(await pickListAsync(body(req))); } catch (err) { next(err); }
+    });
+    r.post('/shelf-locations', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await saveShelfLocationAsync({ ...req.body, customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    for (const [path, fn] of [
+      ['start-pick', startPickAsync],
+      ['confirm-pick', confirmPickAsync],
+      ['confirm-pack', confirmPackAsync],
+      ['stage', stageAsync],
+      ['dispatch', dispatchAsync],
+      ['ready-at-outlet', markReadyAtOutletAsync],
+    ]) {
+      r.post(`/tasks/:id/${path}`, async (req, res, next) => {
+        try {
+          const customer = await currentCustomerAsync(req.sessionId);
+          const out = await fn({ ...body(req), taskId: req.params.id, customer });
+          res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+        } catch (err) { next(err); }
+      });
+    }
+    r.get('/manifest', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await manifestAsync({
+          operatorId: req.query.operatorId ?? null,
+          date: req.query.date ?? null,
+          customer,
+          storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : 403).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/seller-batch-lists', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        res.json(await sellerBatchListsAsync({ ...body(req), customer }));
+      } catch (err) { next(err); }
+    });
+
+    /* -- PRD-LOG-010 the shipments ----------------------------------------------------- */
+    r.get('/orders/:orderId/unshipped', async (req, res, next) => {
+      try { res.json(await unshippedItemsAsync({ orderId: req.params.orderId })); } catch (err) { next(err); }
+    });
+    r.post('/shipments/create', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await createShipmentForItemsAsync({ ...body(req), customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/shipments/:id/action', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await shipAsync({
+          shipmentId: req.params.id, action: req.body?.action ?? 'Ship', customer, storeId: req.storeId,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.post('/shipments/:id/correct-date', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await correctShipmentDateAsync({
+          ...body(req), shipmentId: req.params.id, customer,
+        });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 400)).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/my-shipments/:orderNumber', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await shipmentsOfOrderAsync({ orderNumber: req.params.orderNumber, customer });
+        res.status(out.ok ? 200 : 404).json(out);
+      } catch (err) { next(err); }
+    });
+    r.get('/shipments/:id/packing-slip', async (req, res, next) => {
+      try {
+        const customer = await currentCustomerAsync(req.sessionId);
+        const out = await packingSlipAsync({ shipmentId: req.params.id, customer });
+        res.status(out.ok ? 200 : (out.denied ? 403 : 404)).json(out);
+      } catch (err) { next(err); }
     });
 
     ctx.addRouter('/api/logistics', r);
