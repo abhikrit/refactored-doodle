@@ -1,6 +1,6 @@
 # Trace report
 
-Generated 2026-12-01T18:38:51.563Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
+Generated 2026-12-02T06:48:43.083Z by `scripts/build-trace.mjs`. Source of every ID: `/docs`.
 
 ## 1. Reconciliation
 
@@ -13,43 +13,52 @@ its criteria tested and the rest not is partial, and is never counted as built.
 |---|---|---|
 | Built and passing | 434 | Every AC of the feature has a passing test named by the AC ID |
 | Partly covered | 0 | Some ACs have passing tests, the rest have none yet |
-| Held, prototype default | 0 | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |
-| Mocked externally | 0 | External-system feature standing behind a mock adapter (P-3) |
 | Not built | 0 | No test named by any of its ACs ran in this report |
 | **Total** | **434** | reconciles: yes |
 
+Held, mocked and licensed are **properties** of a feature, not states: a feature held by an open
+decision is built as the PRD's Proposed option, and an external-system feature is built against a
+mock adapter. Both are counted as built above when all their criteria pass, and counted again here,
+so these figures deliberately do not add into the total.
+
+| Property | Features | Of which built and passing | Meaning |
+|---|---|---|---|
+| Held by an open decision | 100 | 100 | Built as the PRD's Proposed option and labelled "Prototype default - decision <ID> pending" (P-1) |
+| Standing behind a mock | 45 | 45 | External system mocked under `packages/mocks/` behind the interface the PRD defines (P-3) |
+
 Acceptance criteria in the product: 2850. Criteria with a test in this repository:
 2850 (2850 passing, 0 failing).
+Per-suite figures are recorded from the next full run; §4 lists each criterion once.
 Both test runs finished, so every figure above is a result and not an artefact of a run that stopped early.
 
 ## 2. Coverage by area and wave
 
 | Wave | Area | Name | Features | Built | Partial | Held | Mocked | Not built |
 |---|---|---|---|---|---|---|---|---|
-| 1 Foundation | ADM | Administration, workflow and operations console | 12 | 12 | 0 | 0 | 0 | 0 |
-| 1 Foundation | IAM | Identity, access and accounts | 27 | 27 | 0 | 0 | 0 | 0 |
-| 1 Foundation | PLT | Platform foundation and multi-client configuration | 27 | 27 | 0 | 0 | 0 | 0 |
-| 1 Foundation | SEC | Security, audit and compliance | 15 | 15 | 0 | 0 | 0 | 0 |
-| 2 Catalogue | CAT | Catalogue and listings | 43 | 43 | 0 | 0 | 0 | 0 |
-| 2 Catalogue | INV | Inventory and warehouses | 13 | 13 | 0 | 0 | 0 | 0 |
-| 2 Catalogue | SEL | Sellers and marketplace onboarding | 25 | 25 | 0 | 0 | 0 | 0 |
-| 2 Catalogue | SRC | Search, discovery and merchandising | 27 | 27 | 0 | 0 | 0 | 0 |
-| 3 Buy | CHK | Cart and checkout | 19 | 19 | 0 | 0 | 0 | 0 |
-| 3 Buy | ORD | Orders and B2B transactions (RFQ, contracts, requisitions, offers, group buying) | 28 | 28 | 0 | 0 | 0 | 0 |
-| 3 Buy | PAY | Payments, tax, settlement and reconciliation | 36 | 36 | 0 | 0 | 0 | 0 |
-| 4 Fulfil | DOC | Documents and records | 6 | 6 | 0 | 0 | 0 | 0 |
-| 4 Fulfil | LOG | Shipping, logistics and fulfilment | 32 | 32 | 0 | 0 | 0 | 0 |
-| 4 Fulfil | RET | Returns, refunds and disputes | 11 | 11 | 0 | 0 | 0 | 0 |
-| 4 Fulfil | TRK | Tracking and notifications | 12 | 12 | 0 | 0 | 0 | 0 |
-| 5 Engage and run | CRM | Customer service, help desk and chat | 15 | 15 | 0 | 0 | 0 | 0 |
-| 5 Engage and run | MKT | Marketing, promotions, loyalty, content and SEO | 14 | 14 | 0 | 0 | 0 | 0 |
-| 5 Engage and run | RPT | Reporting and analytics | 12 | 12 | 0 | 0 | 0 | 0 |
-| 6 Reach | AI | AI capabilities | 10 | 10 | 0 | 0 | 0 | 0 |
-| 6 Reach | CHN | Channels: mobile app, PWA, USSD, SMS, WhatsApp, assisted/agent | 13 | 13 | 0 | 0 | 0 | 0 |
-| 6 Reach | INT | Integrations and APIs | 13 | 13 | 0 | 0 | 0 | 0 |
-| 7 Verticals | EGV | e-Government and service catalogue (optional pack) | 7 | 7 | 0 | 0 | 0 | 0 |
-| 7 Verticals | FIN | Financial products | 5 | 5 | 0 | 0 | 0 | 0 |
-| 7 Verticals | SVC | Services commerce (booking, delivery and completion of services; SVC-007 covers electronically delivered goods) | 12 | 12 | 0 | 0 | 0 | 0 |
+| 1 Foundation | ADM | Administration, workflow and operations console | 12 | 12 | 0 | 2 | 0 | 0 |
+| 1 Foundation | IAM | Identity, access and accounts | 27 | 27 | 0 | 3 | 1 | 0 |
+| 1 Foundation | PLT | Platform foundation and multi-client configuration | 27 | 27 | 0 | 3 | 5 | 0 |
+| 1 Foundation | SEC | Security, audit and compliance | 15 | 15 | 0 | 2 | 6 | 0 |
+| 2 Catalogue | CAT | Catalogue and listings | 43 | 43 | 0 | 9 | 0 | 0 |
+| 2 Catalogue | INV | Inventory and warehouses | 13 | 13 | 0 | 1 | 0 | 0 |
+| 2 Catalogue | SEL | Sellers and marketplace onboarding | 25 | 25 | 0 | 4 | 1 | 0 |
+| 2 Catalogue | SRC | Search, discovery and merchandising | 27 | 27 | 0 | 4 | 1 | 0 |
+| 3 Buy | CHK | Cart and checkout | 19 | 19 | 0 | 5 | 0 | 0 |
+| 3 Buy | ORD | Orders and B2B transactions (RFQ, contracts, requisitions, offers, group buying) | 28 | 28 | 0 | 11 | 1 | 0 |
+| 3 Buy | PAY | Payments, tax, settlement and reconciliation | 36 | 36 | 0 | 14 | 3 | 0 |
+| 4 Fulfil | DOC | Documents and records | 6 | 6 | 0 | 2 | 1 | 0 |
+| 4 Fulfil | LOG | Shipping, logistics and fulfilment | 32 | 32 | 0 | 6 | 4 | 0 |
+| 4 Fulfil | RET | Returns, refunds and disputes | 11 | 11 | 0 | 4 | 0 | 0 |
+| 4 Fulfil | TRK | Tracking and notifications | 12 | 12 | 0 | 1 | 1 | 0 |
+| 5 Engage and run | CRM | Customer service, help desk and chat | 15 | 15 | 0 | 1 | 0 | 0 |
+| 5 Engage and run | MKT | Marketing, promotions, loyalty, content and SEO | 14 | 14 | 0 | 1 | 0 | 0 |
+| 5 Engage and run | RPT | Reporting and analytics | 12 | 12 | 0 | 5 | 8 | 0 |
+| 6 Reach | AI | AI capabilities | 10 | 10 | 0 | 0 | 5 | 0 |
+| 6 Reach | CHN | Channels: mobile app, PWA, USSD, SMS, WhatsApp, assisted/agent | 13 | 13 | 0 | 2 | 3 | 0 |
+| 6 Reach | INT | Integrations and APIs | 13 | 13 | 0 | 4 | 2 | 0 |
+| 7 Verticals | EGV | e-Government and service catalogue (optional pack) | 7 | 7 | 0 | 7 | 0 | 0 |
+| 7 Verticals | FIN | Financial products | 5 | 5 | 0 | 1 | 3 | 0 |
+| 7 Verticals | SVC | Services commerce (booking, delivery and completion of services; SVC-007 covers electronically delivered goods) | 12 | 12 | 0 | 8 | 0 | 0 |
 
 ## 3. Client requirement coverage
 
@@ -2917,10 +2926,14 @@ requirement is in `docs/compliance/Compliance-Traceability.md`.
 | AC-TRK-012-04-01 | PRD-TRK-012 | node (API and rules) | pass |
 | AC-TRK-012-04-02 | PRD-TRK-012 | node (API and rules) | pass |
 
-## 5. Features held by an open decision (0)
+## 5. Features held by an open decision (100 features, 24 decisions)
 
-Each is built as the PRD's Proposed option and labelled "Prototype default - decision <ID> pending"
-in the user interface and here.
+Each is built as the PRD's Proposed option (P-1). The label "Prototype default - decision <ID>
+pending" is on the feature's registry entry and in `trace/trace.json`, and the page shell renders
+it from the registries on every route paired with a §11.1 screen row in
+`packages/web/src/ui/nop/screen-map.js`. A route that is not paired does not show the label:
+`npm run check` prints how many of the 274 rows are paired, and
+`docs/prototype/comparative-analysis.md` lists the rows that are not.
 
 | Decision | Features held | Type | Owner |
 |---|---|---|---|

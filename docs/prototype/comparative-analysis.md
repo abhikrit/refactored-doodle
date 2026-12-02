@@ -86,10 +86,11 @@ to built and tested features; 234 of them with no open decision and no mock in t
 
 | Gate | Result | Command |
 |---|---|---|
-| Unit and API tests | **2 924 pass, 0 fail** (471 suites) | `npm test` |
+| Unit and API tests | **2 924 pass, 0 fail** (471 suites); 2 800 of them named by an AC ID | `npm test` |
 | Consistency of every ID against /docs | **84 checks pass** | `npm run check` |
-| Browser tests, named by AC ID | run in this session, result recorded in `trace/trace.md` | `npm run test:ui` |
+| Browser tests, named by AC ID | **259 AC-named tests in `tests/ui/`, all passing in the clean run**; 254 of their criteria are also proven by an API test and 5 only in the browser, so §4 of the trace lists each criterion once and a failure in either suite wins | `npm run test:ui` |
 | Production build | clean | `npm run build` |
+| Trace reconciles | `features 434 = built 434 + partial 0 + not built 0 (reconciles: true)`; `held 100 (100 built), behind a mock 45 (45 built)`; `tests 2850 AC-named (2850 pass, 0 fail)`; exit 0 | `npm run trace` |
 | Every route renders as an administrator | 300 routes checked, 11 skipped for want of an id, **0 failing** | route sweep |
 | Every route renders for a narrow role | the 12 routes reported blank by review now render, and each says what the reader is short of | narrow-role sweep |
 

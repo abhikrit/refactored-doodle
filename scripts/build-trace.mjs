@@ -69,19 +69,46 @@ function prototypeIsRunning() {
   }
 }
 
-const unit = runSuite('tests/unit/*.test.js', 'node (API and rules)');
+// `npm run trace -- --render-only` re-renders the report from the results of the last run instead
+// of running the suites again. It is for correcting the report's own wording: it cannot turn a
+// failing run into a passing one, because it reads the recorded results and nothing else, and it
+// refuses to run at all when there is no previous run to read.
+const renderOnly = process.argv.includes('--render-only');
+const previous = renderOnly && existsSync(join(ROOT, 'trace', 'trace.json'))
+  ? JSON.parse(readFileSync(join(ROOT, 'trace', 'trace.json'), 'utf8'))
+  : null;
+if (renderOnly && previous === null) {
+  console.error('--render-only needs trace/trace.json from an earlier run; run npm run trace first.');
+  process.exit(1);
+}
+
+const unit = renderOnly
+  ? { results: previous.tests.filter((t) => t.suite !== 'playwright (browser)'), raw: '', cutOff: null }
+  : runSuite('tests/unit/*.test.js', 'node (API and rules)');
 // The browser suites need the prototype running and take the better part of an hour one file at a
 // time. Without the server they would all fail and every feature whose proof is a browser test
 // would read as not built, which would be a lie about the product rather than a fact about the run.
-const serverUp = prototypeIsRunning();
-const ui = serverUp
-  ? runSuite('tests/ui/*.test.js', 'playwright (browser)', { serial: true, timeout: 5400000 })
-  : {
+const serverUp = renderOnly ? true : prototypeIsRunning();
+const ui = renderOnly
+  ? { results: previous.tests.filter((t) => t.suite === 'playwright (browser)'), raw: '', cutOff: null }
+  : serverUp
+    ? runSuite('tests/ui/*.test.js', 'playwright (browser)', { serial: true, timeout: 5400000 })
+    : {
     results: [],
     raw: '',
     cutOff: 'the browser suites were not run: the prototype is not running on http://localhost:4000 (start it with npm run dev)',
   };
 const tests = [...unit.results, ...ui.results];
+// A criterion proven by both suites appears once below, under one of them, so the per-suite figures
+// in that list understate what the browser suite ran. These counts are of the runs themselves.
+const unitCriteria = new Set(unit.results.map((t) => t.criterion));
+const uiCriteria = new Set(ui.results.map((t) => t.criterion));
+const suiteCounts = renderOnly ? (previous.totals.suiteCounts ?? null) : {
+  unit: unitCriteria.size,
+  browser: uiCriteria.size,
+  both: [...uiCriteria].filter((c) => unitCriteria.has(c)).length,
+  browserOnly: [...uiCriteria].filter((c) => !unitCriteria.has(c)).length,
+};
 const byCriterion = new Map();
 for (const t of tests) {
   const existing = byCriterion.get(t.criterion);
@@ -150,6 +177,8 @@ const totals = {
   testsFailing: [...byCriterion.values()].filter((t) => t.status === 'fail').length,
   stories: stories.length,
   runsComplete: unit.cutOff === null && ui.cutOff === null,
+  suiteCounts,
+  suiteCounts,
   runNotes: [unit.cutOff, ui.cutOff].filter(Boolean),
 };
 // the states reconcile to the feature count; held, mocked and licensed are properties of those
@@ -241,6 +270,13 @@ ${table(['Property', 'Features', 'Of which built and passing', 'Meaning'], [
 
 Acceptance criteria in the product: ${totals.criteria}. Criteria with a test in this repository:
 ${totals.criteriaWithTests} (${totals.testsPassing} passing, ${totals.testsFailing} failing).
+${totals.suiteCounts
+    ? `The two suites ran ${totals.suiteCounts.unit} AC-named tests against the API and rules and `
+      + `${totals.suiteCounts.browser} in the browser; ${totals.suiteCounts.both} criteria are proven by both `
+      + `and ${totals.suiteCounts.browserOnly} only in the browser. A criterion proven twice is listed once in `
+      + `§4, under one suite, so the per-suite counts there are smaller than the runs - and a criterion that `
+      + `failed in either suite counts as failed, so nothing hides behind a pass in the other.`
+    : 'Per-suite figures are recorded from the next full run; §4 lists each criterion once.'}
 ${totals.runsComplete
     ? 'Both test runs finished, so every figure above is a result and not an artefact of a run that stopped early.'
     : `**This report is incomplete.** ${totals.runNotes.join(' ')} A criterion whose test did not run in this report reads the same as a criterion with no test, so the states above understate what is built. Run it again with the prototype running (\`npm run dev\`) and enough time for the browser suites.`}
@@ -267,10 +303,12 @@ ${table(['AC ID', 'Feature', 'Suite', 'Result'],
 
 ## 5. Features held by an open decision (${totals.heldWithDefault} features, ${trace.holds.length} decisions)
 
-Each is built as the PRD's Proposed option and carries the label "Prototype default - decision <ID>
-pending" in \`trace/trace.json\` and on the feature's registry entry. The label is shown on screen
-only on the screens listed in \`docs/prototype/validation-report.md\`; it is not yet on every screen
-that serves a held feature.
+Each is built as the PRD's Proposed option (P-1). The label "Prototype default - decision <ID>
+pending" is on the feature's registry entry and in \`trace/trace.json\`, and the page shell renders
+it from the registries on every route paired with a §11.1 screen row in
+\`packages/web/src/ui/nop/screen-map.js\`. A route that is not paired does not show the label:
+\`npm run check\` prints how many of the 274 rows are paired, and
+\`docs/prototype/comparative-analysis.md\` lists the rows that are not.
 
 ${table(['Decision', 'Features held', 'Type', 'Owner'],
     trace.holds.map((h) => `| ${h.decision} | ${h.features} | ${h.type} | ${h.owner} |`))}
