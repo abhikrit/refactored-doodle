@@ -276,7 +276,7 @@ export function AdminLoyalty() {
                   { header: 'Used', render: (row) => row.used },
                   { header: 'Orders', render: (row) => (row.orders ?? []).map((o) => o.orderId).join(', ') || '-' },
                 ]}
-                rows={report.rows ?? []}
+                rows={reportRows}
                 empty="Nothing to report."
               />
             </Panel>
@@ -463,11 +463,21 @@ export function AdminPopups() {
     load();
   };
 
+  // a read the permission refuses answers with a denial, not a list: say so rather than break
+  const popupsRefused = data?.popups?.denied === true;
+  const popups = Array.isArray(data?.popups) ? data.popups : [];
+  const reportRows = Array.isArray(report?.rows) ? report.rows : [];
+
   return (
     <AdminPage title="Pop-ups" intro="Boxes that appear on the shop to point at an offer or ask for a newsletter sign-up.">
       {crumb({ label: 'Promotions' }, { label: 'Pop-ups' })}
       {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
       {data === null ? <Spinner /> : null}
+      {popupsRefused ? (
+        <Alert tone="warning" title="You cannot see the pop-ups">
+          This page is for the people who run marketing. Ask for the marketing role if you need it.
+        </Alert>
+      ) : null}
 
       <Panel title="Add a pop-up">
         <div className="grid gap-4 md:grid-cols-5 items-end">
@@ -515,7 +525,7 @@ export function AdminPopups() {
               ),
             },
           ]}
-          rows={data?.popups ?? []}
+          rows={popups}
           empty="No pop-up is set up."
         />
       </Panel>
@@ -781,7 +791,12 @@ export function AdminSegments() {
         </div>
       </Panel>
 
-      <Panel title={`Rules (${(rules?.rules ?? []).length})`}>
+      {rules?.rules?.denied === true ? (
+        <Alert tone="warning" title="You cannot see the customer groups">
+          This page is for the people who run marketing. Ask for the marketing role if you need it.
+        </Alert>
+      ) : null}
+      <Panel title={`Rules (${(Array.isArray(rules?.rules) ? rules.rules : []).length})`}>
         <Grid
           columns={[
             { header: 'Name', render: (row) => row.name },
@@ -798,7 +813,7 @@ export function AdminSegments() {
               ),
             },
           ]}
-          rows={rules?.rules ?? []}
+          rows={Array.isArray(rules?.rules) ? rules.rules : []}
           empty="No rule is set up."
         />
       </Panel>
