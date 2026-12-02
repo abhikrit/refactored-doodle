@@ -1,0 +1,522 @@
+[
+ {
+  "email": "ktda.kangaita.factory@example.com",
+  "name": "",
+  "roles": [],
+  "vendor": null,
+  "password": null,
+  "source": "catalogue-ktda.js",
+  "signsIn": false,
+  "why": "The credentials provided are incorrect"
+ },
+ {
+  "email": "ktda.michimikuru.factory@example.com",
+  "name": "",
+  "roles": [],
+  "vendor": null,
+  "password": null,
+  "source": "catalogue-ktda.js",
+  "signsIn": false,
+  "why": "The credentials provided are incorrect"
+ },
+ {
+  "email": "chikondi.crafts@example.com",
+  "name": "",
+  "roles": [],
+  "vendor": null,
+  "password": null,
+  "source": "catalogue-mpc.js",
+  "signsIn": false,
+  "why": "The credentials provided are incorrect"
+ },
+ {
+  "email": "mzuzu.coffee@example.com",
+  "name": "",
+  "roles": [],
+  "vendor": null,
+  "password": null,
+  "source": "catalogue-mpc.js",
+  "signsIn": false,
+  "why": "The credentials provided are incorrect"
+ },
+ {
+  "email": "blantyre.home@example.com",
+  "name": "",
+  "roles": [],
+  "vendor": null,
+  "password": null,
+  "source": "catalogue-mpc.js",
+  "signsIn": false,
+  "why": "The credentials provided are incorrect"
+ },
+ {
+  "email": "seller.desk@example.com",
+  "name": "",
+  "roles": [],
+  "vendor": null,
+  "password": null,
+  "source": "catalogue-mpc.js",
+  "signsIn": false,
+  "why": "The credentials provided are incorrect"
+ },
+ {
+  "email": "registrar.general@example.gov",
+  "name": "",
+  "roles": [],
+  "vendor": null,
+  "password": null,
+  "source": "catalogue-mpc.js",
+  "signsIn": false,
+  "why": "The credentials provided are incorrect"
+ },
+ {
+  "email": "road.traffic@example.gov",
+  "name": "",
+  "roles": [],
+  "vendor": null,
+  "password": null,
+  "source": "catalogue-mpc.js",
+  "signsIn": false,
+  "why": "The credentials provided are incorrect"
+ },
+ {
+  "email": "buyer@example.com",
+  "name": "Amina Otieno",
+  "roles": [
+   "Registered"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "export.buyer@example.com",
+  "name": "Noor Al-Hassan",
+  "roles": [
+   "Registered",
+   "BulkBuyer",
+   "TradeBuyer"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "company.buyer@example.com",
+  "name": "Daniel Phiri",
+  "roles": [
+   "Registered",
+   "BusinessBuyer"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "approver@example.com",
+  "name": "Grace Banda",
+  "roles": [
+   "Registered",
+   "CompanyApprover"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "admin@example.com",
+  "name": "Platform Administrator",
+  "roles": [
+   "Administrators",
+   "PlatformTeam"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "config.approver@example.com",
+  "name": "Configuration Approver",
+  "roles": [
+   "Administrators"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "config.approver2@example.com",
+  "name": "Second Approver",
+  "roles": [
+   "Administrators"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "catalogue@example.com",
+  "name": "Catalogue Manager",
+  "roles": [
+   "Catalogue"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "finance@example.com",
+  "name": "Finance Officer",
+  "roles": [
+   "Finance"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "finance.approver@example.com",
+  "name": "Finance Approver",
+  "roles": [
+   "Finance"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "logistics@example.com",
+  "name": "Logistics Officer",
+  "roles": [
+   "Logistics",
+   "LogisticsOps"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "courier.one@example.com",
+  "name": "Yamikani Phiri",
+  "roles": [
+   "Courier"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "courier.two@example.com",
+  "name": "Thoko Nyirenda",
+  "roles": [
+   "Courier"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "support@example.com",
+  "name": "Support Agent",
+  "roles": [
+   "Support"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "support.manager@example.com",
+  "name": "Support Manager",
+  "roles": [
+   "SupportManager"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "auditor@example.com",
+  "name": "External Auditor",
+  "roles": [
+   "Auditor"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "operations@example.com",
+  "name": "Operations Supervisor",
+  "roles": [
+   "Operations"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "compliance@example.com",
+  "name": "Compliance Officer",
+  "roles": [
+   "Compliance"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "privacy@example.com",
+  "name": "Privacy Officer",
+  "roles": [
+   "PrivacyOfficer"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "risk@example.com",
+  "name": "Risk Analyst",
+  "roles": [
+   "Risk"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "procurement@example.com",
+  "name": "Procurement Officer",
+  "roles": [
+   "Procurement"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "seller@example.com",
+  "name": "Seller Account",
+  "roles": [
+   "Registered",
+   "Vendors"
+  ],
+  "vendor": "Chikondi Crafts",
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "security@example.com",
+  "name": "Security Officer",
+  "roles": [
+   "SecurityOfficer"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "marketing@example.com",
+  "name": "Marketing Officer",
+  "roles": [
+   "Marketing"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "programme@example.com",
+  "name": "Programme Officer",
+  "roles": [
+   "Programme"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "stock@example.com",
+  "name": "Stock Controller",
+  "roles": [
+   "Stock"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "warehouse@example.com",
+  "name": "Warehouse Operative",
+  "roles": [
+   "Warehouse"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "quality@example.com",
+  "name": "Quality Officer",
+  "roles": [
+   "Quality"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "agency.admin@example.com",
+  "name": "Agency Administrator",
+  "roles": [
+   "AgencyAdmin"
+  ],
+  "vendor": "Registrar General",
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "agency.officer@example.com",
+  "name": "Agency Officer",
+  "roles": [
+   "AgencyOfficer"
+  ],
+  "vendor": "Registrar General",
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "agency.admin2@example.com",
+  "name": "Second agency Administrator",
+  "roles": [
+   "AgencyAdmin"
+  ],
+  "vendor": "Road Traffic Directorate",
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "content@example.com",
+  "name": "Content Editor",
+  "roles": [
+   "Content"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "content.approver@example.com",
+  "name": "Content Approver",
+  "roles": [
+   "ContentApprover"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "marketing2@example.com",
+  "name": "Marketing Assistant",
+  "roles": [
+   "Marketing"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "agent.lilongwe@example.com",
+  "name": "Tadala Mvula",
+  "roles": [
+   "Administrators",
+   "Agent"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": true,
+  "why": null
+ },
+ {
+  "email": "depot.nairobi@example.com",
+  "name": "Joseph Kariuki",
+  "roles": [
+   "Logistics"
+  ],
+  "vendor": null,
+  "password": "demo",
+  "source": "index.js",
+  "signsIn": false,
+  "why": "The credentials provided are incorrect"
+ }
+]

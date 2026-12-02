@@ -1,0 +1,2186 @@
+[
+ {
+  "route": "/",
+  "surface": "Storefront",
+  "page": "Home",
+  "file": "catalog",
+  "area": ""
+ },
+ {
+  "route": "/search",
+  "surface": "Storefront",
+  "page": "ProductList",
+  "file": "catalog",
+  "area": ""
+ },
+ {
+  "route": "/category/:categoryId",
+  "surface": "Storefront",
+  "page": "ProductList",
+  "file": "catalog",
+  "area": ""
+ },
+ {
+  "route": "/product/:id",
+  "surface": "Storefront",
+  "page": "ProductDetails",
+  "file": "catalog",
+  "area": ""
+ },
+ {
+  "route": "/manufacturer/:id",
+  "surface": "Storefront",
+  "page": "ProducerPage",
+  "file": "catalog",
+  "area": ""
+ },
+ {
+  "route": "/search-everything",
+  "surface": "Storefront",
+  "page": "UnifiedSearchPage",
+  "file": "unified-search",
+  "area": ""
+ },
+ {
+  "route": "/t/:systemName",
+  "surface": "Storefront",
+  "page": "TopicPage",
+  "file": "catalog",
+  "area": ""
+ },
+ {
+  "route": "/tag/:id",
+  "surface": "Storefront",
+  "page": "TagPage",
+  "file": "catalog",
+  "area": ""
+ },
+ {
+  "route": "/compare",
+  "surface": "Storefront",
+  "page": "ComparePage",
+  "file": "catalog",
+  "area": ""
+ },
+ {
+  "route": "/services",
+  "surface": "Storefront",
+  "page": "ServicesAreaPage",
+  "file": "catalog",
+  "area": ""
+ },
+ {
+  "route": "/cart",
+  "surface": "Storefront",
+  "page": "Cart",
+  "file": "checkout",
+  "area": ""
+ },
+ {
+  "route": "/checkout",
+  "surface": "Storefront",
+  "page": "Checkout",
+  "file": "checkout",
+  "area": ""
+ },
+ {
+  "route": "/account/quick-order",
+  "surface": "My account",
+  "page": "QuickOrder",
+  "file": "b2b",
+  "area": ""
+ },
+ {
+  "route": "/account/saved-lists",
+  "surface": "My account",
+  "page": "SavedLists",
+  "file": "b2b",
+  "area": ""
+ },
+ {
+  "route": "/account/approvals",
+  "surface": "My account",
+  "page": "ApprovalRequests",
+  "file": "b2b",
+  "area": ""
+ },
+ {
+  "route": "/order-completed",
+  "surface": "Storefront",
+  "page": "OrderCompleted",
+  "file": "checkout",
+  "area": ""
+ },
+ {
+  "route": "/login",
+  "surface": "Storefront",
+  "page": "Login",
+  "file": "account",
+  "area": ""
+ },
+ {
+  "route": "/register",
+  "surface": "Storefront",
+  "page": "Register",
+  "file": "account",
+  "area": ""
+ },
+ {
+  "route": "/order-status",
+  "surface": "Storefront",
+  "page": "OrderStatus",
+  "file": "tracking",
+  "area": ""
+ },
+ {
+  "route": "/payment-status/:orderNumber",
+  "surface": "Storefront",
+  "page": "PaymentStatus",
+  "file": "payment",
+  "area": ""
+ },
+ {
+  "route": "/payment/mobile/:providerRef",
+  "surface": "Storefront",
+  "page": "MobileMoneyWaiting",
+  "file": "payment",
+  "area": ""
+ },
+ {
+  "route": "/payment/instructions/:orderNumber",
+  "surface": "Storefront",
+  "page": "PaymentInstructions",
+  "file": "payment",
+  "area": ""
+ },
+ {
+  "route": "/track/share/:token",
+  "surface": "Storefront",
+  "page": "SharedTracking",
+  "file": "tracking",
+  "area": ""
+ },
+ {
+  "route": "/track/:trackingNumber",
+  "surface": "Storefront",
+  "page": "PublicTracking",
+  "file": "tracking",
+  "area": ""
+ },
+ {
+  "route": "/account",
+  "surface": "My account",
+  "page": "AccountInfo",
+  "file": "account",
+  "area": ""
+ },
+ {
+  "route": "/account/orders",
+  "surface": "My account",
+  "page": "AccountOrders",
+  "file": "account",
+  "area": ""
+ },
+ {
+  "route": "/account/orders/:orderNumber",
+  "surface": "My account",
+  "page": "AccountOrderDetails",
+  "file": "account",
+  "area": ""
+ },
+ {
+  "route": "/account/addresses",
+  "surface": "My account",
+  "page": "AccountAddresses",
+  "file": "account",
+  "area": ""
+ },
+ {
+  "route": "/account/wishlist",
+  "surface": "My account",
+  "page": "AccountWishlist",
+  "file": "account",
+  "area": ""
+ },
+ {
+  "route": "/account/rewards",
+  "surface": "My account",
+  "page": "AccountRewards",
+  "file": "account",
+  "area": ""
+ },
+ {
+  "route": "/account/applications",
+  "surface": "My account",
+  "page": "AccountApplications",
+  "file": "account",
+  "area": ""
+ },
+ {
+  "route": "/account/saved-searches",
+  "surface": "My account",
+  "page": "AccountSavedSearches",
+  "file": "account",
+  "area": ""
+ },
+ {
+  "route": "/account/search-history",
+  "surface": "My account",
+  "page": "AccountSearchHistory",
+  "file": "account",
+  "area": ""
+ },
+ {
+  "route": "/account/wallet",
+  "surface": "My account",
+  "page": "AccountWallet",
+  "file": "account",
+  "area": ""
+ },
+ {
+  "route": "/account/statement",
+  "surface": "My account",
+  "page": "AccountStatement",
+  "file": "account",
+  "area": ""
+ },
+ {
+  "route": "/account/seller",
+  "surface": "Seller portal",
+  "page": "AccountSellerApplication",
+  "file": "seller-apply",
+  "area": ""
+ },
+ {
+  "route": "/account/seller/terms",
+  "surface": "Seller portal",
+  "page": "AccountSellerTerms",
+  "file": "seller-apply",
+  "area": ""
+ },
+ {
+  "route": "/account/seller/orders",
+  "surface": "Seller portal",
+  "page": "AccountSellerOrders",
+  "file": "seller-orders",
+  "area": ""
+ },
+ {
+  "route": "/account/quote-requests",
+  "surface": "My account",
+  "page": "AccountQuoteRequests",
+  "file": "b2b-rfq",
+  "area": ""
+ },
+ {
+  "route": "/account/contracts",
+  "surface": "My account",
+  "page": "AccountContracts",
+  "file": "b2b-contracts",
+  "area": ""
+ },
+ {
+  "route": "/account/proformas",
+  "surface": "My account",
+  "page": "AccountProformas",
+  "file": "b2b-contracts",
+  "area": ""
+ },
+ {
+  "route": "/account/documents",
+  "surface": "My account",
+  "page": "AccountDocuments",
+  "file": "documents",
+  "area": ""
+ },
+ {
+  "route": "/account/seller/documents",
+  "surface": "Seller portal",
+  "page": "SellerDocuments",
+  "file": "documents",
+  "area": ""
+ },
+ {
+  "route": "/documents/verify/:verificationCode",
+  "surface": "Storefront",
+  "page": "DocumentVerificationPage",
+  "file": "documents",
+  "area": ""
+ },
+ {
+  "route": "/support/ask",
+  "surface": "Storefront",
+  "page": "TicketForm",
+  "file": "support",
+  "area": ""
+ },
+ {
+  "route": "/support/contact",
+  "surface": "Storefront",
+  "page": "ContactUs",
+  "file": "support",
+  "area": ""
+ },
+ {
+  "route": "/support/help-centre",
+  "surface": "Storefront",
+  "page": "HelpCentre",
+  "file": "support",
+  "area": ""
+ },
+ {
+  "route": "/account/tickets",
+  "surface": "My account",
+  "page": "AccountTickets",
+  "file": "support",
+  "area": ""
+ },
+ {
+  "route": "/account/tickets/rate/:token",
+  "surface": "My account",
+  "page": "TicketRating",
+  "file": "support",
+  "area": ""
+ },
+ {
+  "route": "/account/feedback",
+  "surface": "My account",
+  "page": "AccountFeedback",
+  "file": "support",
+  "area": ""
+ },
+ {
+  "route": "/account/account-manager",
+  "surface": "My account",
+  "page": "AccountManager",
+  "file": "support",
+  "area": ""
+ },
+ {
+  "route": "/account/orders/:orderNumber/report-a-problem",
+  "surface": "My account",
+  "page": "ReportAProblem",
+  "file": "support",
+  "area": ""
+ },
+ {
+  "route": "/account/returns/new/:orderNumber",
+  "surface": "My account",
+  "page": "ReturnForm",
+  "file": "returns",
+  "area": ""
+ },
+ {
+  "route": "/account/returns",
+  "surface": "My account",
+  "page": "AccountReturns",
+  "file": "returns",
+  "area": ""
+ },
+ {
+  "route": "/account/cases",
+  "surface": "My account",
+  "page": "AccountCases",
+  "file": "returns",
+  "area": ""
+ },
+ {
+  "route": "/account/seller/returns",
+  "surface": "Seller portal",
+  "page": "SellerReturns",
+  "file": "returns",
+  "area": ""
+ },
+ {
+  "route": "/account/seller/quotes",
+  "surface": "Seller portal",
+  "page": "AccountSellerQuotes",
+  "file": "b2b-rfq",
+  "area": ""
+ },
+ {
+  "route": "/account/seller/verification",
+  "surface": "Seller portal",
+  "page": "AccountSellerVerification",
+  "file": "seller-verification",
+  "area": ""
+ },
+ {
+  "route": "/account/seller/payout-accounts",
+  "surface": "Seller portal",
+  "page": "AccountPayoutAccounts",
+  "file": "seller-verification",
+  "area": ""
+ },
+ {
+  "route": "/account/seller/staff",
+  "surface": "Seller portal",
+  "page": "AccountSellerStaff",
+  "file": "seller-portal",
+  "area": ""
+ },
+ {
+  "route": "/account/seller/locations",
+  "surface": "Seller portal",
+  "page": "AccountSellerLocations",
+  "file": "seller-portal",
+  "area": ""
+ },
+ {
+  "route": "/account/seller/delivery-coverage",
+  "surface": "Seller portal",
+  "page": "AccountSellerCoverage",
+  "file": "seller-portal",
+  "area": ""
+ },
+ {
+  "route": "/account/seller/vacation",
+  "surface": "Seller portal",
+  "page": "AccountSellerVacation",
+  "file": "seller-portal",
+  "area": ""
+ },
+ {
+  "route": "/account/seller/appeal",
+  "surface": "Seller portal",
+  "page": "AccountSellerAppeal",
+  "file": "seller-portal",
+  "area": ""
+ },
+ {
+  "route": "/account/seller/statements",
+  "surface": "Seller portal",
+  "page": "AccountSellerStatements",
+  "file": "seller-money",
+  "area": ""
+ },
+ {
+  "route": "/account/seller/commission-invoices",
+  "surface": "Seller portal",
+  "page": "AccountSellerCommissionInvoices",
+  "file": "seller-money",
+  "area": ""
+ },
+ {
+  "route": "/account/seller/performance",
+  "surface": "Seller portal",
+  "page": "AccountSellerPerformance",
+  "file": "seller-running",
+  "area": ""
+ },
+ {
+  "route": "/account/seller/help",
+  "surface": "Seller portal",
+  "page": "AccountSellerHelp",
+  "file": "seller-running",
+  "area": ""
+ },
+ {
+  "route": "/account/rate-a-seller",
+  "surface": "My account",
+  "page": "AccountRateSeller",
+  "file": "seller-running",
+  "area": ""
+ },
+ {
+  "route": "/vendor/:id",
+  "surface": "Storefront",
+  "page": "VendorPage",
+  "file": "seller-portal",
+  "area": ""
+ },
+ {
+  "route": "/apply-to-sell",
+  "surface": "Storefront",
+  "page": "ApplyToSell",
+  "file": "seller-apply",
+  "area": ""
+ },
+ {
+  "route": "/account/dashboard",
+  "surface": "My account",
+  "page": "AccountDashboard",
+  "file": "account-identity",
+  "area": ""
+ },
+ {
+  "route": "/account/history",
+  "surface": "My account",
+  "page": "AccountHistory",
+  "file": "account-identity",
+  "area": ""
+ },
+ {
+  "route": "/account/preferences",
+  "surface": "My account",
+  "page": "AccountPreferences",
+  "file": "account-identity",
+  "area": ""
+ },
+ {
+  "route": "/account/notifications",
+  "surface": "My account",
+  "page": "AccountNotifications",
+  "file": "tracking",
+  "area": ""
+ },
+ {
+  "route": "/account/privacy",
+  "surface": "My account",
+  "page": "AccountPrivacy",
+  "file": "account-identity",
+  "area": ""
+ },
+ {
+  "route": "/account/activity",
+  "surface": "My account",
+  "page": "AccountActivity",
+  "file": "account-identity",
+  "area": ""
+ },
+ {
+  "route": "/account/company",
+  "surface": "My account",
+  "page": "AccountCompany",
+  "file": "account-identity",
+  "area": ""
+ },
+ {
+  "route": "/account/trade-application",
+  "surface": "My account",
+  "page": "TradeApplication",
+  "file": "account-identity",
+  "area": ""
+ },
+ {
+  "route": "/customer/accept-terms",
+  "surface": "Storefront",
+  "page": "AcceptTerms",
+  "file": "account-identity",
+  "area": ""
+ },
+ {
+  "route": "/cookie-settings",
+  "surface": "Storefront",
+  "page": "CookieSettings",
+  "file": "cookies",
+  "area": ""
+ },
+ {
+  "route": "/admin",
+  "surface": "Admin",
+  "page": "Dashboard",
+  "file": "index",
+  "area": ""
+ },
+ {
+  "route": "/admin/console",
+  "surface": "Admin",
+  "page": "AdminConsole",
+  "file": "adm001",
+  "area": ""
+ },
+ {
+  "route": "/admin/catalog/products",
+  "surface": "Admin",
+  "page": "AdminProducts",
+  "file": "index",
+  "area": ""
+ },
+ {
+  "route": "/admin/catalog/bulk-edit",
+  "surface": "Admin",
+  "page": "BulkEdit",
+  "file": "adm001",
+  "area": ""
+ },
+ {
+  "route": "/admin/catalog/products/:id",
+  "surface": "Admin",
+  "page": "AdminProductEditor",
+  "file": "cat",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/customers",
+  "surface": "Admin",
+  "page": "AdminCustomers",
+  "file": "iam",
+  "area": "IAM"
+ },
+ {
+  "route": "/admin/customers/security",
+  "surface": "Admin",
+  "page": "AdminSecurity",
+  "file": "iam",
+  "area": "IAM"
+ },
+ {
+  "route": "/admin/customers/access",
+  "surface": "Admin",
+  "page": "AdminAccess",
+  "file": "iam",
+  "area": "IAM"
+ },
+ {
+  "route": "/admin/customers/privacy",
+  "surface": "Admin",
+  "page": "AdminPrivacy",
+  "file": "iam",
+  "area": "IAM"
+ },
+ {
+  "route": "/admin/customers/business",
+  "surface": "Admin",
+  "page": "AdminAccounts",
+  "file": "iam",
+  "area": "IAM"
+ },
+ {
+  "route": "/admin/configuration/settings",
+  "surface": "Admin",
+  "page": "AdminSettings",
+  "file": "configuration",
+  "area": ""
+ },
+ {
+  "route": "/admin/configuration/packs",
+  "surface": "Admin",
+  "page": "AdminPacks",
+  "file": "configuration",
+  "area": ""
+ },
+ {
+  "route": "/admin/configuration/change-sets",
+  "surface": "Admin",
+  "page": "AdminChangeSets",
+  "file": "plt",
+  "area": "PLT"
+ },
+ {
+  "route": "/admin/configuration/feature-registry",
+  "surface": "Admin",
+  "page": "AdminFeatureRegistry",
+  "file": "configuration",
+  "area": ""
+ },
+ {
+  "route": "/admin/configuration/stores",
+  "surface": "Admin",
+  "page": "AdminStores",
+  "file": "configuration",
+  "area": ""
+ },
+ {
+  "route": "/admin/configuration/languages",
+  "surface": "Admin",
+  "page": "AdminLanguages",
+  "file": "configuration",
+  "area": ""
+ },
+ {
+  "route": "/admin/configuration/currencies",
+  "surface": "Admin",
+  "page": "AdminCurrencies",
+  "file": "configuration",
+  "area": ""
+ },
+ {
+  "route": "/admin/configuration/countries",
+  "surface": "Admin",
+  "page": "AdminCountries",
+  "file": "plt",
+  "area": "PLT"
+ },
+ {
+  "route": "/admin/configuration/payment-methods",
+  "surface": "Admin",
+  "page": "AdminPaymentMethods",
+  "file": "configuration",
+  "area": ""
+ },
+ {
+  "route": "/admin/configuration/payment-routing",
+  "surface": "Admin",
+  "page": "AdminPaymentRouting",
+  "file": "pay",
+  "area": "PAY"
+ },
+ {
+  "route": "/admin/outlet/payments",
+  "surface": "Admin",
+  "page": "AdminOutletPayments",
+  "file": "pay",
+  "area": "PAY"
+ },
+ {
+  "route": "/admin/sales/reconciliation",
+  "surface": "Admin",
+  "page": "AdminReconciliation",
+  "file": "pay",
+  "area": "PAY"
+ },
+ {
+  "route": "/admin/sales/refund-approvals",
+  "surface": "Admin",
+  "page": "AdminRefundApprovals",
+  "file": "pay",
+  "area": "PAY"
+ },
+ {
+  "route": "/admin/sales/chargebacks",
+  "surface": "Admin",
+  "page": "AdminChargebacks",
+  "file": "pay",
+  "area": "PAY"
+ },
+ {
+  "route": "/admin/sales/payments-console",
+  "surface": "Admin",
+  "page": "AdminPaymentsConsole",
+  "file": "pay",
+  "area": "PAY"
+ },
+ {
+  "route": "/admin/sales/tax",
+  "surface": "Admin",
+  "page": "AdminTaxReports",
+  "file": "pay",
+  "area": "PAY"
+ },
+ {
+  "route": "/admin/sales/disbursements",
+  "surface": "Admin",
+  "page": "AdminDisbursements",
+  "file": "pay",
+  "area": "PAY"
+ },
+ {
+  "route": "/admin/sales/trade-finance",
+  "surface": "Admin",
+  "page": "AdminTradeFinance",
+  "file": "pay",
+  "area": "PAY"
+ },
+ {
+  "route": "/admin/sales/e-invoicing",
+  "surface": "Admin",
+  "page": "AdminFiscalSubmissions",
+  "file": "pay",
+  "area": "PAY"
+ },
+ {
+  "route": "/admin/sales/receivables",
+  "surface": "Admin",
+  "page": "AdminReceivables",
+  "file": "pay",
+  "area": "PAY"
+ },
+ {
+  "route": "/admin/sales/my-payments",
+  "surface": "Admin",
+  "page": "AdminSellerPayments",
+  "file": "pay",
+  "area": "PAY"
+ },
+ {
+  "route": "/admin/customers/seller-applications",
+  "surface": "Admin",
+  "page": "AdminSellerApplications",
+  "file": "sel",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/customers/seller-documents",
+  "surface": "Admin",
+  "page": "AdminSellerDocuments",
+  "file": "sel",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/customers/platform-lists",
+  "surface": "Admin",
+  "page": "AdminPlatformLists",
+  "file": "sel",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/customers/seller-verification",
+  "surface": "Admin",
+  "page": "AdminSellerVerification",
+  "file": "sel-verification",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/customers/payout-account-approvals",
+  "surface": "Admin",
+  "page": "AdminPayoutAccountApprovals",
+  "file": "sel-verification",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/configuration/seller-tiers",
+  "surface": "Admin",
+  "page": "AdminSellerTiers",
+  "file": "sel-verification",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/configuration/marketplace-rules",
+  "surface": "Admin",
+  "page": "AdminMarketplaceRules",
+  "file": "sel-rules",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/configuration/seller-staff",
+  "surface": "Admin",
+  "page": "AdminSellerStaffProfiles",
+  "file": "sel-rules",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/customers/seller-blacklist",
+  "surface": "Admin",
+  "page": "AdminSellerBlacklist",
+  "file": "sel-rules",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/configuration/commission",
+  "surface": "Admin",
+  "page": "AdminCommissionRules",
+  "file": "sel-money",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/sales/settlements",
+  "surface": "Admin",
+  "page": "AdminSettlements",
+  "file": "sel-money",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/sales/commission-invoices",
+  "surface": "Admin",
+  "page": "AdminCommissionInvoices",
+  "file": "sel-money",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/customers/seller-performance",
+  "surface": "Admin",
+  "page": "AdminSellerPerformance",
+  "file": "sel-running",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/customers/seller-ratings",
+  "surface": "Admin",
+  "page": "AdminRatingModeration",
+  "file": "sel-running",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/customers/supplier-panels",
+  "surface": "Admin",
+  "page": "AdminSupplierPanels",
+  "file": "sel-running",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/customers/participant-import",
+  "surface": "Admin",
+  "page": "AdminParticipantImport",
+  "file": "sel-running",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/reports/sellers",
+  "surface": "Admin",
+  "page": "AdminSellerReports",
+  "file": "sel-running",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/configuration/seller-requirements",
+  "surface": "Admin",
+  "page": "AdminSellerRequirements",
+  "file": "sel",
+  "area": "SEL"
+ },
+ {
+  "route": "/admin/configuration/fee-schedules",
+  "surface": "Admin",
+  "page": "AdminFeeSchedules",
+  "file": "pay",
+  "area": "PAY"
+ },
+ {
+  "route": "/admin/configuration/risk-rules",
+  "surface": "Admin",
+  "page": "AdminRiskRules",
+  "file": "pay",
+  "area": "PAY"
+ },
+ {
+  "route": "/admin/configuration/shipping-methods",
+  "surface": "Admin",
+  "page": "AdminShippingMethods",
+  "file": "configuration",
+  "area": ""
+ },
+ {
+  "route": "/admin/configuration/delivery-windows",
+  "surface": "Admin",
+  "page": "AdminDeliveryWindows",
+  "file": "chk",
+  "area": "CHK"
+ },
+ {
+  "route": "/admin/configuration/cart-rules",
+  "surface": "Admin",
+  "page": "AdminCartRules",
+  "file": "chk",
+  "area": "CHK"
+ },
+ {
+  "route": "/admin/configuration/checkout-notices",
+  "surface": "Admin",
+  "page": "AdminCheckoutNotices",
+  "file": "chk",
+  "area": "CHK"
+ },
+ {
+  "route": "/admin/configuration/acl",
+  "surface": "Admin",
+  "page": "AdminAcl",
+  "file": "configuration",
+  "area": ""
+ },
+ {
+  "route": "/admin/configuration/retention",
+  "surface": "Admin",
+  "page": "AdminRetention",
+  "file": "plt",
+  "area": "PLT"
+ },
+ {
+  "route": "/admin/content/help",
+  "surface": "Admin",
+  "page": "AdminHelpContent",
+  "file": "plt",
+  "area": "PLT"
+ },
+ {
+  "route": "/admin/system/instance",
+  "surface": "Admin",
+  "page": "AdminInstanceProfile",
+  "file": "plt-platform",
+  "area": "PLT"
+ },
+ {
+  "route": "/admin/system/upgrade-runs",
+  "surface": "Admin",
+  "page": "AdminUpgradeRuns",
+  "file": "plt-platform",
+  "area": "PLT"
+ },
+ {
+  "route": "/admin/system/migration-runs",
+  "surface": "Admin",
+  "page": "AdminMigrationRuns",
+  "file": "plt-platform",
+  "area": "PLT"
+ },
+ {
+  "route": "/admin/system/monitoring",
+  "surface": "Admin",
+  "page": "AdminMonitoring",
+  "file": "plt-platform",
+  "area": "PLT"
+ },
+ {
+  "route": "/admin/system/hosting",
+  "surface": "Admin",
+  "page": "AdminHostingProfile",
+  "file": "plt-platform",
+  "area": "PLT"
+ },
+ {
+  "route": "/admin/system/accessibility",
+  "surface": "Admin",
+  "page": "AdminAccessibilityAudit",
+  "file": "plt-platform",
+  "area": "PLT"
+ },
+ {
+  "route": "/admin/configuration/fiscal-calendar",
+  "surface": "Admin",
+  "page": "AdminFiscalCalendar",
+  "file": "plt-platform",
+  "area": "PLT"
+ },
+ {
+  "route": "/admin/configuration/email-accounts",
+  "surface": "Admin",
+  "page": "AdminEmailAccounts",
+  "file": "plt-platform",
+  "area": "PLT"
+ },
+ {
+  "route": "/admin/configuration/translation",
+  "surface": "Admin",
+  "page": "AdminTranslation",
+  "file": "plt-platform",
+  "area": "PLT"
+ },
+ {
+  "route": "/admin/sales/egov-applications",
+  "surface": "Admin",
+  "page": "AdminEgovApplications",
+  "file": "egv",
+  "area": "EGV"
+ },
+ {
+  "route": "/admin/customers/egov-agency",
+  "surface": "Admin",
+  "page": "AdminEgovAgency",
+  "file": "egv",
+  "area": "EGV"
+ },
+ {
+  "route": "/admin/reports/egov-remittance",
+  "surface": "Admin",
+  "page": "AdminEgovRemittance",
+  "file": "egv",
+  "area": "EGV"
+ },
+ {
+  "route": "/admin/sales/egov-counter",
+  "surface": "Admin",
+  "page": "AdminEgovOutlet",
+  "file": "egv",
+  "area": "EGV"
+ },
+ {
+  "route": "/admin/reports/movers",
+  "surface": "Admin",
+  "page": "AdminMoversReport",
+  "file": "rpt",
+  "area": "RPT"
+ },
+ {
+  "route": "/admin/configuration/extracts",
+  "surface": "Admin",
+  "page": "AdminExtracts",
+  "file": "rpt",
+  "area": "RPT"
+ },
+ {
+  "route": "/admin/reports/kpi-catalogue",
+  "surface": "Admin",
+  "page": "AdminKpiCatalogue",
+  "file": "rpt",
+  "area": "RPT"
+ },
+ {
+  "route": "/admin/reports/ad-spend",
+  "surface": "Admin",
+  "page": "AdminAdSpend",
+  "file": "rpt",
+  "area": "RPT"
+ },
+ {
+  "route": "/admin/configuration/reporting-connections",
+  "surface": "Admin",
+  "page": "AdminBiConnections",
+  "file": "rpt",
+  "area": "RPT"
+ },
+ {
+  "route": "/admin/reports/operator-metrics",
+  "surface": "Admin",
+  "page": "AdminOperatorMetrics",
+  "file": "rpt",
+  "area": "RPT"
+ },
+ {
+  "route": "/admin/content/public-figures",
+  "surface": "Admin",
+  "page": "AdminPublicMetrics",
+  "file": "rpt",
+  "area": "RPT"
+ },
+ {
+  "route": "/in-numbers",
+  "surface": "Storefront",
+  "page": "PublicTransparency",
+  "file": "transparency",
+  "area": ""
+ },
+ {
+  "route": "/admin/configuration/sms",
+  "surface": "Admin",
+  "page": "AdminSmsChannel",
+  "file": "chn",
+  "area": "CHN"
+ },
+ {
+  "route": "/admin/configuration/channel-accounts",
+  "surface": "Admin",
+  "page": "AdminChannelAccounts",
+  "file": "chn",
+  "area": "CHN"
+ },
+ {
+  "route": "/admin/configuration/phone-menus",
+  "surface": "Admin",
+  "page": "AdminVoiceMenus",
+  "file": "chn",
+  "area": "CHN"
+ },
+ {
+  "route": "/admin/configuration/installable-website",
+  "surface": "Admin",
+  "page": "AdminPwaSettings",
+  "file": "chn",
+  "area": "CHN"
+ },
+ {
+  "route": "/admin/customers/agent-networks",
+  "surface": "Admin",
+  "page": "AdminAgentNetworks",
+  "file": "chn",
+  "area": "CHN"
+ },
+ {
+  "route": "/use-on-your-phone",
+  "surface": "Storefront",
+  "page": "InstallableSite",
+  "file": "chn",
+  "area": "CHN"
+ },
+ {
+  "route": "/offline",
+  "surface": "Storefront",
+  "page": "OfflinePage",
+  "file": "chn",
+  "area": "CHN"
+ },
+ {
+  "route": "/account/channels",
+  "surface": "My account",
+  "page": "AccountChannels",
+  "file": "chn",
+  "area": "CHN"
+ },
+ {
+  "route": "/admin/configuration/translation-approvals",
+  "surface": "Admin",
+  "page": "AdminTranslationApprovals",
+  "file": "ai",
+  "area": "AI"
+ },
+ {
+  "route": "/admin/configuration/assistant",
+  "surface": "Admin",
+  "page": "AdminChatbot",
+  "file": "ai",
+  "area": "AI"
+ },
+ {
+  "route": "/admin/customers/document-checks",
+  "surface": "Admin",
+  "page": "AdminDocumentChecks",
+  "file": "ai",
+  "area": "AI"
+ },
+ {
+  "route": "/admin/system/ai-register",
+  "surface": "Admin",
+  "page": "AdminAiRegister",
+  "file": "ai",
+  "area": "AI"
+ },
+ {
+  "route": "/ask-us",
+  "surface": "Storefront",
+  "page": "AssistantPage",
+  "file": "ai",
+  "area": "AI"
+ },
+ {
+  "route": "/admin/configuration/service-policies",
+  "surface": "Admin",
+  "page": "AdminServicePolicies",
+  "file": "svc",
+  "area": "SVC"
+ },
+ {
+  "route": "/admin/sales/service-orders",
+  "surface": "Admin",
+  "page": "AdminServiceOrders",
+  "file": "svc",
+  "area": "SVC"
+ },
+ {
+  "route": "/admin/reports/service-reports",
+  "surface": "Admin",
+  "page": "AdminServiceReports",
+  "file": "svc",
+  "area": "SVC"
+ },
+ {
+  "route": "/account/service-orders",
+  "surface": "My account",
+  "page": "AccountServiceOrders",
+  "file": "svc",
+  "area": "SVC"
+ },
+ {
+  "route": "/account/bookings",
+  "surface": "My account",
+  "page": "AccountBookings",
+  "file": "svc",
+  "area": "SVC"
+ },
+ {
+  "route": "/account/vouchers",
+  "surface": "My account",
+  "page": "AccountVouchers",
+  "file": "svc",
+  "area": "SVC"
+ },
+ {
+  "route": "/account/downloads",
+  "surface": "My account",
+  "page": "AccountDownloads",
+  "file": "svc",
+  "area": "SVC"
+ },
+ {
+  "route": "/account/seller/resources",
+  "surface": "Seller portal",
+  "page": "AccountSellerResources",
+  "file": "svc",
+  "area": "SVC"
+ },
+ {
+  "route": "/account/seller/service-orders",
+  "surface": "Seller portal",
+  "page": "AccountSellerServiceOrders",
+  "file": "svc",
+  "area": "SVC"
+ },
+ {
+  "route": "/account/seller/vouchers",
+  "surface": "Seller portal",
+  "page": "VoucherRedemption",
+  "file": "svc",
+  "area": "SVC"
+ },
+ {
+  "route": "/outlet/vouchers",
+  "surface": "Outlet / agent",
+  "page": "OutletVoucherRedemption",
+  "file": "svc",
+  "area": "SVC"
+ },
+ {
+  "route": "/account/seller/finance",
+  "surface": "Seller portal",
+  "page": "AccountSellerFinance",
+  "file": "fin",
+  "area": "FIN"
+ },
+ {
+  "route": "/account/seller/repayments",
+  "surface": "Seller portal",
+  "page": "AccountSellerRepayments",
+  "file": "fin",
+  "area": "FIN"
+ },
+ {
+  "route": "/account/seller/invoice-finance",
+  "surface": "Seller portal",
+  "page": "AccountSellerInvoiceFinance",
+  "file": "fin",
+  "area": "FIN"
+ },
+ {
+  "route": "/account/finance-consents",
+  "surface": "My account",
+  "page": "AccountFinanceConsents",
+  "file": "fin",
+  "area": "FIN"
+ },
+ {
+  "route": "/account/finance-referrals",
+  "surface": "My account",
+  "page": "AccountFinanceReferrals",
+  "file": "fin",
+  "area": "FIN"
+ },
+ {
+  "route": "/account/insurance",
+  "surface": "My account",
+  "page": "AccountInsurance",
+  "file": "fin",
+  "area": "FIN"
+ },
+ {
+  "route": "/admin/configuration/finance-partners",
+  "surface": "Admin",
+  "page": "AdminFinancePartners",
+  "file": "fin",
+  "area": "FIN"
+ },
+ {
+  "route": "/admin/promotions/subsidy-schemes",
+  "surface": "Admin",
+  "page": "AdminSubsidySchemes",
+  "file": "fin",
+  "area": "FIN"
+ },
+ {
+  "route": "/admin/content/message-templates",
+  "surface": "Admin",
+  "page": "AdminEmailTemplates",
+  "file": "trk",
+  "area": "TRK"
+ },
+ {
+  "route": "/admin/content/notifications",
+  "surface": "Admin",
+  "page": "AdminNotificationDefinitions",
+  "file": "trk",
+  "area": "TRK"
+ },
+ {
+  "route": "/admin/content/locale-resources",
+  "surface": "Admin",
+  "page": "AdminMessageTemplates",
+  "file": "configuration",
+  "area": ""
+ },
+ {
+  "route": "/admin/system/notification-log",
+  "surface": "Admin",
+  "page": "AdminNotificationLog",
+  "file": "trk",
+  "area": "TRK"
+ },
+ {
+  "route": "/admin/operations/track-and-trace",
+  "surface": "Admin",
+  "page": "AdminTrackAndTrace",
+  "file": "trk-hub",
+  "area": "TRK"
+ },
+ {
+  "route": "/admin/operations/notices",
+  "surface": "Admin",
+  "page": "AdminOutreach",
+  "file": "trk-hub",
+  "area": "TRK"
+ },
+ {
+  "route": "/admin/sales/orders",
+  "surface": "Admin",
+  "page": "AdminOrders",
+  "file": "index",
+  "area": ""
+ },
+ {
+  "route": "/admin/configuration/order-stages",
+  "surface": "Admin",
+  "page": "AdminOrderStages",
+  "file": "ord-config",
+  "area": "ORD"
+ },
+ {
+  "route": "/admin/sales/order-changes",
+  "surface": "Admin",
+  "page": "AdminOrderInterventions",
+  "file": "ord-config",
+  "area": "ORD"
+ },
+ {
+  "route": "/admin/sales/current-carts",
+  "surface": "Admin",
+  "page": "AdminCurrentCarts",
+  "file": "ord-config",
+  "area": "ORD"
+ },
+ {
+  "route": "/admin/sales/holds",
+  "surface": "Admin",
+  "page": "AdminOrderHolds",
+  "file": "ord-config",
+  "area": "ORD"
+ },
+ {
+  "route": "/admin/sales/programmes",
+  "surface": "Admin",
+  "page": "AdminOrderProgrammes",
+  "file": "ord-programmes",
+  "area": "ORD"
+ },
+ {
+  "route": "/admin/sales/contracts",
+  "surface": "Admin",
+  "page": "AdminContracts",
+  "file": "ord-contracts",
+  "area": "ORD"
+ },
+ {
+  "route": "/admin/sales/letters-and-guarantees",
+  "surface": "Admin",
+  "page": "AdminLettersAndSecurities",
+  "file": "ord-contracts",
+  "area": "ORD"
+ },
+ {
+  "route": "/admin/configuration/invoices",
+  "surface": "Admin",
+  "page": "AdminInvoices",
+  "file": "ord-contracts",
+  "area": "ORD"
+ },
+ {
+  "route": "/admin/content/document-templates",
+  "surface": "Admin",
+  "page": "AdminDocumentTemplates",
+  "file": "doc",
+  "area": "DOC"
+ },
+ {
+  "route": "/admin/sales/documents",
+  "surface": "Admin",
+  "page": "AdminDocumentRepository",
+  "file": "doc",
+  "area": "DOC"
+ },
+ {
+  "route": "/admin/system/document-review",
+  "surface": "Admin",
+  "page": "AdminDocumentReview",
+  "file": "doc",
+  "area": "DOC"
+ },
+ {
+  "route": "/admin/configuration/document-requirements",
+  "surface": "Admin",
+  "page": "AdminDocumentRequirements",
+  "file": "doc",
+  "area": "DOC"
+ },
+ {
+  "route": "/admin/sales/export-papers",
+  "surface": "Admin",
+  "page": "AdminExportDocumentSet",
+  "file": "doc",
+  "area": "DOC"
+ },
+ {
+  "route": "/admin/catalog/stock",
+  "surface": "Admin",
+  "page": "AdminStock",
+  "file": "inv",
+  "area": "INV"
+ },
+ {
+  "route": "/admin/configuration/warehouses",
+  "surface": "Admin",
+  "page": "AdminWarehouses",
+  "file": "inv",
+  "area": "INV"
+ },
+ {
+  "route": "/admin/catalog/stock-adjustments",
+  "surface": "Admin",
+  "page": "AdminStockAdjustments",
+  "file": "inv",
+  "area": "INV"
+ },
+ {
+  "route": "/admin/sales/unpaid-orders",
+  "surface": "Admin",
+  "page": "AdminUnpaidOrders",
+  "file": "inv",
+  "area": "INV"
+ },
+ {
+  "route": "/admin/catalog/goods-in",
+  "surface": "Admin",
+  "page": "AdminReceiving",
+  "file": "inv",
+  "area": "INV"
+ },
+ {
+  "route": "/admin/catalog/moves-and-counts",
+  "surface": "Admin",
+  "page": "AdminTransfersAndCounts",
+  "file": "inv",
+  "area": "INV"
+ },
+ {
+  "route": "/admin/catalog/batches",
+  "surface": "Admin",
+  "page": "AdminLots",
+  "file": "inv",
+  "area": "INV"
+ },
+ {
+  "route": "/admin/system/stock-sync",
+  "surface": "Admin",
+  "page": "AdminStockSync",
+  "file": "inv",
+  "area": "INV"
+ },
+ {
+  "route": "/admin/reports/inventory",
+  "surface": "Admin",
+  "page": "AdminInventoryReports",
+  "file": "inv",
+  "area": "INV"
+ },
+ {
+  "route": "/admin/configuration/api-clients",
+  "surface": "Admin",
+  "page": "AdminApiClients",
+  "file": "int",
+  "area": "INT"
+ },
+ {
+  "route": "/admin/configuration/notifications-out",
+  "surface": "Admin",
+  "page": "AdminWebhooks",
+  "file": "int",
+  "area": "INT"
+ },
+ {
+  "route": "/admin/system/outbound-messages",
+  "surface": "Admin",
+  "page": "AdminIntegrationMessages",
+  "file": "int",
+  "area": "INT"
+ },
+ {
+  "route": "/admin/configuration/connections",
+  "surface": "Admin",
+  "page": "AdminConnectors",
+  "file": "int",
+  "area": "INT"
+ },
+ {
+  "route": "/admin/sales/accounts-posting",
+  "surface": "Admin",
+  "page": "AdminPostings",
+  "file": "int",
+  "area": "INT"
+ },
+ {
+  "route": "/admin/reports/government-submissions",
+  "surface": "Admin",
+  "page": "AdminSubmissions",
+  "file": "int",
+  "area": "INT"
+ },
+ {
+  "route": "/admin/configuration/integration-console",
+  "surface": "Admin",
+  "page": "AdminGatewayConsole",
+  "file": "int",
+  "area": "INT"
+ },
+ {
+  "route": "/seller/notifications",
+  "surface": "Storefront",
+  "page": "AdminWebhooks",
+  "file": "int",
+  "area": "INT"
+ },
+ {
+  "route": "/admin/promotions/discounts",
+  "surface": "Admin",
+  "page": "AdminDiscounts",
+  "file": "mkt",
+  "area": "MKT"
+ },
+ {
+  "route": "/admin/promotions/gift-cards",
+  "surface": "Admin",
+  "page": "AdminLoyalty",
+  "file": "mkt",
+  "area": "MKT"
+ },
+ {
+  "route": "/admin/promotions/newsletter",
+  "surface": "Admin",
+  "page": "AdminCampaigns",
+  "file": "mkt",
+  "area": "MKT"
+ },
+ {
+  "route": "/admin/promotions/popups",
+  "surface": "Admin",
+  "page": "AdminPopups",
+  "file": "mkt",
+  "area": "MKT"
+ },
+ {
+  "route": "/admin/content/approval",
+  "surface": "Admin",
+  "page": "AdminContentApproval",
+  "file": "mkt",
+  "area": "MKT"
+ },
+ {
+  "route": "/admin/configuration/search-engines",
+  "surface": "Admin",
+  "page": "AdminSeo",
+  "file": "mkt",
+  "area": "MKT"
+ },
+ {
+  "route": "/admin/customers/groups",
+  "surface": "Admin",
+  "page": "AdminSegments",
+  "file": "mkt",
+  "area": "MKT"
+ },
+ {
+  "route": "/admin/promotions/partners",
+  "surface": "Admin",
+  "page": "AdminReferrals",
+  "file": "mkt",
+  "area": "MKT"
+ },
+ {
+  "route": "/admin/customers/support-tickets",
+  "surface": "Admin",
+  "page": "AdminSupportTickets",
+  "file": "crm",
+  "area": "CRM"
+ },
+ {
+  "route": "/admin/customers/at-a-glance",
+  "surface": "Admin",
+  "page": "AdminCustomer360",
+  "file": "crm",
+  "area": "CRM"
+ },
+ {
+  "route": "/admin/customers/complaints",
+  "surface": "Admin",
+  "page": "AdminComplaints",
+  "file": "crm",
+  "area": "CRM"
+ },
+ {
+  "route": "/admin/customers/fraud-referrals",
+  "surface": "Admin",
+  "page": "AdminFraudReferrals",
+  "file": "crm",
+  "area": "CRM"
+ },
+ {
+  "route": "/admin/customers/feedback",
+  "surface": "Admin",
+  "page": "AdminFeedback",
+  "file": "crm",
+  "area": "CRM"
+ },
+ {
+  "route": "/admin/customers/account-managers",
+  "surface": "Admin",
+  "page": "AdminAccountManagers",
+  "file": "crm",
+  "area": "CRM"
+ },
+ {
+  "route": "/admin/reports/support",
+  "surface": "Admin",
+  "page": "AdminSupportDashboard",
+  "file": "crm",
+  "area": "CRM"
+ },
+ {
+  "route": "/admin/content/ready-made-answers",
+  "surface": "Admin",
+  "page": "AdminReadyAnswers",
+  "file": "crm",
+  "area": "CRM"
+ },
+ {
+  "route": "/admin/configuration/support",
+  "surface": "Admin",
+  "page": "AdminSupportSettings",
+  "file": "crm",
+  "area": "CRM"
+ },
+ {
+  "route": "/admin/sales/returns",
+  "surface": "Admin",
+  "page": "AdminReturns",
+  "file": "ret",
+  "area": "RET"
+ },
+ {
+  "route": "/admin/sales/cases",
+  "surface": "Admin",
+  "page": "AdminCases",
+  "file": "ret",
+  "area": "RET"
+ },
+ {
+  "route": "/admin/configuration/return-rules",
+  "surface": "Admin",
+  "page": "AdminReturnRules",
+  "file": "ret",
+  "area": "RET"
+ },
+ {
+  "route": "/admin/reports/returns",
+  "surface": "Admin",
+  "page": "AdminReturnsReport",
+  "file": "ret",
+  "area": "RET"
+ },
+ {
+  "route": "/admin/configuration/order-numbers",
+  "surface": "Admin",
+  "page": "AdminOrderNumbering",
+  "file": "ord-config",
+  "area": "ORD"
+ },
+ {
+  "route": "/admin/sales/orders/:orderNumber",
+  "surface": "Admin",
+  "page": "AdminOrderDetails",
+  "file": "index",
+  "area": ""
+ },
+ {
+  "route": "/admin/sales/checkout-exceptions",
+  "surface": "Admin",
+  "page": "AdminCheckoutExceptions",
+  "file": "index",
+  "area": ""
+ },
+ {
+  "route": "/admin/sales/assisted-orders",
+  "surface": "Admin",
+  "page": "AdminAssistedOrders",
+  "file": "chk",
+  "area": "CHK"
+ },
+ {
+  "route": "/admin/customers/credit-accounts",
+  "surface": "Admin",
+  "page": "AdminCreditAccounts",
+  "file": "chk",
+  "area": "CHK"
+ },
+ {
+  "route": "/admin/sales/payments",
+  "surface": "Admin",
+  "page": "AdminPayments",
+  "file": "index",
+  "area": ""
+ },
+ {
+  "route": "/admin/sales/shipments",
+  "surface": "Admin",
+  "page": "AdminSellerShipments",
+  "file": "trk-hub",
+  "area": "TRK"
+ },
+ {
+  "route": "/admin/sales/shipment-list",
+  "surface": "Admin",
+  "page": "AdminShipments",
+  "file": "index",
+  "area": ""
+ },
+ {
+  "route": "/admin/catalog/categories",
+  "surface": "Admin",
+  "page": "AdminCategoryTree",
+  "file": "cat",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/catalog/category-requirements",
+  "surface": "Admin",
+  "page": "AdminCategorySchemas",
+  "file": "cat-content",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/catalog/listings-to-review",
+  "surface": "Admin",
+  "page": "AdminModerationQueue",
+  "file": "cat-lifecycle",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/catalog/review-queues",
+  "surface": "Admin",
+  "page": "AdminModerationQueues",
+  "file": "cat-lifecycle",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/catalog/units-of-measure",
+  "surface": "Admin",
+  "page": "AdminMeasureUnits",
+  "file": "cat-pricing",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/catalog/company-assortments",
+  "surface": "Admin",
+  "page": "AdminAssortments",
+  "file": "cat-assortments",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/catalog/import-export",
+  "surface": "Admin",
+  "page": "AdminImport",
+  "file": "cat-build",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/catalog/bundles",
+  "surface": "Admin",
+  "page": "AdminBundles",
+  "file": "cat-build",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/catalog/listing-policy",
+  "surface": "Admin",
+  "page": "AdminListingPolicy",
+  "file": "cat-policy",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/catalog/questions",
+  "surface": "Admin",
+  "page": "AdminQuestions",
+  "file": "cat-engagement",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/catalog/product-reviews",
+  "surface": "Admin",
+  "page": "AdminProductReviews",
+  "file": "cat-engagement",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/catalog/compliance",
+  "surface": "Admin",
+  "page": "AdminCompliance",
+  "file": "cat-engagement",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/promotions/placements",
+  "surface": "Admin",
+  "page": "AdminPlacements",
+  "file": "cat-engagement",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/promotions/seller-badges",
+  "surface": "Admin",
+  "page": "AdminSellerBadges",
+  "file": "src-governance",
+  "area": "SRC"
+ },
+ {
+  "route": "/admin/catalog/category-proposals",
+  "surface": "Admin",
+  "page": "AdminTaxonomyProposals",
+  "file": "src-governance",
+  "area": "SRC"
+ },
+ {
+  "route": "/admin/configuration/search-relevance",
+  "surface": "Admin",
+  "page": "AdminSearchRelevance",
+  "file": "src-governance",
+  "area": "SRC"
+ },
+ {
+  "route": "/admin/reports/search-terms",
+  "surface": "Admin",
+  "page": "AdminSearchTerms",
+  "file": "src-analytics",
+  "area": "SRC"
+ },
+ {
+  "route": "/admin/configuration/coverage-and-outlets",
+  "surface": "Admin",
+  "page": "AdminCoverageAndOutlets",
+  "file": "log-network",
+  "area": "LOG"
+ },
+ {
+  "route": "/admin/configuration/delivery-fees",
+  "surface": "Admin",
+  "page": "AdminDeliveryFees",
+  "file": "log-fees",
+  "area": "LOG"
+ },
+ {
+  "route": "/admin/fulfilment",
+  "surface": "Admin",
+  "page": "AdminFulfilment",
+  "file": "log-fulfilment",
+  "area": "LOG"
+ },
+ {
+  "route": "/admin/delivery-operations",
+  "surface": "Admin",
+  "page": "AdminLogisticsOperations",
+  "file": "log-operations",
+  "area": "LOG"
+ },
+ {
+  "route": "/admin/logistics-tasks",
+  "surface": "Admin",
+  "page": "AdminLogisticsTasks",
+  "file": "log-field",
+  "area": "LOG"
+ },
+ {
+  "route": "/admin/reports/delivery-performance",
+  "surface": "Admin",
+  "page": "AdminLogisticsKpis",
+  "file": "log-field",
+  "area": "LOG"
+ },
+ {
+  "route": "/field/round",
+  "surface": "Outlet / agent",
+  "page": "FieldRound",
+  "file": "log-field",
+  "area": "LOG"
+ },
+ {
+  "route": "/admin/configuration/feeds",
+  "surface": "Admin",
+  "page": "AdminFeeds",
+  "file": "cat-engagement",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/configuration/catalogue-api",
+  "surface": "Admin",
+  "page": "AdminCatalogueApi",
+  "file": "cat-analytics",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/reports/catalogue-analytics",
+  "surface": "Admin",
+  "page": "AdminCatalogueAnalytics",
+  "file": "cat-analytics",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/catalog/new-listing",
+  "surface": "Admin",
+  "page": "SellerListingWizard",
+  "file": "cat-wizard",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/configuration/sku-patterns",
+  "surface": "Admin",
+  "page": "AdminSkuPatterns",
+  "file": "cat",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/catalog/price-lists",
+  "surface": "Admin",
+  "page": "AdminPriceLists",
+  "file": "cat-pricing",
+  "area": "CAT"
+ },
+ {
+  "route": "/admin/customers/roles",
+  "surface": "Admin",
+  "page": "AdminRoles",
+  "file": "index",
+  "area": ""
+ },
+ {
+  "route": "/admin/customers/vendors",
+  "surface": "Admin",
+  "page": "AdminVendors",
+  "file": "index",
+  "area": ""
+ },
+ {
+  "route": "/admin/configuration/tracking",
+  "surface": "Admin",
+  "page": "AdminTrackingConfiguration",
+  "file": "trk-hub",
+  "area": "TRK"
+ },
+ {
+  "route": "/admin/configuration/widgets",
+  "surface": "Admin",
+  "page": "Widgets",
+  "file": "adm001",
+  "area": ""
+ },
+ {
+  "route": "/admin/system/schedule-tasks",
+  "surface": "Admin",
+  "page": "ScheduleTasks",
+  "file": "adm001",
+  "area": ""
+ },
+ {
+  "route": "/admin/system/log",
+  "surface": "Admin",
+  "page": "SystemLog",
+  "file": "adm001",
+  "area": ""
+ },
+ {
+  "route": "/admin/system/maintenance",
+  "surface": "Admin",
+  "page": "Maintenance",
+  "file": "adm001",
+  "area": ""
+ },
+ {
+  "route": "/admin/system/extension-register",
+  "surface": "Admin",
+  "page": "ExtensionRegister",
+  "file": "adm001",
+  "area": ""
+ },
+ {
+  "route": "/admin/system/audit-trail",
+  "surface": "Admin",
+  "page": "AdminAuditTrail",
+  "file": "sec",
+  "area": "SEC"
+ },
+ {
+  "route": "/admin/system/data-protection",
+  "surface": "Admin",
+  "page": "AdminDataProtection",
+  "file": "sec",
+  "area": "SEC"
+ },
+ {
+  "route": "/admin/system/breaches",
+  "surface": "Admin",
+  "page": "AdminBreaches",
+  "file": "sec",
+  "area": "SEC"
+ },
+ {
+  "route": "/admin/system/security-operations",
+  "surface": "Admin",
+  "page": "AdminSecurityOperations",
+  "file": "sec",
+  "area": "SEC"
+ },
+ {
+  "route": "/admin/configuration/workflows",
+  "surface": "Admin",
+  "page": "Workflows",
+  "file": "adm-config",
+  "area": "ADM"
+ },
+ {
+  "route": "/admin/configuration/rules",
+  "surface": "Admin",
+  "page": "Rules",
+  "file": "adm-config",
+  "area": "ADM"
+ },
+ {
+  "route": "/admin/configuration/transaction-types",
+  "surface": "Admin",
+  "page": "TransactionTypes",
+  "file": "adm-config",
+  "area": "ADM"
+ },
+ {
+  "route": "/admin/configuration/eligibility",
+  "surface": "Admin",
+  "page": "Eligibility",
+  "file": "adm-config",
+  "area": "ADM"
+ },
+ {
+  "route": "/admin/configuration/upload-policy",
+  "surface": "Admin",
+  "page": "UploadPolicy",
+  "file": "adm-config",
+  "area": "ADM"
+ },
+ {
+  "route": "/admin/configuration/templates",
+  "surface": "Admin",
+  "page": "Templates",
+  "file": "adm-config",
+  "area": "ADM"
+ },
+ {
+  "route": "/admin/operations",
+  "surface": "Admin",
+  "page": "OperationsConsole",
+  "file": "adm-operations",
+  "area": "ADM"
+ },
+ {
+  "route": "/admin/operations/approvals",
+  "surface": "Admin",
+  "page": "Approvals",
+  "file": "adm-operations",
+  "area": "ADM"
+ },
+ {
+  "route": "/admin/operations/exceptions",
+  "surface": "Admin",
+  "page": "Exceptions",
+  "file": "adm-operations",
+  "area": "ADM"
+ },
+ {
+  "route": "/admin/operations/alerts",
+  "surface": "Admin",
+  "page": "Alerts",
+  "file": "adm-operations",
+  "area": "ADM"
+ },
+ {
+  "route": "/admin/plugins",
+  "surface": "Admin",
+  "page": "AdminPlugins",
+  "file": "system",
+  "area": ""
+ },
+ {
+  "route": "*",
+  "surface": "Storefront",
+  "page": "Navigate",
+  "file": "react-router-dom",
+  "area": ""
+ }
+]
