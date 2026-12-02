@@ -276,7 +276,7 @@ export function AdminLoyalty() {
                   { header: 'Used', render: (row) => row.used },
                   { header: 'Orders', render: (row) => (row.orders ?? []).map((o) => o.orderId).join(', ') || '-' },
                 ]}
-                rows={reportRows}
+                rows={Array.isArray(report?.rows) ? report.rows : []}
                 empty="Nothing to report."
               />
             </Panel>
@@ -539,7 +539,7 @@ export function AdminPopups() {
               { header: 'Closed', render: (row) => row.closed },
               { header: 'Signed up', render: (row) => row.signedUp },
             ]}
-            rows={report.rows ?? []}
+            rows={reportRows}
             empty="Nothing to report."
           />
         </Panel>
