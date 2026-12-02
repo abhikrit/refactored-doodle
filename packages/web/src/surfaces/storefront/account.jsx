@@ -5,6 +5,7 @@
 //   Order status      TRK-011 guest order status check
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { PrototypeDefaults } from '../../ui/nop/screen-row.jsx';
 import {
   Link, NavLink, useNavigate, useParams, useSearchParams,
 } from 'react-router-dom';
@@ -405,6 +406,7 @@ export function AccountLayout({ children, title }) {
       </nav>
       <div className="min-w-0">
         <h1 className="nop-page-title">{title}</h1>
+        <PrototypeDefaults />
         {children}
       </div>
     </div>

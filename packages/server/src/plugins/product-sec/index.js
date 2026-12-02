@@ -6,6 +6,7 @@
 // that writes an event for every audited entity change.
 
 import { Router } from 'express';
+import { answerFor } from '../../core/answer.js';
 import { definePlugin } from '../../core/plugin-host.js';
 import { trailAsync, auditEventCatalogue } from './services/audit-read.js';
 import {
@@ -79,7 +80,8 @@ export default definePlugin({
     registerEventCodesAsync();
 
     const send = (fn) => async (req, res, next) => {
-      try { res.json(await fn(req)); } catch (err) { next(err); }
+      // answerFor: a refusal buried inside an answer becomes the answer, never a stand-in for a list
+      try { res.json(answerFor(await fn(req))); } catch (err) { next(err); }
     };
     const gate = (permission) => async (req, res, next) => {
       if (!await ctx.security.authorizeAsync(permission, req.actor)) {

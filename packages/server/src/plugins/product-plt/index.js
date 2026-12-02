@@ -5,6 +5,7 @@
 // records settings changes in the audit trail instead of routing them to a workflow).
 
 import { Router } from 'express';
+import { answerFor } from '../../core/answer.js';
 import { definePlugin } from '../../core/plugin-host.js';
 import {
   applyClientAsync, availableClientsAsync, currentState, featureRegistryAsync, packInventory,
@@ -265,7 +266,8 @@ export default definePlugin({
     }
 
     const send = (fn) => async (req, res, next) => {
-      try { res.json(await fn(req)); } catch (err) { next(err); }
+      // answerFor: a refusal buried inside an answer becomes the answer, never a stand-in for a list
+      try { res.json(answerFor(await fn(req))); } catch (err) { next(err); }
     };
     const gate = (permission) => async (req, res, next) => {
       if (!await ctx.security.authorizeAsync(permission, req.actor)) {

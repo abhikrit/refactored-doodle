@@ -8,6 +8,7 @@
 // change to the features that use it.
 
 import { Router } from 'express';
+import { answerFor, statusFor } from '../../core/answer.js';
 import { definePlugin } from '../../core/plugin-host.js';
 import { declareSettingKeys } from '../../core/pack-loader.js';
 import { currentCustomerAsync } from '../product-iam/services/identity.js';
@@ -126,8 +127,8 @@ export default definePlugin({
 
     const send = (fn) => async (req, res, next) => {
       try {
-        const out = await fn(req);
-        res.status(out?.ok === false ? (out.denied ? 403 : 400) : 200).json(out);
+        const out = answerFor(await fn(req));
+        res.status(statusFor(out)).json(out);
       } catch (err) { next(err); }
     };
     const who = (req) => currentCustomerAsync(req.sessionId);

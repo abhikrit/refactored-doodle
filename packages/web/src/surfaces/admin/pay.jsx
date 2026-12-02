@@ -5,7 +5,7 @@
 // a rural or urban rule is matched against belong to the logistics module, not to payments.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { api } from '../../lib/api.js';
+import { api, isRefused } from '../../lib/api.js';
 import { AdminPage } from '../../ui/nop/shells.jsx';
 import {
   Alert, Badge, Breadcrumb, Button, Checkbox, Citation, Field, Grid, Input, KeyValue, Panel,
@@ -2535,7 +2535,13 @@ export function AdminSellerPayments() {
       intro="Where the buyers' money goes: into your own account where the shop allows it, and how an order the shop collected is divided."
     >
       {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
-      {!view ? <Spinner /> : (
+      {isRefused(view) && (
+        <Alert tone="warning">
+          This page is for a seller looking at the money owed to them. You are signed in without
+          that permission, so no payment account and no division of an order is shown.
+        </Alert>
+      )}
+      {!view || isRefused(view) ? (view ? null : <Spinner />) : (
         <>
           <Panel title="My payment account" subtitle={view.setting.enabled ? 'Buyers can pay you directly' : 'This shop collects payments itself'}>
             {view.setting.enabled ? (

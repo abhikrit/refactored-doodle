@@ -13,6 +13,7 @@
 // is checked only by ADM-008 (SINGLE-FILTER).
 
 import { Router } from 'express';
+import { answerFor } from '../../core/answer.js';
 import { definePlugin } from '../../core/plugin-host.js';
 import { authorizeAsync } from '../../core/permissions.js';
 import { messageGateways } from '@product/mocks';
@@ -126,7 +127,8 @@ export default definePlugin({
 
     const r = Router();
     const send = (fn) => async (req, res, next) => {
-      try { res.json(await fn(req)); } catch (err) { next(err); }
+      // answerFor: a refusal buried inside an answer becomes the answer, never a stand-in for a list
+      try { res.json(answerFor(await fn(req))); } catch (err) { next(err); }
     };
 
     /* ------------------------------------------- PRD-CHN-005 and 012 SMS ----------- */

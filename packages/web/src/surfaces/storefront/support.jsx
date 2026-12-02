@@ -9,7 +9,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { api } from '../../lib/api.js';
+import { api, readOr } from '../../lib/api.js';
 import {
   Alert, Badge, Button, Checkbox, Field, Grid, Input, KeyValue, Panel, Select, Spinner, Textarea,
 } from '../../ui/nop/kit.jsx';
@@ -18,7 +18,9 @@ import { AccountLayout } from './account.jsx';
 const when = (value) => (value ? new Date(value).toLocaleString('en-GB') : '-');
 const post = (path, body) => api.post(path, body ?? {})
   .catch((err) => err.data ?? { ok: false, message: err.message });
-const get = (path, fallback) => api.get(path).catch((err) => err.data ?? fallback);
+// A read the caller's permission refuses answers with a reason, not with data; readOr returns a
+// value shaped like the fallback with that reason carried on it, so the screen still renders.
+const get = (path, fallback) => readOr(path, fallback);
 
 /* ============================== the ticket form (CRM-001) ============================ */
 

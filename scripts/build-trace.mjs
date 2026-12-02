@@ -115,6 +115,10 @@ const rows = features.map((f) => {
     pack: f.pack,
     implementation: f.implementation,
     state,
+    // held and external are PROPERTIES of a feature, true whatever state it is in: a held feature
+    // whose criteria all pass is built AND held, and the report has to be able to say both
+    held: f.held === true,
+    external: f.external === true,
     criteria: acs.length,
     criteriaCovered: covered.length,
     criteriaPassing: passing.length,
@@ -130,8 +134,15 @@ const totals = {
   features: rows.length,
   built: count('built'),
   partial: count('partial') + count('built-with-failures'),
-  heldWithDefault: count('held-default'),
-  mocked: count('mocked'),
+  // a state no passing feature can be in, kept so an incomplete run still reconciles
+  heldDefaultState: count('held-default'),
+  mockedState: count('mocked'),
+  // and the properties a BUILT feature carries, which is what a reader actually wants to know:
+  // these are counted from the registry, so they do not fall to zero once the tests pass
+  heldWithDefault: rows.filter((r) => r.held).length,
+  heldAndBuilt: rows.filter((r) => r.held && r.state === 'built').length,
+  mocked: rows.filter((r) => r.external).length,
+  mockedAndBuilt: rows.filter((r) => r.external && r.state === 'built').length,
   notBuilt: count('not-built'),
   criteria: criteria.length,
   criteriaWithTests: byCriterion.size,
@@ -141,7 +152,9 @@ const totals = {
   runsComplete: unit.cutOff === null && ui.cutOff === null,
   runNotes: [unit.cutOff, ui.cutOff].filter(Boolean),
 };
-totals.reconciles = totals.built + totals.partial + totals.heldWithDefault + totals.mocked
+// the states reconcile to the feature count; held, mocked and licensed are properties of those
+// features and deliberately do not add into this sum
+totals.reconciles = totals.built + totals.partial + totals.heldDefaultState + totals.mockedState
   + totals.notBuilt === totals.features;
 
 // requirement coverage: a requirement counts as demonstrated when one of its features is built
@@ -168,8 +181,8 @@ const byArea = areas.map((a) => {
     features: inArea.length,
     built: inArea.filter((r) => r.state === 'built').length,
     partial: inArea.filter((r) => r.state === 'partial' || r.state === 'built-with-failures').length,
-    held: inArea.filter((r) => r.state === 'held-default').length,
-    mocked: inArea.filter((r) => r.state === 'mocked').length,
+    held: inArea.filter((r) => r.held).length,
+    mocked: inArea.filter((r) => r.external).length,
     notBuilt: inArea.filter((r) => r.state === 'not-built').length,
   };
 });
@@ -212,10 +225,18 @@ its criteria tested and the rest not is partial, and is never counted as built.
 ${table(['State', 'Features', 'Meaning'], [
     `| Built and passing | ${totals.built} | Every AC of the feature has a passing test named by the AC ID |`,
     `| Partly covered | ${totals.partial} | Some ACs have passing tests, the rest have none yet |`,
-    `| Held, prototype default | ${totals.heldWithDefault} | Held by an open decision; built as the PRD's Proposed option and labelled (P-1) |`,
-    `| Mocked externally | ${totals.mocked} | External-system feature standing behind a mock adapter (P-3) |`,
     `| Not built | ${totals.notBuilt} | No test named by any of its ACs ran in this report |`,
     `| **Total** | **${totals.features}** | reconciles: ${totals.reconciles ? 'yes' : 'NO'} |`,
+  ])}
+
+Held, mocked and licensed are **properties** of a feature, not states: a feature held by an open
+decision is built as the PRD's Proposed option, and an external-system feature is built against a
+mock adapter. Both are counted as built above when all their criteria pass, and counted again here,
+so these figures deliberately do not add into the total.
+
+${table(['Property', 'Features', 'Of which built and passing', 'Meaning'], [
+    `| Held by an open decision | ${totals.heldWithDefault} | ${totals.heldAndBuilt} | Built as the PRD's Proposed option and labelled "Prototype default - decision <ID> pending" (P-1) |`,
+    `| Standing behind a mock | ${totals.mocked} | ${totals.mockedAndBuilt} | External system mocked under \`packages/mocks/\` behind the interface the PRD defines (P-3) |`,
   ])}
 
 Acceptance criteria in the product: ${totals.criteria}. Criteria with a test in this repository:
@@ -244,10 +265,12 @@ requirement is in \`docs/compliance/Compliance-Traceability.md\`.
 ${table(['AC ID', 'Feature', 'Suite', 'Result'],
     trace.tests.map((t) => `| ${t.criterion} | ${t.feature ?? '-'} | ${t.suite} | ${t.status} |`))}
 
-## 5. Features held by an open decision (${totals.heldWithDefault})
+## 5. Features held by an open decision (${totals.heldWithDefault} features, ${trace.holds.length} decisions)
 
-Each is built as the PRD's Proposed option and labelled "Prototype default - decision <ID> pending"
-in the user interface and here.
+Each is built as the PRD's Proposed option and carries the label "Prototype default - decision <ID>
+pending" in \`trace/trace.json\` and on the feature's registry entry. The label is shown on screen
+only on the screens listed in \`docs/prototype/validation-report.md\`; it is not yet on every screen
+that serves a held feature.
 
 ${table(['Decision', 'Features held', 'Type', 'Owner'],
     trace.holds.map((h) => `| ${h.decision} | ${h.features} | ${h.type} | ${h.owner} |`))}
@@ -293,8 +316,8 @@ const html = `<!doctype html>
 <div class="tiles">
  <div class="tile blue"><b>${totals.features}</b><span>Features</span></div>
  <div class="tile green"><b>${totals.built}</b><span>Built and passing</span></div>
- <div class="tile amber"><b>${totals.heldWithDefault}</b><span>Held, prototype default</span></div>
- <div class="tile slate"><b>${totals.mocked}</b><span>Mocked externally</span></div>
+ <div class="tile amber"><b>${totals.heldWithDefault}</b><span>Held by a decision</span></div>
+ <div class="tile slate"><b>${totals.mocked}</b><span>Behind a mock</span></div>
  <div class="tile red"><b>${totals.notBuilt}</b><span>Not built</span></div>
 </div>
 <section><h2>Coverage by area and wave</h2><table><thead><tr><th>Wave</th><th>Area</th><th>Name</th><th>Features</th><th>Built</th><th>Held</th><th>Mocked</th><th>Not built</th></tr></thead><tbody>
@@ -317,7 +340,8 @@ writeFileSync(join(publicDir, 'trace.json'), `${JSON.stringify(trace, null, 2)}\
 
 console.log('trace written:');
 console.log(`  trace/trace.json, trace/trace.md, trace/coverage.html`);
-console.log(`  features ${totals.features} = built ${totals.built} + partial ${totals.partial} + held ${totals.heldWithDefault} + mocked ${totals.mocked} + not built ${totals.notBuilt} (reconciles: ${totals.reconciles})`);
+console.log(`  features ${totals.features} = built ${totals.built} + partial ${totals.partial} + not built ${totals.notBuilt} (reconciles: ${totals.reconciles})`);
+console.log(`  of those: held by an open decision ${totals.heldWithDefault} (${totals.heldAndBuilt} built), behind a mock ${totals.mocked} (${totals.mockedAndBuilt} built)`);
 console.log(`  tests ${totals.criteriaWithTests} AC-named (${totals.testsPassing} pass, ${totals.testsFailing} fail)`);
 for (const note of totals.runNotes) console.log(`  INCOMPLETE: ${note}`);
 if (!totals.reconciles || totals.testsFailing > 0 || !totals.runsComplete) process.exitCode = 1;

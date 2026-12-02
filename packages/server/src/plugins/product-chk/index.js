@@ -4,6 +4,7 @@
 // BR-CHK-015, decision OVR-REG) and registers the CHK-004 order splitter (IC-CHK-11).
 
 import { Router } from 'express';
+import { answerFor } from '../../core/answer.js';
 import { definePlugin } from '../../core/plugin-host.js';
 import {
   addToCartAsync, updateItemAsync, removeItemAsync, saveForLaterAsync, getCartAsync,
@@ -285,7 +286,8 @@ export default definePlugin({
     });
     /* ------------------------------------- PRD-CHK-002 the steps -------------------- */
     const send = (fn) => async (req, res, next) => {
-      try { res.json(await fn(req)); } catch (err) { next(err); }
+      // answerFor: a refusal buried inside an answer becomes the answer, never a stand-in for a list
+      try { res.json(answerFor(await fn(req))); } catch (err) { next(err); }
     };
     r.get('/checkout/steps', send(async (req) => stepStateAsync({
       ...await withCustomer(req), currentStep: req.query.step ?? null,

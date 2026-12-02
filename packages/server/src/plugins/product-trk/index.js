@@ -3,6 +3,7 @@
 // TRK-005 owns multi-channel messaging; every gateway is a mock (P-3). TRK-003 is held by FG-06.
 
 import { Router } from 'express';
+import { answerFor } from '../../core/answer.js';
 import { definePlugin } from '../../core/plugin-host.js';
 import {
   trackAsync, guestStatusAsync, messageLogAsync, trackingHubAsync,
@@ -147,7 +148,8 @@ export default definePlugin({
     });
 
     const send = (fn) => async (req, res, next) => {
-      try { res.json(await fn(req)); } catch (err) { next(err); }
+      // answerFor: a refusal buried inside an answer becomes the answer, never a stand-in for a list
+      try { res.json(answerFor(await fn(req))); } catch (err) { next(err); }
     };
 
     // PRD-TRK-003: the upload context of the scanning app's media, through the ADM-008 gate

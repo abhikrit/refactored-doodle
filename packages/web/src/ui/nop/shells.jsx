@@ -12,13 +12,14 @@ import {
   Link, NavLink, Navigate, useLocation,
 } from 'react-router-dom';
 import { useProduct, money } from '../../lib/store.jsx';
-import { api } from '../../lib/api.js';
+import { api, onRefusals, refusalsNow } from '../../lib/api.js';
 import { ChatWidget } from '../../surfaces/storefront/ai.jsx';
 import { SearchBox } from './search-box.jsx';
 import {
   Badge, Button, ProductPicture, Spinner,
 } from './kit.jsx';
 import { CookieBanner } from '../../surfaces/storefront/cookies.jsx';
+import { PrototypeDefaults } from './screen-row.jsx';
 
 /* ------------------------------------------------------------- storefront --- */
 
@@ -374,7 +375,10 @@ export function StorefrontShell({ children }) {
         </div>
       </nav>
 
-      <main className="flex-1 mx-auto max-w-[1280px] w-full px-4 py-6">{children}</main>
+      <main className="flex-1 mx-auto max-w-[1280px] w-full px-4 py-6">
+        <PrototypeDefaults />
+        {children}
+      </main>
       <CookieBanner />
 
       <footer className="border-t border-store-border mt-8 bg-store-panel">
@@ -1012,8 +1016,40 @@ export function AdminShell({ children, breadcrumb }) {
   );
 }
 
+/**
+ * What the reader is short of on this page.
+ *
+ * A screen whose reads were refused shows empty lists, and an empty list reads as "there is
+ * nothing here" when the truth is "you may not see this". This watches the refusals the API client
+ * recorded while the page loaded and names the permissions, so no page quietly passes a refusal off
+ * as an absence. The permission names come from the server; nothing here invents one.
+ */
+function RefusedReads() {
+  const { pathname } = useLocation();
+  const [seen, setSeen] = useState(() => refusalsNow(pathname));
+
+  useEffect(() => {
+    setSeen(refusalsNow(pathname));
+    return onRefusals(() => setSeen(refusalsNow(pathname)));
+  }, [pathname]);
+
+  if (seen.length === 0) return null;
+  const named = seen.map((r) => r.permission).filter(Boolean);
+  return (
+    <div
+      data-refused-reads={String(seen.length)}
+      className="mb-4 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] text-amber-900"
+    >
+      <b>You are not seeing everything on this page.</b>{' '}
+      {named.length > 0
+        ? `Some of it is only shown to someone who holds ${named.length === 1 ? 'the permission' : 'the permissions'} ${named.join(', ')}. Anything you cannot see is left out, not empty.`
+        : 'Some of it was refused, so what is missing is left out rather than empty.'}
+    </div>
+  );
+}
+
 export function AdminPage({
-  title, intro, breadcrumb, actions, children,
+  title, intro, breadcrumb, actions, children, screen = null,
 }) {
   return (
     <AdminShell breadcrumb={breadcrumb}>
@@ -1024,6 +1060,8 @@ export function AdminPage({
         </div>
         {actions && <div className="flex items-center gap-2">{actions}</div>}
       </div>
+      <RefusedReads />
+      <PrototypeDefaults screen={screen} />
       <div className="space-y-4">{children}</div>
     </AdminShell>
   );

@@ -92,6 +92,11 @@ export function Badge({ tone = 'default', children, title }) {
 export function Grid({
   columns, rows, empty = 'No data available.', rowKey = (r, i) => i, onRowClick, dense = false, footer,
 }) {
+  // A read the caller's permission refused answers with a denial object, not a list, and a read
+  // that has not arrived yet is null. Either way the grid shows its empty line instead of throwing
+  // and taking the whole page down with it: a screen that says nothing is better than a white one.
+  const list = Array.isArray(rows) ? rows : [];
+  const refused = rows?.denied === true;
   return (
     <div className="overflow-x-auto">
       <table className="w-full nop-grid border-collapse">
@@ -105,10 +110,16 @@ export function Grid({
           </tr>
         </thead>
         <tbody className={dense ? 'text-[12.5px]' : 'text-[13px]'}>
-          {rows.length === 0 && (
-            <tr><td colSpan={columns.length} className="text-center text-nop-muted py-8">{empty}</td></tr>
+          {list.length === 0 && (
+            <tr>
+              <td colSpan={columns.length} className="text-center text-nop-muted py-8">
+                {refused
+                  ? 'You do not have the permission to see this list.'
+                  : empty}
+              </td>
+            </tr>
           )}
-          {rows.map((r, i) => (
+          {list.map((r, i) => (
             <tr
               key={rowKey(r, i)}
               className={onRowClick ? 'cursor-pointer' : undefined}

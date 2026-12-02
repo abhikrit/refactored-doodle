@@ -10,6 +10,7 @@
 // and KG-01 (KTDA's marketplace is off). Every screen says so.
 
 import { Router } from 'express';
+import { answerFor } from '../../core/answer.js';
 import { definePlugin } from '../../core/plugin-host.js';
 import { declareSettingKeys } from '../../core/pack-loader.js';
 import { authorizeAsync } from '../../core/permissions.js';
@@ -321,7 +322,8 @@ export default definePlugin({
     const r = Router();
     const me = (req) => currentCustomerAsync(req.sessionId);
     const send = (fn) => async (req, res, next) => {
-      try { res.json(await fn(req)); } catch (err) { next(err); }
+      // answerFor: a refusal buried inside an answer becomes the answer, never a stand-in for a list
+      try { res.json(answerFor(await fn(req))); } catch (err) { next(err); }
     };
     const gate = (permission) => async (req, res, next) => {
       try {

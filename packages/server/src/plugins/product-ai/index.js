@@ -15,6 +15,7 @@
 // - PRD-ADM-008 owns every upload policy; a generated image goes through its check.
 
 import { Router } from 'express';
+import { answerFor } from '../../core/answer.js';
 import { definePlugin } from '../../core/plugin-host.js';
 import { authorizeAsync } from '../../core/permissions.js';
 import { registerActionFilter } from '../../core/providers.js';
@@ -112,7 +113,8 @@ export default definePlugin({
     const r = Router();
     const send = (fn) => async (req, res, next) => {
       try {
-        res.json(await fn(req));
+        // answerFor: a refusal buried inside an answer becomes the answer, never a stand-in for a list
+        res.json(answerFor(await fn(req)));
       } catch (err) {
         next(err);
       }

@@ -652,7 +652,7 @@ export function AdminHostingProfile() {
           </Panel>
           <Panel title="Against the client figures">
             <KeyValue rows={[
-              ['Client figures', profile ? `${profile.malawiPostFigures.cores} cores at ${profile.malawiPostFigures.coreClockGhz} GHz, ${profile.malawiPostFigures.ramGb} GB RAM, ${profile.malawiPostFigures.storageTb} TB storage` : '-'],
+              ['Client figures', profile?.malawiPostFigures ? `${profile.malawiPostFigures.cores} cores at ${profile.malawiPostFigures.coreClockGhz} GHz, ${profile.malawiPostFigures.ramGb} GB RAM, ${profile.malawiPostFigures.storageTb} TB storage` : '-'],
               ['Hosting', profile?.malawiPostFigures?.hosting ?? '-'],
               ['Planned cores', profile?.plannedTotals?.cores ?? 'not stated for every component'],
               ['Planned RAM (GB)', profile?.plannedTotals?.ramGb ?? 'not stated for every component'],

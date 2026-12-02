@@ -207,6 +207,28 @@ expectEmpty('screen text -> no PRD identifier', leaks, 'no PRD, AC, BR, IC, SM o
 // button, a panel footer, a tab that switches) is silently lost and React warns in the console.
 expectEmpty('screen props -> read by the kit', checkKitProps(), 'every prop passed to a UI-kit component is one it reads');
 
+// ---- the §11.1 screen rows the prototype's routes are paired with -----------
+// A pairing is written by hand, only where the row and the route have both been read: a guessed
+// pairing would put a prototype-default label on the wrong screen and would make a coverage figure
+// that is not true. This check holds the map to the router and the registry, and reports how much
+// of §11.1 is paired so the figure is never mistaken for the whole.
+const screenMapSrc = readFileSync(join(ROOT, 'packages/web/src/ui/nop/screen-map.js'), 'utf8');
+const routerSrc = readFileSync(join(ROOT, 'packages/web/src/app.jsx'), 'utf8');
+const routerPaths = new Set([...routerSrc.matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1]));
+const mapEntries = [...screenMapSrc.matchAll(/^ {2}'([^']+)':\s*\[([^\]]+)\],$/gm)]
+  .map(([, path, ids]) => ({ path, ids: [...ids.matchAll(/'([^']+)'/g)].map((m) => m[1]) }));
+const screenIds = new Set(screens.map((s) => s.id));
+const mapProblems = [];
+for (const entry of mapEntries) {
+  if (!routerPaths.has(entry.path)) mapProblems.push(`${entry.path} is not a route of the app`);
+  for (const id of entry.ids) {
+    if (!screenIds.has(id)) mapProblems.push(`${id} (paired with ${entry.path}) is not a screen in §11.1`);
+  }
+}
+expectEmpty('screen map -> router and §11.1', mapProblems, 'every paired route and screen row exists');
+const pairedRows = new Set(mapEntries.flatMap((e) => e.ids));
+console.log(`screen map: ${mapEntries.length} routes paired with ${pairedRows.size} of the ${screens.length} screen rows in §11.1 (${screens.length - pairedRows.size} rows unpaired, reported as unmapped and never as served)`);
+
 // ---- report ----------------------------------------------------------------
 console.log(`check-consistency: ${ok.length} checks passed`);
 if (fails.length) {

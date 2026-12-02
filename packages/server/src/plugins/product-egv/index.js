@@ -10,6 +10,7 @@
 // upload context with ADM-008 (IC-ADM-08). It owns IC-EGV-01 and IC-EGV-02.
 
 import { Router } from 'express';
+import { answerFor } from '../../core/answer.js';
 import { definePlugin } from '../../core/plugin-host.js';
 import { onStoreReset } from '../../core/repository.js';
 import {
@@ -128,7 +129,8 @@ export default definePlugin({
       return next();
     });
     const send = (fn) => async (req, res, next) => {
-      try { res.json(await fn(req)); } catch (err) { next(err); }
+      // answerFor: a refusal buried inside an answer becomes the answer, never a stand-in for a list
+      try { res.json(answerFor(await fn(req))); } catch (err) { next(err); }
     };
 
     /* ------------------------------------------- PRD-EGV-001 the service catalogue -------- */

@@ -15,7 +15,7 @@
 // the prototype's stand-in for them and says so.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { api } from '../../lib/api.js';
+import { api, readOr } from '../../lib/api.js';
 import { AdminPage } from '../../ui/nop/shells.jsx';
 import {
   Alert, Badge, Breadcrumb, Button, Field, Grid, Input, KeyValue, Panel, Select, Spinner,
@@ -28,7 +28,9 @@ const crumb = (...items) => (
 );
 const post = (path, body) => api.post(path, body ?? {})
   .catch((err) => err.data ?? { ok: false, message: err.message });
-const get = (path, fallback) => api.get(path).catch((err) => err.data ?? fallback);
+// A read the caller's permission refuses answers with a reason, not with data; readOr returns a
+// value shaped like the fallback with that reason carried on it, so the screen still renders.
+const get = (path, fallback) => readOr(path, fallback);
 
 const stateTone = (status) => {
   if (['Delivered', 'Active', 'Posted', 'Reconciled', 'Acknowledged', 'Sent', 'Ordered'].includes(status)) return 'success';

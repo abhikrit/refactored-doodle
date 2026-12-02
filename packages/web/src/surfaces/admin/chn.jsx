@@ -9,7 +9,7 @@
 // chat console is the CRM-008 licensed plugin and the mobile and field apps are external products.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { api } from '../../lib/api.js';
+import { api, asList, isRefused } from '../../lib/api.js';
 import { AdminPage } from '../../ui/nop/shells.jsx';
 import {
   Alert, Badge, Breadcrumb, Button, Field, Grid, Input, KeyValue, Panel, Select, Spinner,
@@ -618,14 +618,24 @@ export function AdminAgentNetworks() {
   const [memberForm, setMemberForm] = useState({ networkId: '', customerId: '', externalCode: '' });
   const [ruleForm, setRuleForm] = useState({ networkId: '', basis: 'orderTotal', value: '' });
 
+  // Each of these reads needs Channels.Core.Agents.View. Without it the answer is a refusal, not a
+  // list, so it is kept as the refusal (the lists below show why they are empty) and never read as
+  // one.
   const load = useCallback(() => {
-    api.get('/channels/agents/networks').then(setNetworks).catch(() => setNetworks([]));
-    api.get('/channels/agents/members').then(setMembers).catch(() => setMembers([]));
-    api.get('/channels/agents/rules').then(setRules).catch(() => setRules([]));
-    api.get('/channels/agents/commissions').then(setCommissions).catch(() => setCommissions([]));
-    api.get('/channels/agents/exceptions').then(setExceptions).catch(() => setExceptions([]));
-    api.get('/channels/field/records').then(setRecords).catch(() => setRecords([]));
+    api.get('/channels/agents/networks').then(setNetworks).catch((err) => setNetworks(err.data ?? []));
+    api.get('/channels/agents/members').then(setMembers).catch((err) => setMembers(err.data ?? []));
+    api.get('/channels/agents/rules').then(setRules).catch((err) => setRules(err.data ?? []));
+    api.get('/channels/agents/commissions').then(setCommissions).catch((err) => setCommissions(err.data ?? []));
+    api.get('/channels/agents/exceptions').then(setExceptions).catch((err) => setExceptions(err.data ?? []));
+    api.get('/channels/field/records').then(setRecords).catch((err) => setRecords(err.data ?? []));
   }, []);
+  const networkList = asList(networks, 'networks');
+  const memberList = asList(members, 'members');
+  const ruleList = asList(rules, 'rules');
+  const commissionList = asList(commissions, 'commissions');
+  const exceptionList = asList(exceptions, 'exceptions');
+  const recordList = asList(records, 'records');
+  const agentsRefused = isRefused(networks) || isRefused(members);
   useEffect(load, [load]);
 
   const saveNetwork = async () => {
@@ -682,19 +692,25 @@ export function AdminAgentNetworks() {
       intro="The agents who sell on the shop's behalf, grouped into networks, with the commission each earns on the orders they place for customers. Who an agent is, which outlet they work at and who they may serve stay with the identity module."
     >
       {note && <Alert tone="info">{note}</Alert>}
+      {agentsRefused && (
+        <Alert tone="warning">
+          This page is for the people who run the agent networks. You are signed in without that
+          permission, so the networks, the agents and their commissions are not shown.
+        </Alert>
+      )}
       <div className="grid gap-3 sm:grid-cols-4">
-        <StatTile label="Networks" value={networks.length} />
-        <StatTile label="Agents" value={(members ?? []).filter((m) => m.status === 'Active').length} tone="green" />
-        <StatTile label="Owed" value={(commissions ?? []).filter((c) => c.status === 'Accrued').length} tone="blue" />
-        <StatTile label="Unmatched transactions" value={(exceptions ?? []).length} tone={(exceptions ?? []).length > 0 ? 'amber' : 'slate'} />
+        <StatTile label="Networks" value={networkList.length} />
+        <StatTile label="Agents" value={memberList.filter((m) => m.status === 'Active').length} tone="green" />
+        <StatTile label="Owed" value={commissionList.filter((c) => c.status === 'Accrued').length} tone="blue" />
+        <StatTile label="Unmatched transactions" value={exceptionList.length} tone={exceptionList.length > 0 ? 'amber' : 'slate'} />
       </div>
       <Tabs
         tabs={[
-          { id: 'networks', label: 'Networks', count: networks.length },
-          { id: 'members', label: 'Agents', count: (members ?? []).length },
-          { id: 'rules', label: 'Commission rules', count: (rules ?? []).length },
-          { id: 'commissions', label: 'Commissions', count: (commissions ?? []).length },
-          { id: 'field', label: 'Field records', count: (records ?? []).length },
+          { id: 'networks', label: 'Networks', count: networkList.length },
+          { id: 'members', label: 'Agents', count: memberList.length },
+          { id: 'rules', label: 'Commission rules', count: ruleList.length },
+          { id: 'commissions', label: 'Commissions', count: commissionList.length },
+          { id: 'field', label: 'Field records', count: recordList.length },
         ]}
         active={tab}
         onChange={setTab}
@@ -720,7 +736,7 @@ export function AdminAgentNetworks() {
             </div>
             <Button variant="primary" onClick={saveNetwork}>Save</Button>
           </Panel>
-          {(exceptions ?? []).length > 0 && (
+          {exceptionList.length > 0 && (
             <Panel title="Transactions nobody matched" bodyClass="p-0">
               <Grid
                 dense
@@ -759,7 +775,7 @@ export function AdminAgentNetworks() {
                   ),
                 },
               ]}
-              rows={members ?? []}
+              rows={members}
               rowKey={(r) => r.id}
               empty="No agent is in a network yet."
             />
@@ -772,7 +788,7 @@ export function AdminAgentNetworks() {
               <Field label="Network">
                 <Select aria-label="Network" value={memberForm.networkId} onChange={(e) => setMemberForm({ ...memberForm, networkId: e.target.value })}>
                   <option value="">choose a network</option>
-                  {networks.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
+                  {networkList.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
                 </Select>
               </Field>
               <Field label="Account"><Input aria-label="Account" value={memberForm.customerId} onChange={(e) => setMemberForm({ ...memberForm, customerId: e.target.value })} /></Field>
@@ -793,7 +809,7 @@ export function AdminAgentNetworks() {
                 { key: 'version', header: 'Version', align: 'right' },
                 { key: 'effectiveFromUtc', header: 'In force from', render: (r) => when(r.effectiveFromUtc) },
               ]}
-              rows={rules ?? []}
+              rows={rules}
               rowKey={(r) => r.id}
               empty="No commission rule is set yet, so nothing accrues."
             />
@@ -807,7 +823,7 @@ export function AdminAgentNetworks() {
               <Field label="Network">
                 <Select aria-label="Network" value={ruleForm.networkId} onChange={(e) => setRuleForm({ ...ruleForm, networkId: e.target.value })}>
                   <option value="">choose a network</option>
-                  {networks.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
+                  {networkList.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
                 </Select>
               </Field>
               <Field label="Worked out on">
@@ -848,7 +864,7 @@ export function AdminAgentNetworks() {
                   : null),
               },
             ]}
-            rows={commissions ?? []}
+            rows={commissions}
             rowKey={(r) => r.id}
             empty="Nothing is owed yet."
           />
@@ -882,7 +898,7 @@ export function AdminAgentNetworks() {
               },
               { key: 'capturedOnUtc', header: 'Captured', render: (r) => when(r.capturedOnUtc) },
             ]}
-            rows={records ?? []}
+            rows={records}
             rowKey={(r) => r.id}
             empty="No field record has been synced yet."
           />

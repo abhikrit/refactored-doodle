@@ -11,6 +11,7 @@
 // the menu entry only. RPT owns no override and no action filter.
 
 import { Router } from 'express';
+import { answerFor } from '../../core/answer.js';
 import { definePlugin } from '../../core/plugin-host.js';
 import { registerProvider } from '../../core/providers.js';
 import {
@@ -157,7 +158,8 @@ export default definePlugin({
 
     const r = Router();
     const send = (fn) => async (req, res, next) => {
-      try { res.json(await fn(req)); } catch (err) { next(err); }
+      // answerFor: a refusal buried inside an answer becomes the answer, never a stand-in for a list
+      try { res.json(answerFor(await fn(req))); } catch (err) { next(err); }
     };
 
     /* ------------------------------------------- PRD-RPT-001 standard reports ---------- */

@@ -12,6 +12,7 @@
 // live only in encrypted plugin-table fields, and a pack that states one is refused.
 
 import { Router } from 'express';
+import { answerFor, statusFor } from '../../core/answer.js';
 import { definePlugin } from '../../core/plugin-host.js';
 import { currentCustomerAsync } from '../product-iam/services/identity.js';
 import { registerEventCode } from '../product-trk/services/event-codes.js';
@@ -136,8 +137,8 @@ export default definePlugin({
 
     const send = (fn) => async (req, res, next) => {
       try {
-        const out = await fn(req);
-        res.status(out?.ok === false ? (out.denied ? 403 : 400) : 200).json(out);
+        const out = answerFor(await fn(req));
+        res.status(statusFor(out)).json(out);
       } catch (err) { next(err); }
     };
     const plain = (fn) => async (req, res, next) => {
