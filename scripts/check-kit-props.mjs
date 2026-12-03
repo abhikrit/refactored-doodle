@@ -6,8 +6,10 @@
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const ROOT = new URL('..', import.meta.url).pathname;
+// fileURLToPath, not URL.pathname: pathname gives "/D:/..." with %20 for spaces on Windows
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const KIT = join(ROOT, 'packages/web/src/ui/nop/kit.jsx');
 
 /** Read each exported component's destructured prop names straight out of the kit. */
@@ -139,7 +141,7 @@ export function checkKitProps() {
   return problems;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const problems = checkKitProps();
   problems.forEach((p) => console.log('  ' + p));
   console.log(problems.length === 0

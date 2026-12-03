@@ -7,6 +7,7 @@ import {
   test, before, after, describe,
 } from 'node:test';
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 import { startAsync } from './helpers/adm.js';
 import { repository } from '../../packages/server/src/core/repository.js';
 import {
@@ -56,7 +57,7 @@ const mark = () => `${Date.now().toString().slice(-6)}${(n += 1)}`;
 const byEmail = (email) => repository('Customer').getOneAsync((c) => c.email === email);
 const adminAsync = () => byEmail('admin@example.com');
 const catalogueAsync = () => byEmail('catalogue@example.com');
-const ROOT = '/home/user/refactored-doodle';
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 async function withSettingsAsync(values, fn, storeId = 1) {
   const kept = {};
