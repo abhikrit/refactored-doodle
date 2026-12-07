@@ -12,6 +12,9 @@ from openpyxl.utils import get_column_letter
 DATA = '/tmp/claude-0/compliance-matrix-data.json'
 OUT = '/home/user/refactored-doodle/docs/prototype/Compliance-Matrix.xlsx'
 d = json.load(open(DATA))
+import os
+AREA_EV = '/tmp/claude-0/dep-by-area.json'
+area_ev = json.load(open(AREA_EV)) if os.path.exists(AREA_EV) else []
 
 ARIAL = 'Arial'
 HEAD_FILL = PatternFill('solid', fgColor='1F3864')
@@ -234,6 +237,37 @@ for row in rm.iter_rows(min_row=1, max_row=r, min_col=1, max_col=3):
     for c in row:
         if c.font is None or c.font.name != ARIAL:
             pass
+if area_ev:
+    r += 1
+    rm.cell(row=r, column=1, value='What the live site answered, business area by business area').font = SUB_FONT
+    r += 1
+    r = line(r, None, None,
+             'Every page request the software can answer was sent to the live site and the answer recorded. '
+             '"Answered correctly" counts both a page that returned its information and a page that properly '
+             'refused someone not entitled to see it — a refusal is the feature working, not failing.')
+    hdr2 = r
+    for i, t in enumerate(['Business area', 'Answered', 'Checked'], start=1):
+        c = rm.cell(row=hdr2, column=i, value=t); c.font = HEAD_FONT; c.fill = HEAD_FILL
+    r += 1
+    first_data = r
+    for a in area_ev:
+        rm.cell(row=r, column=1, value=a['name']).font = BODY
+        rm.cell(row=r, column=2, value=a['served']).font = BODY
+        rm.cell(row=r, column=3, value=a['total']).font = BODY
+        fill = GREEN if a['served'] == a['total'] else AMBER
+        for col in (1, 2, 3):
+            cell = rm.cell(row=r, column=col)
+            cell.border = BOX; cell.alignment = BODY_WRAP
+            if col > 1:
+                cell.fill = fill
+        r += 1
+    rm.cell(row=r, column=1, value='All business areas').font = Font(name=ARIAL, size=10, bold=True)
+    for col, f in ((2, f'=SUM(B{first_data}:B{r - 1})'), (3, f'=SUM(C{first_data}:C{r - 1})')):
+        c = rm.cell(row=r, column=col, value=f)
+        c.font = Font(name=ARIAL, size=10, bold=True); c.border = BOX; c.number_format = '#,##0'
+    rm.cell(row=r, column=1).border = BOX
+    r += 2
+
 rm.sheet_view.showGridLines = False
 
 wb.save(OUT)
