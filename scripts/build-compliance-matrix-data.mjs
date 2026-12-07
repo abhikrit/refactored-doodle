@@ -61,6 +61,29 @@ const verdict = (f) => {
   return f.held ? 'Built — awaiting a client decision' : 'Built and checked';
 };
 
+/* ---- what the deployed demo site actually shows today ------------------------------------ */
+// A feature can be fully built and still show an empty screen: the demo site is loaded with a
+// product catalogue, staff, roles and configuration, but with no orders, payments, deliveries,
+// tickets, discounts or returns. Being built and having example data to show are two different
+// things, and a compliance record that reports only the first misleads the reader. This reads the
+// probe of the deployed site and reports, per business area, how many of that area's pages showed
+// real content as opposed to answering correctly with nothing in them.
+const contentByArea = existsSync('/tmp/claude-0/dep-content-by-area.json')
+  ? read('/tmp/claude-0/dep-content-by-area.json') : null;
+
+// Stated as what was measured, not as a judgement of whether a client would accept the feature.
+// The measure: each page of this area was requested from the live site as an administrator, and
+// counted as showing information if its answer carried any record or populated setting. It is a
+// generous measure - a page of configuration counts even where the feature is about listing
+// transactions - and pages that hold one person's own records read as empty to an administrator.
+function liveShows(area) {
+  if (!contentByArea || !contentByArea[area]) return 'Not measured';
+  const v = contentByArea[area];
+  const pct = v.n ? Math.round((v.content / v.n) * 100) : 0;
+  const head = pct >= 60 ? 'Mostly' : v.content === 0 ? 'No' : 'Partly';
+  return `${head} — ${v.content} of this area's ${v.n} pages showed information when asked as an administrator; ${v.empty} answered correctly with nothing in them.`;
+}
+
 /* ---- which Malawi Post requirements each feature serves ---------------------------------- */
 // Taken by inverting the requirement registry's own feature mapping, so this column and the
 // Malawi Post sheet cannot disagree. The feature registry's own requirement list is narrower.
@@ -87,6 +110,7 @@ const featureRows = features.map((f) => {
     standIn: f.external ? 'Yes — outside service represented by a stand-in' : 'No',
     openDecision: f.held ? ((t.heldBy ?? f.heldBy ?? []).join(', ') || 'yes') : '',
     whenDelivered: f.phase === 'P1' ? 'First release' : f.phase === 'P2' ? 'Second release' : f.phase === 'P3' ? 'Third release' : (f.phase ?? ''),
+    liveDemo: liveShows(f.area),
     malawiRequirements: (mpcForFeature[f.id] ?? []).length,
     malawiRequirementList: (mpcForFeature[f.id] ?? []).join(', '),
   };
@@ -102,6 +126,39 @@ const plainStatus = {
   'Project service — subject to decision (C-SIZE)': 'Delivered as a project service, once one business decision is confirmed',
   'Project service — subject to decision (K-02 / M-18)': 'Delivered as a project service, once one business decision is confirmed',
 };
+
+// What each answer rests on. The status in "Our answer" is the claim the compliance document
+// itself makes and is reproduced unchanged; this column reports, separately and factually, whether
+// anything behind that claim is still outstanding and WHO it waits on. The owner of each open
+// decision is stated in the source (L1 section 3.3 Table 1, carried into holds.json), so it is
+// quoted, not guessed. Reporting the claim without this would overstate; changing the claim would
+// be rewriting the client document. Both are given, side by side.
+const holdOwner = {};
+for (const h of list(holds, 'holds')) if (h.decision) holdOwner[h.decision] = h.owner ?? '';
+const waitsOnClient = (owner) => /malawi post|client|mpc/i.test(owner ?? '');
+
+function dependsOn(fs_, ts) {
+  if (!fs_.length) return 'Not a software feature, so nothing in the build is outstanding.';
+  const codes = [...new Set(fs_.flatMap((f, i) => ts[i]?.heldBy ?? f.heldBy ?? []))];
+  const everyHeld = fs_.every((f) => f.held);
+  const everyExternal = fs_.every((f) => f.external);
+  const anyLicensed = fs_.some((f) => f.implementation === 'Licensed plugin');
+  const parts = [];
+  if (codes.length) {
+    const ours = codes.filter((c) => !waitsOnClient(holdOwner[c]));
+    const theirs = codes.filter((c) => waitsOnClient(holdOwner[c]));
+    if (theirs.length) parts.push(`Waiting on Malawi Post to confirm ${theirs.map((c) => `${c} (${holdOwner[c]})`).join(' and ')}.`);
+    if (ours.length) parts.push(`Waiting on a decision that is ours, not Malawi Post's: ${ours.map((c) => `${c} (${holdOwner[c] || 'owner not stated'})`).join(' and ')}.`);
+    parts.push(everyHeld
+      ? 'Every feature behind this answer is waiting on that decision; each is built the way the specification recommends in the meantime.'
+      : 'Some of the features behind this answer are waiting on that decision; the others are finished.');
+  }
+  if (everyExternal) parts.push('This answer rests entirely on a stand-in for an outside service, so it can be shown but not yet proved against the real one.');
+  else if (fs_.some((f) => f.external)) parts.push('Part of this answer rests on a stand-in for an outside service.');
+  if (anyLicensed) parts.push('One of the features behind it is a third-party product that has not been bought yet.');
+  if (!parts.length) return 'Nothing outstanding — the features behind this answer are finished and wait on no one.';
+  return parts.join(' ');
+}
 
 const mpc = requirements.filter((r) => r.client === 'MPC');
 const requirementRows = mpc.map((r) => {
@@ -138,6 +195,7 @@ const requirementRows = mpc.map((r) => {
     priority: r.clientPriority === 'Must' ? 'Must have' : (r.clientPriority ?? ''),
     whoFor: r.actor ?? '',
     ourAnswer: plainStatus[r.status] ?? r.status ?? '',
+    dependsOn: dependsOn(fs_, ts),
     how,
     features: names.join('\n'),
     featureCount: fs_.length,

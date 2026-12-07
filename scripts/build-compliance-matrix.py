@@ -15,6 +15,8 @@ d = json.load(open(DATA))
 import os
 AREA_EV = '/tmp/claude-0/dep-by-area.json'
 area_ev = json.load(open(AREA_EV)) if os.path.exists(AREA_EV) else []
+CONTENT_EV = '/tmp/claude-0/dep-content-by-area.json'
+content_ev = json.load(open(CONTENT_EV)) if os.path.exists(CONTENT_EV) else {}
 
 ARIAL = 'Arial'
 HEAD_FILL = PatternFill('solid', fgColor='1F3864')
@@ -75,15 +77,19 @@ ws2 = wb.create_sheet('All 434 features')
 head2 = ['Reference', 'Business area', 'Feature', 'What it is', 'Why it matters', 'Who uses it',
          'How this feature is met in the system', 'Verdict', 'How we checked it',
          'Conditions written for it', 'Conditions passing', 'Uses a stand-in for an outside service?',
-         'Open client decision', 'Planned release', 'Malawi Post requirements it helps meet',
-         'Which Malawi Post requirements']
-widths2 = [14, 30, 32, 60, 46, 26, 80, 24, 56, 11, 11, 20, 14, 13, 13, 40]
+         'Open client decision', 'Planned release',
+         'Can you see it working on the demo site today?',
+         'Malawi Post requirements it helps meet', 'Which Malawi Post requirements']
+widths2 = [14, 30, 32, 60, 46, 26, 80, 24, 56, 11, 11, 20, 14, 13, 56, 13, 40]
 rows2 = [[f['id'], f['area'], f['name'], f['whatItIs'], f['whyItMatters'], f['whoUsesIt'],
           f['howComplied'], f['verdict'], f['howChecked'], f['conditions'], f['conditionsPassing'],
-          f['standIn'], f['openDecision'], f['whenDelivered'], f['malawiRequirements'],
-          f['malawiRequirementList']]
+          f['standIn'], f['openDecision'], f['whenDelivered'], f.get('liveDemo', 'Not measured'),
+          f['malawiRequirements'], f['malawiRequirementList']]
          for f in d['featureRows']]
-write_table(ws2, head2, widths2, rows2, wrap_cols=(4, 5, 7, 9, 16))
+write_table(ws2, head2, widths2, rows2, wrap_cols=(4, 5, 7, 9, 15, 17))
+for r in range(2, 2 + len(rows2)):
+    v = str(ws2.cell(row=r, column=15).value)
+    ws2.cell(row=r, column=15).fill = GREEN if v.startswith('Mostly') else (AMBER if v.startswith('Partly') else GREY)
 for r in range(2, 2 + len(rows2)):
     v = ws2.cell(row=r, column=8).value
     ws2.cell(row=r, column=8).fill = GREEN if v == 'Built and checked' else (AMBER if 'decision' in str(v) else GREY)
@@ -92,18 +98,27 @@ n_feat = len(rows2)
 # ---------------------------------------------------------------- sheet 4: Malawi Post
 ws3 = wb.create_sheet('Malawi Post requirements')
 head3 = ['Reference', 'Requirement number', 'Area of the business', 'What Malawi Post asked for',
-         'Priority', 'Who it is for', 'Our answer', 'How we meet it',
+         'Priority', 'Who it is for', 'Our answer',
+         'Is anything still outstanding behind this answer, and who is it waiting on?',
+         'How we meet it',
          'Features that deliver it', 'How we checked it', 'Conditions behind it', 'Conditions passing',
          'Why Malawi Post asked for it']
-widths3 = [16, 13, 30, 76, 11, 18, 34, 86, 40, 56, 11, 11, 56]
+widths3 = [16, 13, 30, 76, 11, 18, 34, 86, 86, 40, 56, 11, 11, 56]
 rows3 = [[r['id'], r['frId'], r['domain'], r['askedFor'], r['priority'], r['whoFor'], r['ourAnswer'],
-          r['how'], r['features'], r['checked'], r['conditions'], r['conditionsPassing'], r['whyAsked']]
+          r.get('dependsOn', ''), r['how'], r['features'], r['checked'], r['conditions'],
+          r['conditionsPassing'], r['whyAsked']]
          for r in d['requirementRows']]
-write_table(ws3, head3, widths3, rows3, wrap_cols=(4, 8, 9, 10, 13))
+write_table(ws3, head3, widths3, rows3, wrap_cols=(4, 8, 9, 10, 11, 14))
+for r in range(2, 2 + len(rows3)):
+    v = str(ws3.cell(row=r, column=8).value)
+    ws3.cell(row=r, column=8).fill = (
+        GREEN if v.startswith('Nothing outstanding')
+        else GREY if v.startswith('Not a software') else AMBER)
 for r in range(2, 2 + len(rows3)):
     v = str(ws3.cell(row=r, column=7).value)
     ws3.cell(row=r, column=7).fill = GREEN if v.startswith('Yes — fully') else (GREY if v.startswith('Delivered as a project') else AMBER)
 n_req = len(rows3)
+dep_col = 8
 
 # ---------------------------------------------------------------- sheet 1: read me
 rm = wb.create_sheet('Read me first', 0)
@@ -144,6 +159,43 @@ r = line(r, 'All 434 features', f'{n_feat} rows',
 r = line(r, 'Malawi Post requirements', f'{n_req} rows',
          "One row per written requirement from Malawi Post: their words, our answer, how we meet it, "
          "and which features deliver it.")
+r += 1
+
+rm.cell(row=r, column=1, value='The one thing to understand before reading the other sheets').font = SUB_FONT
+r += 1
+r = line(r, 'Built is not the same as loaded with examples', None,
+         'A feature can be completely built and still show you an empty screen. The demo site starts '
+         'with a product catalogue, staff accounts, roles, prices and settings loaded — but with no '
+         'orders, payments, deliveries, support tickets, discounts or returns in it. So the screens '
+         'that list those things are correct and working, and empty, because nothing has been put '
+         'through them yet.', fill=AMBER)
+r = line(r, 'Which is why there are two separate columns', None,
+         'On the features sheet, "Verdict" answers "is it built and does it pass its own written '
+         'tests?". "Can you see it working on the demo site today?" answers the different and equally '
+         'fair question "if I log in right now, is there anything on the screen?". Read both. A row '
+         'can honestly say "Built and checked" and "nothing loaded yet" at the same time.', fill=AMBER)
+r = line(r, 'What that means for a demonstration', None,
+         'Areas that hold configuration — payment methods, carriers, templates, roles, audit records, '
+         'the returns rulebook — demonstrate well today. Areas that list transactions — orders, '
+         'payments, deliveries, tracking, tickets, promotions — will look empty until example '
+         'records are loaded. Loading them is a data task, not new software.', fill=AMBER)
+r += 1
+
+rm.cell(row=r, column=1, value='An honesty check we ran on our own answers').font = SUB_FONT
+r += 1
+r = line(r, 'Read the "Our answer" column together with the one next to it', None,
+         'The "Our answer" column reproduces, word for word, the answer our own compliance document '
+         'gives Malawi Post. It has not been edited here. But a review of those answers found that '
+         'they were not labelled even-handedly: where a business decision was still open and that '
+         'decision belonged to Malawi Post, we said so openly; where the still-open decision belonged '
+         'to us, we tended to answer a plain "fully met" and say nothing. Both are genuine open '
+         'decisions, and a reader deserves to see both.', fill=AMBER)
+r = line(r, 'So every answer now carries what it rests on', None,
+         'The column beside "Our answer" states, for every requirement, whether anything behind that '
+         'answer is still outstanding and who it is waiting on — us or Malawi Post. The owner of each '
+         'open decision is the one named in the specification, not our guess. Where nothing is '
+         'outstanding, it says so. This is the column to read if you want to know what is really '
+         'finished.', fill=AMBER)
 r += 1
 
 rm.cell(row=r, column=1, value='What the words in the "Verdict" column mean').font = SUB_FONT
@@ -195,6 +247,14 @@ counts = [
     ('Malawi Post requirements delivered as a project service, not software',
      f"=COUNTIF('Malawi Post requirements'!G2:G{n_req + 1},\"Delivered as a project service*\")", 'Our answer column'),
     ('Malawi Post requirements marked "Must have"', f"=COUNTIF('Malawi Post requirements'!E2:E{n_req + 1},\"Must have\")", 'Priority column'),
+    ('Malawi Post requirements with nothing outstanding behind them',
+     f"=COUNTIF('Malawi Post requirements'!H2:H{n_req + 1},\"Nothing outstanding*\")", 'Outstanding column'),
+    ('Malawi Post requirements waiting on a decision that is ours',
+     f"=COUNTIF('Malawi Post requirements'!H2:H{n_req + 1},\"*that is ours*\")", 'Outstanding column'),
+    ('Malawi Post requirements waiting on Malawi Post',
+     f"=COUNTIF('Malawi Post requirements'!H2:H{n_req + 1},\"Waiting on Malawi Post*\")", 'Outstanding column'),
+    ('Malawi Post requirements resting entirely on a stand-in for an outside service',
+     f"=COUNTIF('Malawi Post requirements'!H2:H{n_req + 1},\"This answer rests entirely*\")", 'Outstanding column'),
     ('Demo logins listed', f"=COUNTA('Logins and what they do'!A2:A{n_log + 1})", 'Logins sheet'),
     ('Demo logins that worked on the live site', f"=COUNTIF('Logins and what they do'!G2:G{n_log + 1},\"Yes\")", 'Logins sheet'),
 ]
@@ -219,10 +279,28 @@ r = line(r, 'Every login tested on the live site', None,
          'All 35 demo logins were signed in to the live site, and each was asked for a page from each of '
          'the 24 business areas. The result per login is in the last three columns of the logins sheet.')
 r = line(r, 'Every page request tested on the live site', None,
-         '1,050 different page requests were sent to the live site. 1,044 answered correctly — either with '
-         'their information, or by properly refusing someone who is not entitled to see it. 6 returned an '
-         'error instead of a polite refusal when asked without the details they need; no screen in the '
-         'prototype uses those 6, so no user meets them. They are listed as an open item.')
+         'Every page the software can answer was requested from the live site — see the table lower down '
+         'for the result by business area, and read both of its counts. Nearly all of them answered '
+         'correctly; far fewer had example information on them, for the reason explained at the top of '
+         'this sheet. Six pages returned an error instead of a polite refusal when asked without the '
+         'details they need; no screen in the prototype uses those six, so no user meets them, and they '
+         'are carried as an open item.')
+r = line(r, 'Reviewed by a product owner and a business analyst', None,
+         'Two independent reviews were run against the live site, one judging whether each business area '
+         'could be demonstrated to a client and one auditing the Malawi Post answers for overstatement. '
+         'What they found is reflected in these sheets, including where it was unflattering.')
+r = line(r, 'Two different measures of the same site, and why they disagree', None,
+         'Asked mechanically — does the page carry any record or setting? — 645 of 1,050 pages showed '
+         'something. Judged by a product owner against what a client would accept as the feature '
+         'genuinely working, only about a quarter of the pages sampled would pass. Both are honest; they '
+         'ask different questions. The mechanical count is generous: a page listing settings counts as '
+         'full even where the feature is really about listing orders. Where the two disagree, trust the '
+         'stricter one for demonstration planning.', fill=AMBER)
+r = line(r, 'Limits of the page-by-page measure', None,
+         'It was taken in one pass as an administrator. Pages that hold an individual customer\'s own '
+         'records therefore read as empty, because an administrator has none. Counting of outright '
+         'errors in that long pass was also unreliable; a separate careful re-test, signing in afresh '
+         'for each page, established the real figure as six.')
 r = line(r, 'What this is not', None,
          'This is a working prototype, not the finished product. It keeps its information in memory rather '
          'than in a database, so the live site forgets everything when it restarts, and signing in can be '
@@ -242,28 +320,38 @@ if area_ev:
     rm.cell(row=r, column=1, value='What the live site answered, business area by business area').font = SUB_FONT
     r += 1
     r = line(r, None, None,
-             'Every page request the software can answer was sent to the live site and the answer recorded. '
-             '"Answered correctly" counts both a page that returned its information and a page that properly '
-             'refused someone not entitled to see it — a refusal is the feature working, not failing.')
+             'Every page the software can answer was requested from the live site and the answer recorded. '
+             'Two different counts are given, because they answer two different questions. "Answered '
+             'correctly" counts a page that worked — whether it returned information or properly refused '
+             'someone not entitled to see it. "Showed real information" counts only the pages that actually '
+             'had something on them; the difference is pages that work but have no example records loaded.')
     hdr2 = r
-    for i, t in enumerate(['Business area', 'Answered', 'Checked'], start=1):
-        c = rm.cell(row=hdr2, column=i, value=t); c.font = HEAD_FONT; c.fill = HEAD_FILL
+    for i, t in enumerate(['Business area', 'Answered correctly', 'Showed real information', 'Pages checked'], start=1):
+        c = rm.cell(row=hdr2, column=i, value=t)
+        c.font = HEAD_FONT; c.fill = HEAD_FILL
+        c.alignment = Alignment(vertical='center', wrap_text=True)
+    rm.column_dimensions['D'].width = 14
+    rm.row_dimensions[hdr2].height = 30
     r += 1
     first_data = r
     for a in area_ev:
+        cv = content_ev.get(a['code'], {})
         rm.cell(row=r, column=1, value=a['name']).font = BODY
         rm.cell(row=r, column=2, value=a['served']).font = BODY
-        rm.cell(row=r, column=3, value=a['total']).font = BODY
-        fill = GREEN if a['served'] == a['total'] else AMBER
-        for col in (1, 2, 3):
+        rm.cell(row=r, column=3, value=cv.get('content', 'not measured')).font = BODY
+        rm.cell(row=r, column=4, value=a['total']).font = BODY
+        shown = cv.get('content')
+        for col in (1, 2, 3, 4):
             cell = rm.cell(row=r, column=col)
             cell.border = BOX; cell.alignment = BODY_WRAP
-            if col > 1:
-                cell.fill = fill
+        rm.cell(row=r, column=2).fill = GREEN if a['served'] == a['total'] else AMBER
+        if isinstance(shown, int):
+            share = shown / a['total'] if a['total'] else 0
+            rm.cell(row=r, column=3).fill = GREEN if share >= 0.6 else (AMBER if shown else GREY)
         r += 1
     rm.cell(row=r, column=1, value='All business areas').font = Font(name=ARIAL, size=10, bold=True)
-    for col, f in ((2, f'=SUM(B{first_data}:B{r - 1})'), (3, f'=SUM(C{first_data}:C{r - 1})')):
-        c = rm.cell(row=r, column=col, value=f)
+    for col, letter in ((2, 'B'), (3, 'C'), (4, 'D')):
+        c = rm.cell(row=r, column=col, value=f'=SUM({letter}{first_data}:{letter}{r - 1})')
         c.font = Font(name=ARIAL, size=10, bold=True); c.border = BOX; c.number_format = '#,##0'
     rm.cell(row=r, column=1).border = BOX
     r += 2
