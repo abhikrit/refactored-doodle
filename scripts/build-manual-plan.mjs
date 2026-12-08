@@ -45,11 +45,18 @@ for (const f of features) {
   }
 }
 
+// A specialist who cannot open the administration area cannot demonstrate it. Which logins hold
+// Security.AccessAdminPanel is measured by scripts/probe-admin-access.mjs rather than assumed, and
+// a login without it is passed over in the ranking below. (The refusal itself is the permission
+// system working; it is shown once, on its own page, not on 36 pages of a chapter.)
+const adminAccess = read('trace/admin-access.json');
+const canOpenAdmin = (e) => adminAccess[e]?.admin === true;
+
 const OWNER = {};
 for (const code of Object.keys(areaById)) {
   const t = NAMED[code] ?? {};
   const ranked = Object.entries(t).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  const specialist = ranked.find(([e]) => e !== FALLBACK);
+  const specialist = ranked.find(([e]) => e !== FALLBACK && canOpenAdmin(e));
   OWNER[code] = specialist
     ? { email: specialist[0], named: specialist[1], admin: t[FALLBACK] ?? 0,
         basis: `named by ${specialist[1]} of this module's ${MODULE_FEATURES[code] ?? 0} features` }

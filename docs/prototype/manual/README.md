@@ -14,7 +14,7 @@ Published manual (screenshots included): <https://claude.ai/artifact/PczjKzuv8tJ
 |---|---|
 | Pages in the manual | 312 |
 | Pages with a screenshot | 306 |
-| People who sign in | 15 |
+| People who sign in | 14 |
 | Modules reached | 24 of 24 |
 | Pages paired to a verified specification screen row | 113 |
 | Malawi Post requirements in the register | 411 (350 numbered FR-001…FR-350) |
@@ -30,7 +30,7 @@ Published manual (screenshots included): <https://claude.ai/artifact/PczjKzuv8tJ
 | Part | Where it comes from |
 |---|---|
 | The list of pages | `trace/test-routes.json` — the routes the router actually declares |
-| Who demonstrates a page | storefront → shopper, seller portal → seller, outlet → counter agent; an admin page goes to the member of staff the specification's own "who uses it" wording names most often across that module's features. The platform administrator is left out of that ranking because the specification names it on nearly every feature, which makes it an uninformative signal; it keeps the native nopCommerce admin screens, which the screen register places in no module. |
+| Who demonstrates a page | storefront → shopper, seller portal → seller, outlet → counter agent; an admin page goes to the member of staff the specification's own "who uses it" wording names most often across that module's features. The platform administrator is left out of that ranking because the specification names it on nearly every feature, which makes it an uninformative signal; it keeps the native nopCommerce admin screens, which the screen register places in no module. A login that cannot open the administration area is passed over: which logins hold `Security.AccessAdminPanel` is measured by `scripts/probe-admin-access.mjs`, not assumed. |
 | The order of the steps | the shopper's chapter follows the journey (find → look → cart → pay → follow the parcel → account); every other chapter follows the specification's own seven delivery stages, then module, then route |
 | What a page is for | the §11.1 screen row where the pairing in `packages/web/src/ui/nop/screen-map.js` has been verified by hand; otherwise the module, stated as unpaired |
 | What the features do | `whatItDoes`, `summary`, `whoUsesIt` from `packages/shared/data/features.json` |
@@ -39,6 +39,18 @@ Published manual (screenshots included): <https://claude.ai/artifact/PczjKzuv8tJ
 
 Nothing in the manual is hand-written prose about a feature. Every sentence is assembled from the
 registries, so re-running the generators after a specification change regenerates the manual.
+
+## A correction worth recording
+
+The first run gave five modules (PLT, IAM, ORD, DOC, SEC) to the External Auditor, because the
+specification's "who uses it" wording names an auditor more often than any other specialist for
+them. The Auditor role does not hold `Security.AccessAdminPanel`, so all 36 of those pages captured
+the same "Access denied" screen — the permission system working correctly, and a useless
+demonstration. Admin access is now measured per login (`trace/admin-access.json`: 27 of the 35
+logins hold it; `buyer`, `export.buyer`, `company.buyer`, `approver`, `courier.one`, `courier.two`,
+`auditor` and `programme` do not) and a login without it is passed over when choosing who
+demonstrates a module. Those 36 pages moved to the Compliance Officer, Finance Officer, Support
+Agent and Logistics Officer and were captured again. All 306 screenshots are now distinct images.
 
 ## What it does not claim
 

@@ -73,7 +73,12 @@ let trackingNumber = null;
 let journeyPack = 'MPC';
 let journeyNote = '';
 
-try {
+if (process.env.ORDER_NUMBER) {
+  // a delta run: the demonstration order already exists, so it is reused rather than placing another
+  orderNumber = process.env.ORDER_NUMBER;
+  trackingNumber = process.env.TRACKING_NUMBER ?? null;
+  note(`reusing order ${orderNumber} / ${trackingNumber}`);
+} else try {
   await signIn('buyer@example.com');
   await page.goto(`${BASE}/search?pageSize=24`, { waitUntil: 'networkidle' });
   const cards = page.locator('article');
@@ -156,7 +161,7 @@ try {
 }
 
 // dispatch it, so the tracking pages have something real to show
-if (orderNumber) {
+if (orderNumber && !process.env.ORDER_NUMBER) {
   try {
     await signIn('admin@example.com');
     const existing = await api('/api/logistics/shipments');

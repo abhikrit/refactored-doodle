@@ -1,0 +1,142 @@
+{
+ "buyer@example.com": {
+  "admin": false,
+  "chars": 274
+ },
+ "export.buyer@example.com": {
+  "admin": false,
+  "chars": 304
+ },
+ "company.buyer@example.com": {
+  "admin": false,
+  "chars": 297
+ },
+ "approver@example.com": {
+  "admin": false,
+  "chars": 294
+ },
+ "admin@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "config.approver@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "config.approver2@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "catalogue@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "finance@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "finance.approver@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "logistics@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "courier.one@example.com": {
+  "admin": false,
+  "chars": 277
+ },
+ "courier.two@example.com": {
+  "admin": false,
+  "chars": 277
+ },
+ "support@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "support.manager@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "auditor@example.com": {
+  "admin": false,
+  "chars": 273
+ },
+ "operations@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "compliance@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "privacy@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "risk@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "procurement@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "seller@example.com": {
+  "admin": true,
+  "chars": 1662
+ },
+ "security@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "marketing@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "programme@example.com": {
+  "admin": false,
+  "chars": 277
+ },
+ "stock@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "warehouse@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "quality@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "agency.admin@example.com": {
+  "admin": true,
+  "chars": 1612
+ },
+ "agency.officer@example.com": {
+  "admin": true,
+  "chars": 1612
+ },
+ "agency.admin2@example.com": {
+  "admin": true,
+  "chars": 1612
+ },
+ "content@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "content.approver@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "marketing2@example.com": {
+  "admin": true,
+  "chars": 1717
+ },
+ "agent.lilongwe@example.com": {
+  "admin": true,
+  "chars": 1717
+ }
+}
