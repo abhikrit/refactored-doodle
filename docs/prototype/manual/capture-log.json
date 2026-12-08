@@ -1,0 +1,2824 @@
+{
+ "base": "http://127.0.0.1:4000",
+ "pack": "MPC",
+ "journeyNote": "",
+ "orderNumber": "MP-2026-000002",
+ "trackingNumber": "MW79622693MW",
+ "sampleRecords": {
+  "id": {
+   "product": 2001,
+   "manufacturer": 201,
+   "vendor": 201
+  },
+  "categoryId": 21,
+  "systemName": "producer-story-chikondi",
+  "orderNumber": "MP-2026-000002",
+  "trackingNumber": "MW79622693MW"
+ },
+ "pages": [
+  {
+   "order": 1,
+   "route": "/ask-us",
+   "url": "/ask-us",
+   "email": "buyer@example.com",
+   "shot": "shots/001.jpg",
+   "status": 200,
+   "chars": 345
+  },
+  {
+   "order": 2,
+   "route": "/offline",
+   "url": "/offline",
+   "email": "buyer@example.com",
+   "shot": "shots/002.jpg",
+   "status": 200,
+   "chars": 87
+  },
+  {
+   "order": 3,
+   "route": "/use-on-your-phone",
+   "url": "/use-on-your-phone",
+   "email": "buyer@example.com",
+   "shot": "shots/003.jpg",
+   "status": 200,
+   "chars": 594
+  },
+  {
+   "order": 4,
+   "route": "/seller/notifications",
+   "url": "/seller/notifications",
+   "email": "buyer@example.com",
+   "shot": "shots/004.jpg",
+   "status": 200,
+   "chars": 274
+  },
+  {
+   "order": 5,
+   "route": "*",
+   "email": "buyer@example.com",
+   "shot": null,
+   "status": "not captured",
+   "why": "the catch-all route, not a page of its own"
+  },
+  {
+   "order": 6,
+   "route": "/",
+   "url": "/",
+   "email": "buyer@example.com",
+   "shot": "shots/006.jpg",
+   "status": 200,
+   "chars": 2394
+  },
+  {
+   "order": 7,
+   "route": "/apply-to-sell",
+   "url": "/apply-to-sell",
+   "email": "buyer@example.com",
+   "shot": "shots/007.jpg",
+   "status": 200,
+   "chars": 1052
+  },
+  {
+   "order": 8,
+   "route": "/cart",
+   "url": "/cart",
+   "email": "buyer@example.com",
+   "shot": "shots/008.jpg",
+   "status": 200,
+   "chars": 1028
+  },
+  {
+   "order": 9,
+   "route": "/category/:categoryId",
+   "url": "/category/21",
+   "email": "buyer@example.com",
+   "shot": "shots/009.jpg",
+   "status": 200,
+   "chars": 2420
+  },
+  {
+   "order": 10,
+   "route": "/checkout",
+   "url": "/checkout",
+   "email": "buyer@example.com",
+   "shot": "shots/010.jpg",
+   "status": 200,
+   "chars": 1738
+  },
+  {
+   "order": 11,
+   "route": "/compare",
+   "url": "/compare",
+   "email": "buyer@example.com",
+   "shot": "shots/011.jpg",
+   "status": 200,
+   "chars": 1037
+  },
+  {
+   "order": 12,
+   "route": "/cookie-settings",
+   "url": "/cookie-settings",
+   "email": "buyer@example.com",
+   "shot": "shots/012.jpg",
+   "status": 200,
+   "chars": 1353
+  },
+  {
+   "order": 13,
+   "route": "/customer/accept-terms",
+   "url": "/customer/accept-terms",
+   "email": "buyer@example.com",
+   "shot": "shots/013.jpg",
+   "status": 200,
+   "chars": 1032
+  },
+  {
+   "order": 14,
+   "route": "/documents/verify/:verificationCode",
+   "email": "buyer@example.com",
+   "shot": null,
+   "status": "not captured",
+   "why": "the prototype holds no sample record to put in :verificationCode"
+  },
+  {
+   "order": 15,
+   "route": "/in-numbers",
+   "url": "/in-numbers",
+   "email": "buyer@example.com",
+   "shot": "shots/015.jpg",
+   "status": 200,
+   "chars": 237
+  },
+  {
+   "order": 16,
+   "route": "/login",
+   "url": "/login",
+   "email": "buyer@example.com",
+   "shot": "shots/016.jpg",
+   "status": 200,
+   "chars": 1316
+  },
+  {
+   "order": 17,
+   "route": "/manufacturer/:id",
+   "url": "/manufacturer/201",
+   "email": "buyer@example.com",
+   "shot": "shots/017.jpg",
+   "status": 200,
+   "chars": 1217
+  },
+  {
+   "order": 18,
+   "route": "/order-completed",
+   "url": "/order-completed",
+   "email": "buyer@example.com",
+   "shot": "shots/018.jpg",
+   "status": 200,
+   "chars": 1037
+  },
+  {
+   "order": 19,
+   "route": "/order-status",
+   "url": "/order-status",
+   "email": "buyer@example.com",
+   "shot": "shots/019.jpg",
+   "status": 200,
+   "chars": 1035
+  },
+  {
+   "order": 20,
+   "route": "/payment-status/:orderNumber",
+   "url": "/payment-status/MP-2026-000002",
+   "email": "buyer@example.com",
+   "shot": "shots/020.jpg",
+   "status": 200,
+   "chars": 1306
+  },
+  {
+   "order": 21,
+   "route": "/payment/instructions/:orderNumber",
+   "url": "/payment/instructions/MP-2026-000002",
+   "email": "buyer@example.com",
+   "shot": "shots/021.jpg",
+   "status": 200,
+   "chars": 1503
+  },
+  {
+   "order": 22,
+   "route": "/payment/mobile/:providerRef",
+   "email": "buyer@example.com",
+   "shot": null,
+   "status": "not captured",
+   "why": "the prototype holds no sample record to put in :providerRef"
+  },
+  {
+   "order": 23,
+   "route": "/product/:id",
+   "url": "/product/2001",
+   "email": "buyer@example.com",
+   "shot": "shots/023.jpg",
+   "status": 200,
+   "chars": 2267
+  },
+  {
+   "order": 24,
+   "route": "/register",
+   "url": "/register",
+   "email": "buyer@example.com",
+   "shot": "shots/024.jpg",
+   "status": 200,
+   "chars": 1158
+  },
+  {
+   "order": 25,
+   "route": "/search",
+   "url": "/search",
+   "email": "buyer@example.com",
+   "shot": "shots/025.jpg",
+   "status": 200,
+   "chars": 3840
+  },
+  {
+   "order": 26,
+   "route": "/search-everything",
+   "url": "/search-everything",
+   "email": "buyer@example.com",
+   "shot": "shots/026.jpg",
+   "status": 200,
+   "chars": 1548
+  },
+  {
+   "order": 27,
+   "route": "/services",
+   "url": "/services",
+   "email": "buyer@example.com",
+   "shot": "shots/027.jpg",
+   "status": 200,
+   "chars": 1333
+  },
+  {
+   "order": 28,
+   "route": "/support/ask",
+   "url": "/support/ask",
+   "email": "buyer@example.com",
+   "shot": "shots/028.jpg",
+   "status": 200,
+   "chars": 1241
+  },
+  {
+   "order": 29,
+   "route": "/support/contact",
+   "url": "/support/contact",
+   "email": "buyer@example.com",
+   "shot": "shots/029.jpg",
+   "status": 200,
+   "chars": 1035
+  },
+  {
+   "order": 30,
+   "route": "/support/help-centre",
+   "url": "/support/help-centre",
+   "email": "buyer@example.com",
+   "shot": "shots/030.jpg",
+   "status": 200,
+   "chars": 1292
+  },
+  {
+   "order": 31,
+   "route": "/t/:systemName",
+   "url": "/t/producer-story-chikondi",
+   "email": "buyer@example.com",
+   "shot": "shots/031.jpg",
+   "status": 200,
+   "chars": 1214
+  },
+  {
+   "order": 32,
+   "route": "/tag/:id",
+   "email": "buyer@example.com",
+   "shot": null,
+   "status": "not captured",
+   "why": "the prototype holds no sample record to put in :id"
+  },
+  {
+   "order": 33,
+   "route": "/track/:trackingNumber",
+   "url": "/track/MW79622693MW",
+   "email": "buyer@example.com",
+   "shot": "shots/033.jpg",
+   "status": 200,
+   "chars": 1201
+  },
+  {
+   "order": 34,
+   "route": "/track/share/:token",
+   "email": "buyer@example.com",
+   "shot": null,
+   "status": "not captured",
+   "why": "the prototype holds no sample record to put in :token"
+  },
+  {
+   "order": 35,
+   "route": "/vendor/:id",
+   "url": "/vendor/201",
+   "email": "buyer@example.com",
+   "shot": "shots/035.jpg",
+   "status": 200,
+   "chars": 1166
+  },
+  {
+   "order": 36,
+   "route": "/account/channels",
+   "url": "/account/channels",
+   "email": "buyer@example.com",
+   "shot": "shots/036.jpg",
+   "status": 200,
+   "chars": 1210
+  },
+  {
+   "order": 37,
+   "route": "/account/finance-consents",
+   "url": "/account/finance-consents",
+   "email": "buyer@example.com",
+   "shot": "shots/037.jpg",
+   "status": 200,
+   "chars": 828
+  },
+  {
+   "order": 38,
+   "route": "/account/finance-referrals",
+   "url": "/account/finance-referrals",
+   "email": "buyer@example.com",
+   "shot": "shots/038.jpg",
+   "status": 200,
+   "chars": 902
+  },
+  {
+   "order": 39,
+   "route": "/account/insurance",
+   "url": "/account/insurance",
+   "email": "buyer@example.com",
+   "shot": "shots/039.jpg",
+   "status": 200,
+   "chars": 967
+  },
+  {
+   "order": 40,
+   "route": "/account/bookings",
+   "url": "/account/bookings",
+   "email": "buyer@example.com",
+   "shot": "shots/040.jpg",
+   "status": 200,
+   "chars": 1056
+  },
+  {
+   "order": 41,
+   "route": "/account/downloads",
+   "url": "/account/downloads",
+   "email": "buyer@example.com",
+   "shot": "shots/041.jpg",
+   "status": 200,
+   "chars": 969
+  },
+  {
+   "order": 42,
+   "route": "/account/service-orders",
+   "url": "/account/service-orders",
+   "email": "buyer@example.com",
+   "shot": "shots/042.jpg",
+   "status": 200,
+   "chars": 981
+  },
+  {
+   "order": 43,
+   "route": "/account/vouchers",
+   "url": "/account/vouchers",
+   "email": "buyer@example.com",
+   "shot": "shots/043.jpg",
+   "status": 200,
+   "chars": 1093
+  },
+  {
+   "order": 44,
+   "route": "/account",
+   "url": "/account",
+   "email": "buyer@example.com",
+   "shot": "shots/044.jpg",
+   "status": 200,
+   "chars": 1791
+  },
+  {
+   "order": 45,
+   "route": "/account/account-manager",
+   "url": "/account/account-manager",
+   "email": "buyer@example.com",
+   "shot": "shots/045.jpg",
+   "status": 200,
+   "chars": 1762
+  },
+  {
+   "order": 46,
+   "route": "/account/activity",
+   "url": "/account/activity",
+   "email": "buyer@example.com",
+   "shot": "shots/046.jpg",
+   "status": 200,
+   "chars": 1964
+  },
+  {
+   "order": 47,
+   "route": "/account/addresses",
+   "url": "/account/addresses",
+   "email": "buyer@example.com",
+   "shot": "shots/047.jpg",
+   "status": 200,
+   "chars": 1782
+  },
+  {
+   "order": 48,
+   "route": "/account/applications",
+   "url": "/account/applications",
+   "email": "buyer@example.com",
+   "shot": "shots/048.jpg",
+   "status": 200,
+   "chars": 2192
+  },
+  {
+   "order": 49,
+   "route": "/account/approvals",
+   "url": "/account/approvals",
+   "email": "buyer@example.com",
+   "shot": "shots/049.jpg",
+   "status": 200,
+   "chars": 2238
+  },
+  {
+   "order": 50,
+   "route": "/account/cases",
+   "url": "/account/cases",
+   "email": "buyer@example.com",
+   "shot": "shots/050.jpg",
+   "status": 200,
+   "chars": 2190
+  },
+  {
+   "order": 51,
+   "route": "/account/company",
+   "url": "/account/company",
+   "email": "buyer@example.com",
+   "shot": "shots/051.jpg",
+   "status": 200,
+   "chars": 2203
+  },
+  {
+   "order": 52,
+   "route": "/account/contracts",
+   "url": "/account/contracts",
+   "email": "buyer@example.com",
+   "shot": "shots/052.jpg",
+   "status": 200,
+   "chars": 1980
+  },
+  {
+   "order": 53,
+   "route": "/account/dashboard",
+   "url": "/account/dashboard",
+   "email": "buyer@example.com",
+   "shot": "shots/053.jpg",
+   "status": 200,
+   "chars": 2271
+  },
+  {
+   "order": 54,
+   "route": "/account/documents",
+   "url": "/account/documents",
+   "email": "buyer@example.com",
+   "shot": "shots/054.jpg",
+   "status": 200,
+   "chars": 2591
+  },
+  {
+   "order": 55,
+   "route": "/account/feedback",
+   "url": "/account/feedback",
+   "email": "buyer@example.com",
+   "shot": "shots/055.jpg",
+   "status": 200,
+   "chars": 1957
+  },
+  {
+   "order": 56,
+   "route": "/account/history",
+   "url": "/account/history",
+   "email": "buyer@example.com",
+   "shot": "shots/056.jpg",
+   "status": 200,
+   "chars": 2049
+  },
+  {
+   "order": 57,
+   "route": "/account/notifications",
+   "url": "/account/notifications",
+   "email": "buyer@example.com",
+   "shot": "shots/057.jpg",
+   "status": 200,
+   "chars": 2388
+  },
+  {
+   "order": 58,
+   "route": "/account/orders",
+   "url": "/account/orders",
+   "email": "buyer@example.com",
+   "shot": "shots/058.jpg",
+   "status": 200,
+   "chars": 1888
+  },
+  {
+   "order": 59,
+   "route": "/account/orders/:orderNumber",
+   "url": "/account/orders/MP-2026-000002",
+   "email": "buyer@example.com",
+   "shot": "shots/059.jpg",
+   "status": 200,
+   "chars": 3359
+  },
+  {
+   "order": 60,
+   "route": "/account/orders/:orderNumber/report-a-problem",
+   "url": "/account/orders/MP-2026-000002/report-a-problem",
+   "email": "buyer@example.com",
+   "shot": "shots/060.jpg",
+   "status": 200,
+   "chars": 1227
+  },
+  {
+   "order": 61,
+   "route": "/account/preferences",
+   "url": "/account/preferences",
+   "email": "buyer@example.com",
+   "shot": "shots/061.jpg",
+   "status": 200,
+   "chars": 2077
+  },
+  {
+   "order": 62,
+   "route": "/account/privacy",
+   "url": "/account/privacy",
+   "email": "buyer@example.com",
+   "shot": "shots/062.jpg",
+   "status": 200,
+   "chars": 2530
+  },
+  {
+   "order": 63,
+   "route": "/account/proformas",
+   "url": "/account/proformas",
+   "email": "buyer@example.com",
+   "shot": "shots/063.jpg",
+   "status": 200,
+   "chars": 2261
+  },
+  {
+   "order": 64,
+   "route": "/account/quick-order",
+   "url": "/account/quick-order",
+   "email": "buyer@example.com",
+   "shot": "shots/064.jpg",
+   "status": 200,
+   "chars": 2325
+  },
+  {
+   "order": 65,
+   "route": "/account/quote-requests",
+   "url": "/account/quote-requests",
+   "email": "buyer@example.com",
+   "shot": "shots/065.jpg",
+   "status": 200,
+   "chars": 2530
+  },
+  {
+   "order": 66,
+   "route": "/account/rate-a-seller",
+   "url": "/account/rate-a-seller",
+   "email": "buyer@example.com",
+   "shot": "shots/066.jpg",
+   "status": 200,
+   "chars": 1763
+  },
+  {
+   "order": 67,
+   "route": "/account/returns",
+   "url": "/account/returns",
+   "email": "buyer@example.com",
+   "shot": "shots/067.jpg",
+   "status": 200,
+   "chars": 2226
+  },
+  {
+   "order": 68,
+   "route": "/account/returns/new/:orderNumber",
+   "url": "/account/returns/new/MP-2026-000002",
+   "email": "buyer@example.com",
+   "shot": "shots/068.jpg",
+   "status": 200,
+   "chars": 2172
+  },
+  {
+   "order": 69,
+   "route": "/account/rewards",
+   "url": "/account/rewards",
+   "email": "buyer@example.com",
+   "shot": "shots/069.jpg",
+   "status": 200,
+   "chars": 1815
+  },
+  {
+   "order": 70,
+   "route": "/account/saved-lists",
+   "url": "/account/saved-lists",
+   "email": "buyer@example.com",
+   "shot": "shots/070.jpg",
+   "status": 200,
+   "chars": 2230
+  },
+  {
+   "order": 71,
+   "route": "/account/saved-searches",
+   "url": "/account/saved-searches",
+   "email": "buyer@example.com",
+   "shot": "shots/071.jpg",
+   "status": 200,
+   "chars": 1929
+  },
+  {
+   "order": 72,
+   "route": "/account/search-history",
+   "url": "/account/search-history",
+   "email": "buyer@example.com",
+   "shot": "shots/072.jpg",
+   "status": 200,
+   "chars": 1728
+  },
+  {
+   "order": 73,
+   "route": "/account/statement",
+   "url": "/account/statement",
+   "email": "buyer@example.com",
+   "shot": "shots/073.jpg",
+   "status": 200,
+   "chars": 1723
+  },
+  {
+   "order": 74,
+   "route": "/account/tickets",
+   "url": "/account/tickets",
+   "email": "buyer@example.com",
+   "shot": "shots/074.jpg",
+   "status": 200,
+   "chars": 1756
+  },
+  {
+   "order": 75,
+   "route": "/account/tickets/rate/:token",
+   "email": "buyer@example.com",
+   "shot": null,
+   "status": "not captured",
+   "why": "the prototype holds no sample record to put in :token"
+  },
+  {
+   "order": 76,
+   "route": "/account/trade-application",
+   "url": "/account/trade-application",
+   "email": "buyer@example.com",
+   "shot": "shots/076.jpg",
+   "status": 200,
+   "chars": 2292
+  },
+  {
+   "order": 77,
+   "route": "/account/wallet",
+   "url": "/account/wallet",
+   "email": "buyer@example.com",
+   "shot": "shots/077.jpg",
+   "status": 200,
+   "chars": 2214
+  },
+  {
+   "order": 78,
+   "route": "/account/wishlist",
+   "url": "/account/wishlist",
+   "email": "buyer@example.com",
+   "shot": "shots/078.jpg",
+   "status": 200,
+   "chars": 1835
+  },
+  {
+   "order": 79,
+   "route": "/account/seller/finance",
+   "url": "/account/seller/finance",
+   "email": "seller@example.com",
+   "shot": "shots/079.jpg",
+   "status": 200,
+   "chars": 1302
+  },
+  {
+   "order": 80,
+   "route": "/account/seller/invoice-finance",
+   "url": "/account/seller/invoice-finance",
+   "email": "seller@example.com",
+   "shot": "shots/080.jpg",
+   "status": 200,
+   "chars": 1356
+  },
+  {
+   "order": 81,
+   "route": "/account/seller/repayments",
+   "url": "/account/seller/repayments",
+   "email": "seller@example.com",
+   "shot": "shots/081.jpg",
+   "status": 200,
+   "chars": 1235
+  },
+  {
+   "order": 82,
+   "route": "/account/seller/resources",
+   "url": "/account/seller/resources",
+   "email": "seller@example.com",
+   "shot": "shots/082.jpg",
+   "status": 200,
+   "chars": 1300
+  },
+  {
+   "order": 83,
+   "route": "/account/seller/service-orders",
+   "url": "/account/seller/service-orders",
+   "email": "seller@example.com",
+   "shot": "shots/083.jpg",
+   "status": 200,
+   "chars": 1492
+  },
+  {
+   "order": 84,
+   "route": "/account/seller/vouchers",
+   "url": "/account/seller/vouchers",
+   "email": "seller@example.com",
+   "shot": "shots/084.jpg",
+   "status": 200,
+   "chars": 1467
+  },
+  {
+   "order": 85,
+   "route": "/account/seller",
+   "url": "/account/seller",
+   "email": "seller@example.com",
+   "shot": "shots/085.jpg",
+   "status": 200,
+   "chars": 2165
+  },
+  {
+   "order": 86,
+   "route": "/account/seller/appeal",
+   "url": "/account/seller/appeal",
+   "email": "seller@example.com",
+   "shot": "shots/086.jpg",
+   "status": 200,
+   "chars": 2637
+  },
+  {
+   "order": 87,
+   "route": "/account/seller/commission-invoices",
+   "url": "/account/seller/commission-invoices",
+   "email": "seller@example.com",
+   "shot": "shots/087.jpg",
+   "status": 200,
+   "chars": 2167
+  },
+  {
+   "order": 88,
+   "route": "/account/seller/delivery-coverage",
+   "url": "/account/seller/delivery-coverage",
+   "email": "seller@example.com",
+   "shot": "shots/088.jpg",
+   "status": 200,
+   "chars": 2614
+  },
+  {
+   "order": 89,
+   "route": "/account/seller/documents",
+   "url": "/account/seller/documents",
+   "email": "seller@example.com",
+   "shot": "shots/089.jpg",
+   "status": 200,
+   "chars": 2258
+  },
+  {
+   "order": 90,
+   "route": "/account/seller/help",
+   "url": "/account/seller/help",
+   "email": "seller@example.com",
+   "shot": "shots/090.jpg",
+   "status": 200,
+   "chars": 2026
+  },
+  {
+   "order": 91,
+   "route": "/account/seller/locations",
+   "url": "/account/seller/locations",
+   "email": "seller@example.com",
+   "shot": "shots/091.jpg",
+   "status": 200,
+   "chars": 2775
+  },
+  {
+   "order": 92,
+   "route": "/account/seller/orders",
+   "url": "/account/seller/orders",
+   "email": "seller@example.com",
+   "shot": "shots/092.jpg",
+   "status": 200,
+   "chars": 2614
+  },
+  {
+   "order": 93,
+   "route": "/account/seller/payout-accounts",
+   "url": "/account/seller/payout-accounts",
+   "email": "seller@example.com",
+   "shot": "shots/093.jpg",
+   "status": 200,
+   "chars": 2839
+  },
+  {
+   "order": 94,
+   "route": "/account/seller/performance",
+   "url": "/account/seller/performance",
+   "email": "seller@example.com",
+   "shot": "shots/094.jpg",
+   "status": 200,
+   "chars": 2027
+  },
+  {
+   "order": 95,
+   "route": "/account/seller/quotes",
+   "url": "/account/seller/quotes",
+   "email": "seller@example.com",
+   "shot": "shots/095.jpg",
+   "status": 200,
+   "chars": 2243
+  },
+  {
+   "order": 96,
+   "route": "/account/seller/returns",
+   "url": "/account/seller/returns",
+   "email": "seller@example.com",
+   "shot": "shots/096.jpg",
+   "status": 200,
+   "chars": 2300
+  },
+  {
+   "order": 97,
+   "route": "/account/seller/staff",
+   "url": "/account/seller/staff",
+   "email": "seller@example.com",
+   "shot": "shots/097.jpg",
+   "status": 200,
+   "chars": 2686
+  },
+  {
+   "order": 98,
+   "route": "/account/seller/statements",
+   "url": "/account/seller/statements",
+   "email": "seller@example.com",
+   "shot": "shots/098.jpg",
+   "status": 200,
+   "chars": 2672
+  },
+  {
+   "order": 99,
+   "route": "/account/seller/terms",
+   "url": "/account/seller/terms",
+   "email": "seller@example.com",
+   "shot": "shots/099.jpg",
+   "status": 200,
+   "chars": 2280
+  },
+  {
+   "order": 100,
+   "route": "/account/seller/vacation",
+   "url": "/account/seller/vacation",
+   "email": "seller@example.com",
+   "shot": "shots/100.jpg",
+   "status": 200,
+   "chars": 2653
+  },
+  {
+   "order": 101,
+   "route": "/account/seller/verification",
+   "url": "/account/seller/verification",
+   "email": "seller@example.com",
+   "shot": "shots/101.jpg",
+   "status": 200,
+   "chars": 2450
+  },
+  {
+   "order": 102,
+   "route": "/field/round",
+   "url": "/field/round",
+   "email": "agent.lilongwe@example.com",
+   "shot": "shots/102.jpg",
+   "status": 200,
+   "chars": 100
+  },
+  {
+   "order": 103,
+   "route": "/outlet/vouchers",
+   "url": "/outlet/vouchers",
+   "email": "agent.lilongwe@example.com",
+   "shot": "shots/103.jpg",
+   "status": 200,
+   "chars": 396
+  },
+  {
+   "order": 104,
+   "route": "/admin/customers",
+   "url": "/admin/customers",
+   "email": "auditor@example.com",
+   "shot": "shots/104.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 105,
+   "route": "/admin/customers/access",
+   "url": "/admin/customers/access",
+   "email": "auditor@example.com",
+   "shot": "shots/105.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 106,
+   "route": "/admin/customers/business",
+   "url": "/admin/customers/business",
+   "email": "auditor@example.com",
+   "shot": "shots/106.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 107,
+   "route": "/admin/customers/privacy",
+   "url": "/admin/customers/privacy",
+   "email": "auditor@example.com",
+   "shot": "shots/107.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 108,
+   "route": "/admin/customers/security",
+   "url": "/admin/customers/security",
+   "email": "auditor@example.com",
+   "shot": "shots/108.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 109,
+   "route": "/admin/configuration/change-sets",
+   "url": "/admin/configuration/change-sets",
+   "email": "auditor@example.com",
+   "shot": "shots/109.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 110,
+   "route": "/admin/configuration/countries",
+   "url": "/admin/configuration/countries",
+   "email": "auditor@example.com",
+   "shot": "shots/110.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 111,
+   "route": "/admin/configuration/email-accounts",
+   "url": "/admin/configuration/email-accounts",
+   "email": "auditor@example.com",
+   "shot": "shots/111.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 112,
+   "route": "/admin/configuration/fiscal-calendar",
+   "url": "/admin/configuration/fiscal-calendar",
+   "email": "auditor@example.com",
+   "shot": "shots/112.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 113,
+   "route": "/admin/configuration/retention",
+   "url": "/admin/configuration/retention",
+   "email": "auditor@example.com",
+   "shot": "shots/113.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 114,
+   "route": "/admin/configuration/translation",
+   "url": "/admin/configuration/translation",
+   "email": "auditor@example.com",
+   "shot": "shots/114.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 115,
+   "route": "/admin/content/help",
+   "url": "/admin/content/help",
+   "email": "auditor@example.com",
+   "shot": "shots/115.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 116,
+   "route": "/admin/system/accessibility",
+   "url": "/admin/system/accessibility",
+   "email": "auditor@example.com",
+   "shot": "shots/116.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 117,
+   "route": "/admin/system/hosting",
+   "url": "/admin/system/hosting",
+   "email": "auditor@example.com",
+   "shot": "shots/117.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 118,
+   "route": "/admin/system/instance",
+   "url": "/admin/system/instance",
+   "email": "auditor@example.com",
+   "shot": "shots/118.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 119,
+   "route": "/admin/system/migration-runs",
+   "url": "/admin/system/migration-runs",
+   "email": "auditor@example.com",
+   "shot": "shots/119.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 120,
+   "route": "/admin/system/monitoring",
+   "url": "/admin/system/monitoring",
+   "email": "auditor@example.com",
+   "shot": "shots/120.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 121,
+   "route": "/admin/system/upgrade-runs",
+   "url": "/admin/system/upgrade-runs",
+   "email": "auditor@example.com",
+   "shot": "shots/121.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 122,
+   "route": "/admin/system/audit-trail",
+   "url": "/admin/system/audit-trail",
+   "email": "auditor@example.com",
+   "shot": "shots/122.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 123,
+   "route": "/admin/system/breaches",
+   "url": "/admin/system/breaches",
+   "email": "auditor@example.com",
+   "shot": "shots/123.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 124,
+   "route": "/admin/system/data-protection",
+   "url": "/admin/system/data-protection",
+   "email": "auditor@example.com",
+   "shot": "shots/124.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 125,
+   "route": "/admin/system/security-operations",
+   "url": "/admin/system/security-operations",
+   "email": "auditor@example.com",
+   "shot": "shots/125.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 126,
+   "route": "/admin/configuration/invoices",
+   "url": "/admin/configuration/invoices",
+   "email": "auditor@example.com",
+   "shot": "shots/126.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 127,
+   "route": "/admin/configuration/order-numbers",
+   "url": "/admin/configuration/order-numbers",
+   "email": "auditor@example.com",
+   "shot": "shots/127.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 128,
+   "route": "/admin/configuration/order-stages",
+   "url": "/admin/configuration/order-stages",
+   "email": "auditor@example.com",
+   "shot": "shots/128.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 129,
+   "route": "/admin/sales/contracts",
+   "url": "/admin/sales/contracts",
+   "email": "auditor@example.com",
+   "shot": "shots/129.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 130,
+   "route": "/admin/sales/current-carts",
+   "url": "/admin/sales/current-carts",
+   "email": "auditor@example.com",
+   "shot": "shots/130.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 131,
+   "route": "/admin/sales/holds",
+   "url": "/admin/sales/holds",
+   "email": "auditor@example.com",
+   "shot": "shots/131.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 132,
+   "route": "/admin/sales/letters-and-guarantees",
+   "url": "/admin/sales/letters-and-guarantees",
+   "email": "auditor@example.com",
+   "shot": "shots/132.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 133,
+   "route": "/admin/sales/order-changes",
+   "url": "/admin/sales/order-changes",
+   "email": "auditor@example.com",
+   "shot": "shots/133.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 134,
+   "route": "/admin/sales/programmes",
+   "url": "/admin/sales/programmes",
+   "email": "auditor@example.com",
+   "shot": "shots/134.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 135,
+   "route": "/admin/configuration/document-requirements",
+   "url": "/admin/configuration/document-requirements",
+   "email": "auditor@example.com",
+   "shot": "shots/135.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 136,
+   "route": "/admin/content/document-templates",
+   "url": "/admin/content/document-templates",
+   "email": "auditor@example.com",
+   "shot": "shots/136.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 137,
+   "route": "/admin/sales/documents",
+   "url": "/admin/sales/documents",
+   "email": "auditor@example.com",
+   "shot": "shots/137.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 138,
+   "route": "/admin/sales/export-papers",
+   "url": "/admin/sales/export-papers",
+   "email": "auditor@example.com",
+   "shot": "shots/138.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 139,
+   "route": "/admin/system/document-review",
+   "url": "/admin/system/document-review",
+   "email": "auditor@example.com",
+   "shot": "shots/139.jpg",
+   "status": 200,
+   "chars": 273
+  },
+  {
+   "order": 140,
+   "route": "/admin/configuration/eligibility",
+   "url": "/admin/configuration/eligibility",
+   "email": "operations@example.com",
+   "shot": "shots/140.jpg",
+   "status": 200,
+   "chars": 2818
+  },
+  {
+   "order": 141,
+   "route": "/admin/configuration/rules",
+   "url": "/admin/configuration/rules",
+   "email": "operations@example.com",
+   "shot": "shots/141.jpg",
+   "status": 200,
+   "chars": 2766
+  },
+  {
+   "order": 142,
+   "route": "/admin/configuration/templates",
+   "url": "/admin/configuration/templates",
+   "email": "operations@example.com",
+   "shot": "shots/142.jpg",
+   "status": 200,
+   "chars": 2773
+  },
+  {
+   "order": 143,
+   "route": "/admin/configuration/transaction-types",
+   "url": "/admin/configuration/transaction-types",
+   "email": "operations@example.com",
+   "shot": "shots/143.jpg",
+   "status": 200,
+   "chars": 3867
+  },
+  {
+   "order": 144,
+   "route": "/admin/configuration/upload-policy",
+   "url": "/admin/configuration/upload-policy",
+   "email": "operations@example.com",
+   "shot": "shots/144.jpg",
+   "status": 200,
+   "chars": 6844
+  },
+  {
+   "order": 145,
+   "route": "/admin/configuration/workflows",
+   "url": "/admin/configuration/workflows",
+   "email": "operations@example.com",
+   "shot": "shots/145.jpg",
+   "status": 200,
+   "chars": 3180
+  },
+  {
+   "order": 146,
+   "route": "/admin/operations",
+   "url": "/admin/operations",
+   "email": "operations@example.com",
+   "shot": "shots/146.jpg",
+   "status": 200,
+   "chars": 1889
+  },
+  {
+   "order": 147,
+   "route": "/admin/operations/alerts",
+   "url": "/admin/operations/alerts",
+   "email": "operations@example.com",
+   "shot": "shots/147.jpg",
+   "status": 200,
+   "chars": 2092
+  },
+  {
+   "order": 148,
+   "route": "/admin/operations/approvals",
+   "url": "/admin/operations/approvals",
+   "email": "operations@example.com",
+   "shot": "shots/148.jpg",
+   "status": 200,
+   "chars": 2285
+  },
+  {
+   "order": 149,
+   "route": "/admin/operations/exceptions",
+   "url": "/admin/operations/exceptions",
+   "email": "operations@example.com",
+   "shot": "shots/149.jpg",
+   "status": 200,
+   "chars": 2316
+  },
+  {
+   "order": 150,
+   "route": "/admin/configuration/extracts",
+   "url": "/admin/configuration/extracts",
+   "email": "operations@example.com",
+   "shot": "shots/150.jpg",
+   "status": 200,
+   "chars": 3450
+  },
+  {
+   "order": 151,
+   "route": "/admin/configuration/reporting-connections",
+   "url": "/admin/configuration/reporting-connections",
+   "email": "operations@example.com",
+   "shot": "shots/151.jpg",
+   "status": 200,
+   "chars": 3177
+  },
+  {
+   "order": 152,
+   "route": "/admin/content/public-figures",
+   "url": "/admin/content/public-figures",
+   "email": "operations@example.com",
+   "shot": "shots/152.jpg",
+   "status": 200,
+   "chars": 2144
+  },
+  {
+   "order": 153,
+   "route": "/admin/reports/ad-spend",
+   "url": "/admin/reports/ad-spend",
+   "email": "operations@example.com",
+   "shot": "shots/153.jpg",
+   "status": 200,
+   "chars": 2331
+  },
+  {
+   "order": 154,
+   "route": "/admin/reports/kpi-catalogue",
+   "url": "/admin/reports/kpi-catalogue",
+   "email": "operations@example.com",
+   "shot": "shots/154.jpg",
+   "status": 200,
+   "chars": 2384
+  },
+  {
+   "order": 155,
+   "route": "/admin/reports/movers",
+   "url": "/admin/reports/movers",
+   "email": "operations@example.com",
+   "shot": "shots/155.jpg",
+   "status": 200,
+   "chars": 1913
+  },
+  {
+   "order": 156,
+   "route": "/admin/reports/operator-metrics",
+   "url": "/admin/reports/operator-metrics",
+   "email": "operations@example.com",
+   "shot": "shots/156.jpg",
+   "status": 200,
+   "chars": 2107
+  },
+  {
+   "order": 157,
+   "route": "/admin/configuration/service-policies",
+   "url": "/admin/configuration/service-policies",
+   "email": "operations@example.com",
+   "shot": "shots/157.jpg",
+   "status": 200,
+   "chars": 3438
+  },
+  {
+   "order": 158,
+   "route": "/admin/reports/service-reports",
+   "url": "/admin/reports/service-reports",
+   "email": "operations@example.com",
+   "shot": "shots/158.jpg",
+   "status": 200,
+   "chars": 2172
+  },
+  {
+   "order": 159,
+   "route": "/admin/sales/service-orders",
+   "url": "/admin/sales/service-orders",
+   "email": "operations@example.com",
+   "shot": "shots/159.jpg",
+   "status": 200,
+   "chars": 2819
+  },
+  {
+   "order": 160,
+   "route": "/admin/catalog/bundles",
+   "url": "/admin/catalog/bundles",
+   "email": "catalogue@example.com",
+   "shot": "shots/160.jpg",
+   "status": 200,
+   "chars": 2675
+  },
+  {
+   "order": 161,
+   "route": "/admin/catalog/categories",
+   "url": "/admin/catalog/categories",
+   "email": "catalogue@example.com",
+   "shot": "shots/161.jpg",
+   "status": 200,
+   "chars": 3228
+  },
+  {
+   "order": 162,
+   "route": "/admin/catalog/category-requirements",
+   "url": "/admin/catalog/category-requirements",
+   "email": "catalogue@example.com",
+   "shot": "shots/162.jpg",
+   "status": 200,
+   "chars": 2736
+  },
+  {
+   "order": 163,
+   "route": "/admin/catalog/company-assortments",
+   "url": "/admin/catalog/company-assortments",
+   "email": "catalogue@example.com",
+   "shot": "shots/163.jpg",
+   "status": 200,
+   "chars": 2976
+  },
+  {
+   "order": 164,
+   "route": "/admin/catalog/compliance",
+   "url": "/admin/catalog/compliance",
+   "email": "catalogue@example.com",
+   "shot": "shots/164.jpg",
+   "status": 200,
+   "chars": 2567
+  },
+  {
+   "order": 165,
+   "route": "/admin/catalog/import-export",
+   "url": "/admin/catalog/import-export",
+   "email": "catalogue@example.com",
+   "shot": "shots/165.jpg",
+   "status": 200,
+   "chars": 2436
+  },
+  {
+   "order": 166,
+   "route": "/admin/catalog/listing-policy",
+   "url": "/admin/catalog/listing-policy",
+   "email": "catalogue@example.com",
+   "shot": "shots/166.jpg",
+   "status": 200,
+   "chars": 2489,
+   "refused": true
+  },
+  {
+   "order": 167,
+   "route": "/admin/catalog/listings-to-review",
+   "url": "/admin/catalog/listings-to-review",
+   "email": "catalogue@example.com",
+   "shot": "shots/167.jpg",
+   "status": 200,
+   "chars": 2272
+  },
+  {
+   "order": 168,
+   "route": "/admin/catalog/new-listing",
+   "url": "/admin/catalog/new-listing",
+   "email": "catalogue@example.com",
+   "shot": "shots/168.jpg",
+   "status": 200,
+   "chars": 2312
+  },
+  {
+   "order": 169,
+   "route": "/admin/catalog/price-lists",
+   "url": "/admin/catalog/price-lists",
+   "email": "catalogue@example.com",
+   "shot": "shots/169.jpg",
+   "status": 200,
+   "chars": 3693
+  },
+  {
+   "order": 170,
+   "route": "/admin/catalog/product-reviews",
+   "url": "/admin/catalog/product-reviews",
+   "email": "catalogue@example.com",
+   "shot": "shots/170.jpg",
+   "status": 200,
+   "chars": 2179
+  },
+  {
+   "order": 171,
+   "route": "/admin/catalog/products/:id",
+   "url": "/admin/catalog/products/2001",
+   "email": "catalogue@example.com",
+   "shot": "shots/171.jpg",
+   "status": 200,
+   "chars": 2866
+  },
+  {
+   "order": 172,
+   "route": "/admin/catalog/questions",
+   "url": "/admin/catalog/questions",
+   "email": "catalogue@example.com",
+   "shot": "shots/172.jpg",
+   "status": 200,
+   "chars": 2065
+  },
+  {
+   "order": 173,
+   "route": "/admin/catalog/review-queues",
+   "url": "/admin/catalog/review-queues",
+   "email": "catalogue@example.com",
+   "shot": "shots/173.jpg",
+   "status": 200,
+   "chars": 4005
+  },
+  {
+   "order": 174,
+   "route": "/admin/catalog/units-of-measure",
+   "url": "/admin/catalog/units-of-measure",
+   "email": "catalogue@example.com",
+   "shot": "shots/174.jpg",
+   "status": 200,
+   "chars": 2253
+  },
+  {
+   "order": 175,
+   "route": "/admin/configuration/catalogue-api",
+   "url": "/admin/configuration/catalogue-api",
+   "email": "catalogue@example.com",
+   "shot": "shots/175.jpg",
+   "status": 200,
+   "chars": 3421
+  },
+  {
+   "order": 176,
+   "route": "/admin/configuration/feeds",
+   "url": "/admin/configuration/feeds",
+   "email": "catalogue@example.com",
+   "shot": "shots/176.jpg",
+   "status": 200,
+   "chars": 2998
+  },
+  {
+   "order": 177,
+   "route": "/admin/configuration/sku-patterns",
+   "url": "/admin/configuration/sku-patterns",
+   "email": "catalogue@example.com",
+   "shot": "shots/177.jpg",
+   "status": 200,
+   "chars": 3190
+  },
+  {
+   "order": 178,
+   "route": "/admin/promotions/placements",
+   "url": "/admin/promotions/placements",
+   "email": "catalogue@example.com",
+   "shot": "shots/178.jpg",
+   "status": 200,
+   "chars": 2638
+  },
+  {
+   "order": 179,
+   "route": "/admin/reports/catalogue-analytics",
+   "url": "/admin/reports/catalogue-analytics",
+   "email": "catalogue@example.com",
+   "shot": "shots/179.jpg",
+   "status": 200,
+   "chars": 2190
+  },
+  {
+   "order": 180,
+   "route": "/admin/configuration/commission",
+   "url": "/admin/configuration/commission",
+   "email": "compliance@example.com",
+   "shot": "shots/180.jpg",
+   "status": 200,
+   "chars": 2626
+  },
+  {
+   "order": 181,
+   "route": "/admin/configuration/marketplace-rules",
+   "url": "/admin/configuration/marketplace-rules",
+   "email": "compliance@example.com",
+   "shot": "shots/181.jpg",
+   "status": 200,
+   "chars": 2629
+  },
+  {
+   "order": 182,
+   "route": "/admin/configuration/seller-requirements",
+   "url": "/admin/configuration/seller-requirements",
+   "email": "compliance@example.com",
+   "shot": "shots/182.jpg",
+   "status": 200,
+   "chars": 2871
+  },
+  {
+   "order": 183,
+   "route": "/admin/configuration/seller-staff",
+   "url": "/admin/configuration/seller-staff",
+   "email": "compliance@example.com",
+   "shot": "shots/183.jpg",
+   "status": 200,
+   "chars": 2881
+  },
+  {
+   "order": 184,
+   "route": "/admin/configuration/seller-tiers",
+   "url": "/admin/configuration/seller-tiers",
+   "email": "compliance@example.com",
+   "shot": "shots/184.jpg",
+   "status": 200,
+   "chars": 3617
+  },
+  {
+   "order": 185,
+   "route": "/admin/customers/participant-import",
+   "url": "/admin/customers/participant-import",
+   "email": "compliance@example.com",
+   "shot": "shots/185.jpg",
+   "status": 200,
+   "chars": 2004
+  },
+  {
+   "order": 186,
+   "route": "/admin/customers/payout-account-approvals",
+   "url": "/admin/customers/payout-account-approvals",
+   "email": "compliance@example.com",
+   "shot": "shots/186.jpg",
+   "status": 200,
+   "chars": 2225
+  },
+  {
+   "order": 187,
+   "route": "/admin/customers/platform-lists",
+   "url": "/admin/customers/platform-lists",
+   "email": "compliance@example.com",
+   "shot": "shots/187.jpg",
+   "status": 200,
+   "chars": 2590
+  },
+  {
+   "order": 188,
+   "route": "/admin/customers/seller-applications",
+   "url": "/admin/customers/seller-applications",
+   "email": "compliance@example.com",
+   "shot": "shots/188.jpg",
+   "status": 200,
+   "chars": 2300
+  },
+  {
+   "order": 189,
+   "route": "/admin/customers/seller-blacklist",
+   "url": "/admin/customers/seller-blacklist",
+   "email": "compliance@example.com",
+   "shot": "shots/189.jpg",
+   "status": 200,
+   "chars": 2960
+  },
+  {
+   "order": 190,
+   "route": "/admin/customers/seller-documents",
+   "url": "/admin/customers/seller-documents",
+   "email": "compliance@example.com",
+   "shot": "shots/190.jpg",
+   "status": 200,
+   "chars": 2551
+  },
+  {
+   "order": 191,
+   "route": "/admin/customers/seller-performance",
+   "url": "/admin/customers/seller-performance",
+   "email": "compliance@example.com",
+   "shot": "shots/191.jpg",
+   "status": 200,
+   "chars": 1993
+  },
+  {
+   "order": 192,
+   "route": "/admin/customers/seller-ratings",
+   "url": "/admin/customers/seller-ratings",
+   "email": "compliance@example.com",
+   "shot": "shots/192.jpg",
+   "status": 200,
+   "chars": 1989
+  },
+  {
+   "order": 193,
+   "route": "/admin/customers/seller-verification",
+   "url": "/admin/customers/seller-verification",
+   "email": "compliance@example.com",
+   "shot": "shots/193.jpg",
+   "status": 200,
+   "chars": 2379
+  },
+  {
+   "order": 194,
+   "route": "/admin/customers/supplier-panels",
+   "url": "/admin/customers/supplier-panels",
+   "email": "compliance@example.com",
+   "shot": "shots/194.jpg",
+   "status": 200,
+   "chars": 1998
+  },
+  {
+   "order": 195,
+   "route": "/admin/reports/sellers",
+   "url": "/admin/reports/sellers",
+   "email": "compliance@example.com",
+   "shot": "shots/195.jpg",
+   "status": 200,
+   "chars": 1491
+  },
+  {
+   "order": 196,
+   "route": "/admin/sales/commission-invoices",
+   "url": "/admin/sales/commission-invoices",
+   "email": "compliance@example.com",
+   "shot": "shots/196.jpg",
+   "status": 200,
+   "chars": 2488
+  },
+  {
+   "order": 197,
+   "route": "/admin/sales/settlements",
+   "url": "/admin/sales/settlements",
+   "email": "compliance@example.com",
+   "shot": "shots/197.jpg",
+   "status": 200,
+   "chars": 2429
+  },
+  {
+   "order": 198,
+   "route": "/admin/catalog/category-proposals",
+   "url": "/admin/catalog/category-proposals",
+   "email": "marketing@example.com",
+   "shot": "shots/198.jpg",
+   "status": 200,
+   "chars": 2677
+  },
+  {
+   "order": 199,
+   "route": "/admin/configuration/search-relevance",
+   "url": "/admin/configuration/search-relevance",
+   "email": "marketing@example.com",
+   "shot": "shots/199.jpg",
+   "status": 200,
+   "chars": 3567
+  },
+  {
+   "order": 200,
+   "route": "/admin/promotions/seller-badges",
+   "url": "/admin/promotions/seller-badges",
+   "email": "marketing@example.com",
+   "shot": "shots/200.jpg",
+   "status": 200,
+   "chars": 2367
+  },
+  {
+   "order": 201,
+   "route": "/admin/reports/search-terms",
+   "url": "/admin/reports/search-terms",
+   "email": "marketing@example.com",
+   "shot": "shots/201.jpg",
+   "status": 200,
+   "chars": 2687
+  },
+  {
+   "order": 202,
+   "route": "/admin/configuration/search-engines",
+   "url": "/admin/configuration/search-engines",
+   "email": "marketing@example.com",
+   "shot": "shots/202.jpg",
+   "status": 200,
+   "chars": 2913
+  },
+  {
+   "order": 203,
+   "route": "/admin/content/approval",
+   "url": "/admin/content/approval",
+   "email": "marketing@example.com",
+   "shot": "shots/203.jpg",
+   "status": 200,
+   "chars": 2238
+  },
+  {
+   "order": 204,
+   "route": "/admin/customers/groups",
+   "url": "/admin/customers/groups",
+   "email": "marketing@example.com",
+   "shot": "shots/204.jpg",
+   "status": 200,
+   "chars": 2144
+  },
+  {
+   "order": 205,
+   "route": "/admin/promotions/discounts",
+   "url": "/admin/promotions/discounts",
+   "email": "marketing@example.com",
+   "shot": "shots/205.jpg",
+   "status": 200,
+   "chars": 2098
+  },
+  {
+   "order": 206,
+   "route": "/admin/promotions/gift-cards",
+   "url": "/admin/promotions/gift-cards",
+   "email": "marketing@example.com",
+   "shot": "shots/206.jpg",
+   "status": 200,
+   "chars": 1915
+  },
+  {
+   "order": 207,
+   "route": "/admin/promotions/newsletter",
+   "url": "/admin/promotions/newsletter",
+   "email": "marketing@example.com",
+   "shot": "shots/207.jpg",
+   "status": 200,
+   "chars": 1818
+  },
+  {
+   "order": 208,
+   "route": "/admin/promotions/partners",
+   "url": "/admin/promotions/partners",
+   "email": "marketing@example.com",
+   "shot": "shots/208.jpg",
+   "status": 200,
+   "chars": 1882
+  },
+  {
+   "order": 209,
+   "route": "/admin/promotions/popups",
+   "url": "/admin/promotions/popups",
+   "email": "marketing@example.com",
+   "shot": "shots/209.jpg",
+   "status": 200,
+   "chars": 1931
+  },
+  {
+   "order": 210,
+   "route": "/admin/configuration/channel-accounts",
+   "url": "/admin/configuration/channel-accounts",
+   "email": "marketing@example.com",
+   "shot": "shots/210.jpg",
+   "status": 200,
+   "chars": 3352
+  },
+  {
+   "order": 211,
+   "route": "/admin/configuration/installable-website",
+   "url": "/admin/configuration/installable-website",
+   "email": "marketing@example.com",
+   "shot": "shots/211.jpg",
+   "status": 200,
+   "chars": 3285
+  },
+  {
+   "order": 212,
+   "route": "/admin/configuration/phone-menus",
+   "url": "/admin/configuration/phone-menus",
+   "email": "marketing@example.com",
+   "shot": "shots/212.jpg",
+   "status": 200,
+   "chars": 3053
+  },
+  {
+   "order": 213,
+   "route": "/admin/configuration/sms",
+   "url": "/admin/configuration/sms",
+   "email": "marketing@example.com",
+   "shot": "shots/213.jpg",
+   "status": 200,
+   "chars": 3621
+  },
+  {
+   "order": 214,
+   "route": "/admin/customers/agent-networks",
+   "url": "/admin/customers/agent-networks",
+   "email": "marketing@example.com",
+   "shot": "shots/214.jpg",
+   "status": 200,
+   "chars": 2773
+  },
+  {
+   "order": 215,
+   "route": "/admin/catalog/batches",
+   "url": "/admin/catalog/batches",
+   "email": "stock@example.com",
+   "shot": "shots/215.jpg",
+   "status": 200,
+   "chars": 2320
+  },
+  {
+   "order": 216,
+   "route": "/admin/catalog/goods-in",
+   "url": "/admin/catalog/goods-in",
+   "email": "stock@example.com",
+   "shot": "shots/216.jpg",
+   "status": 200,
+   "chars": 2919
+  },
+  {
+   "order": 217,
+   "route": "/admin/catalog/moves-and-counts",
+   "url": "/admin/catalog/moves-and-counts",
+   "email": "stock@example.com",
+   "shot": "shots/217.jpg",
+   "status": 200,
+   "chars": 3031
+  },
+  {
+   "order": 218,
+   "route": "/admin/catalog/stock",
+   "url": "/admin/catalog/stock",
+   "email": "stock@example.com",
+   "shot": "shots/218.jpg",
+   "status": 200,
+   "chars": 2221
+  },
+  {
+   "order": 219,
+   "route": "/admin/catalog/stock-adjustments",
+   "url": "/admin/catalog/stock-adjustments",
+   "email": "stock@example.com",
+   "shot": "shots/219.jpg",
+   "status": 200,
+   "chars": 2709
+  },
+  {
+   "order": 220,
+   "route": "/admin/configuration/warehouses",
+   "url": "/admin/configuration/warehouses",
+   "email": "stock@example.com",
+   "shot": "shots/220.jpg",
+   "status": 200,
+   "chars": 3088
+  },
+  {
+   "order": 221,
+   "route": "/admin/reports/inventory",
+   "url": "/admin/reports/inventory",
+   "email": "stock@example.com",
+   "shot": "shots/221.jpg",
+   "status": 200,
+   "chars": 2532
+  },
+  {
+   "order": 222,
+   "route": "/admin/sales/unpaid-orders",
+   "url": "/admin/sales/unpaid-orders",
+   "email": "stock@example.com",
+   "shot": "shots/222.jpg",
+   "status": 200,
+   "chars": 2857
+  },
+  {
+   "order": 223,
+   "route": "/admin/system/stock-sync",
+   "url": "/admin/system/stock-sync",
+   "email": "stock@example.com",
+   "shot": "shots/223.jpg",
+   "status": 200,
+   "chars": 2617
+  },
+  {
+   "order": 224,
+   "route": "/admin/configuration/cart-rules",
+   "url": "/admin/configuration/cart-rules",
+   "email": "finance@example.com",
+   "shot": "shots/224.jpg",
+   "status": 200,
+   "chars": 2803
+  },
+  {
+   "order": 225,
+   "route": "/admin/configuration/checkout-notices",
+   "url": "/admin/configuration/checkout-notices",
+   "email": "finance@example.com",
+   "shot": "shots/225.jpg",
+   "status": 200,
+   "chars": 3569
+  },
+  {
+   "order": 226,
+   "route": "/admin/configuration/delivery-windows",
+   "url": "/admin/configuration/delivery-windows",
+   "email": "finance@example.com",
+   "shot": "shots/226.jpg",
+   "status": 200,
+   "chars": 2791
+  },
+  {
+   "order": 227,
+   "route": "/admin/customers/credit-accounts",
+   "url": "/admin/customers/credit-accounts",
+   "email": "finance@example.com",
+   "shot": "shots/227.jpg",
+   "status": 200,
+   "chars": 2387
+  },
+  {
+   "order": 228,
+   "route": "/admin/sales/assisted-orders",
+   "url": "/admin/sales/assisted-orders",
+   "email": "finance@example.com",
+   "shot": "shots/228.jpg",
+   "status": 200,
+   "chars": 2563
+  },
+  {
+   "order": 229,
+   "route": "/admin/configuration/fee-schedules",
+   "url": "/admin/configuration/fee-schedules",
+   "email": "finance@example.com",
+   "shot": "shots/229.jpg",
+   "status": 200,
+   "chars": 3539
+  },
+  {
+   "order": 230,
+   "route": "/admin/configuration/payment-routing",
+   "url": "/admin/configuration/payment-routing",
+   "email": "finance@example.com",
+   "shot": "shots/230.jpg",
+   "status": 200,
+   "chars": 2650
+  },
+  {
+   "order": 231,
+   "route": "/admin/configuration/risk-rules",
+   "url": "/admin/configuration/risk-rules",
+   "email": "finance@example.com",
+   "shot": "shots/231.jpg",
+   "status": 200,
+   "chars": 3581
+  },
+  {
+   "order": 232,
+   "route": "/admin/outlet/payments",
+   "url": "/admin/outlet/payments",
+   "email": "finance@example.com",
+   "shot": "shots/232.jpg",
+   "status": 200,
+   "chars": 2405
+  },
+  {
+   "order": 233,
+   "route": "/admin/sales/chargebacks",
+   "url": "/admin/sales/chargebacks",
+   "email": "finance@example.com",
+   "shot": "shots/233.jpg",
+   "status": 200,
+   "chars": 2590
+  },
+  {
+   "order": 234,
+   "route": "/admin/sales/disbursements",
+   "url": "/admin/sales/disbursements",
+   "email": "finance@example.com",
+   "shot": "shots/234.jpg",
+   "status": 200,
+   "chars": 2659
+  },
+  {
+   "order": 235,
+   "route": "/admin/sales/e-invoicing",
+   "url": "/admin/sales/e-invoicing",
+   "email": "finance@example.com",
+   "shot": "shots/235.jpg",
+   "status": 200,
+   "chars": 3269
+  },
+  {
+   "order": 236,
+   "route": "/admin/sales/my-payments",
+   "url": "/admin/sales/my-payments",
+   "email": "finance@example.com",
+   "shot": "shots/236.jpg",
+   "status": 200,
+   "chars": 3249
+  },
+  {
+   "order": 237,
+   "route": "/admin/sales/payments-console",
+   "url": "/admin/sales/payments-console",
+   "email": "finance@example.com",
+   "shot": "shots/237.jpg",
+   "status": 200,
+   "chars": 3024
+  },
+  {
+   "order": 238,
+   "route": "/admin/sales/receivables",
+   "url": "/admin/sales/receivables",
+   "email": "finance@example.com",
+   "shot": "shots/238.jpg",
+   "status": 200,
+   "chars": 2933
+  },
+  {
+   "order": 239,
+   "route": "/admin/sales/reconciliation",
+   "url": "/admin/sales/reconciliation",
+   "email": "finance@example.com",
+   "shot": "shots/239.jpg",
+   "status": 200,
+   "chars": 2970
+  },
+  {
+   "order": 240,
+   "route": "/admin/sales/refund-approvals",
+   "url": "/admin/sales/refund-approvals",
+   "email": "finance@example.com",
+   "shot": "shots/240.jpg",
+   "status": 200,
+   "chars": 2572
+  },
+  {
+   "order": 241,
+   "route": "/admin/sales/tax",
+   "url": "/admin/sales/tax",
+   "email": "finance@example.com",
+   "shot": "shots/241.jpg",
+   "status": 200,
+   "chars": 3421
+  },
+  {
+   "order": 242,
+   "route": "/admin/sales/trade-finance",
+   "url": "/admin/sales/trade-finance",
+   "email": "finance@example.com",
+   "shot": "shots/242.jpg",
+   "status": 200,
+   "chars": 3481
+  },
+  {
+   "order": 243,
+   "route": "/admin/configuration/api-clients",
+   "url": "/admin/configuration/api-clients",
+   "email": "finance@example.com",
+   "shot": "shots/243.jpg",
+   "status": 200,
+   "chars": 3429
+  },
+  {
+   "order": 244,
+   "route": "/admin/configuration/connections",
+   "url": "/admin/configuration/connections",
+   "email": "finance@example.com",
+   "shot": "shots/244.jpg",
+   "status": 200,
+   "chars": 3375
+  },
+  {
+   "order": 245,
+   "route": "/admin/configuration/integration-console",
+   "url": "/admin/configuration/integration-console",
+   "email": "finance@example.com",
+   "shot": "shots/245.jpg",
+   "status": 200,
+   "chars": 3354
+  },
+  {
+   "order": 246,
+   "route": "/admin/configuration/notifications-out",
+   "url": "/admin/configuration/notifications-out",
+   "email": "finance@example.com",
+   "shot": "shots/246.jpg",
+   "status": 200,
+   "chars": 2964
+  },
+  {
+   "order": 247,
+   "route": "/admin/reports/government-submissions",
+   "url": "/admin/reports/government-submissions",
+   "email": "finance@example.com",
+   "shot": "shots/247.jpg",
+   "status": 200,
+   "chars": 1965
+  },
+  {
+   "order": 248,
+   "route": "/admin/sales/accounts-posting",
+   "url": "/admin/sales/accounts-posting",
+   "email": "finance@example.com",
+   "shot": "shots/248.jpg",
+   "status": 200,
+   "chars": 2874
+  },
+  {
+   "order": 249,
+   "route": "/admin/system/outbound-messages",
+   "url": "/admin/system/outbound-messages",
+   "email": "finance@example.com",
+   "shot": "shots/249.jpg",
+   "status": 200,
+   "chars": 2013
+  },
+  {
+   "order": 250,
+   "route": "/admin/configuration/finance-partners",
+   "url": "/admin/configuration/finance-partners",
+   "email": "finance@example.com",
+   "shot": "shots/250.jpg",
+   "status": 200,
+   "chars": 3520
+  },
+  {
+   "order": 251,
+   "route": "/admin/promotions/subsidy-schemes",
+   "url": "/admin/promotions/subsidy-schemes",
+   "email": "finance@example.com",
+   "shot": "shots/251.jpg",
+   "status": 200,
+   "chars": 2191
+  },
+  {
+   "order": 252,
+   "route": "/admin/configuration/coverage-and-outlets",
+   "url": "/admin/configuration/coverage-and-outlets",
+   "email": "logistics@example.com",
+   "shot": "shots/252.jpg",
+   "status": 200,
+   "chars": 4710
+  },
+  {
+   "order": 253,
+   "route": "/admin/configuration/delivery-fees",
+   "url": "/admin/configuration/delivery-fees",
+   "email": "logistics@example.com",
+   "shot": "shots/253.jpg",
+   "status": 200,
+   "chars": 5276
+  },
+  {
+   "order": 254,
+   "route": "/admin/delivery-operations",
+   "url": "/admin/delivery-operations",
+   "email": "logistics@example.com",
+   "shot": "shots/254.jpg",
+   "status": 200,
+   "chars": 4414
+  },
+  {
+   "order": 255,
+   "route": "/admin/fulfilment",
+   "url": "/admin/fulfilment",
+   "email": "logistics@example.com",
+   "shot": "shots/255.jpg",
+   "status": 200,
+   "chars": 4236
+  },
+  {
+   "order": 256,
+   "route": "/admin/logistics-tasks",
+   "url": "/admin/logistics-tasks",
+   "email": "logistics@example.com",
+   "shot": "shots/256.jpg",
+   "status": 200,
+   "chars": 3951
+  },
+  {
+   "order": 257,
+   "route": "/admin/reports/delivery-performance",
+   "url": "/admin/reports/delivery-performance",
+   "email": "logistics@example.com",
+   "shot": "shots/257.jpg",
+   "status": 200,
+   "chars": 2991
+  },
+  {
+   "order": 258,
+   "route": "/admin/configuration/tracking",
+   "url": "/admin/configuration/tracking",
+   "email": "logistics@example.com",
+   "shot": "shots/258.jpg",
+   "status": 200,
+   "chars": 3558
+  },
+  {
+   "order": 259,
+   "route": "/admin/content/message-templates",
+   "url": "/admin/content/message-templates",
+   "email": "logistics@example.com",
+   "shot": "shots/259.jpg",
+   "status": 200,
+   "chars": 3346
+  },
+  {
+   "order": 260,
+   "route": "/admin/content/notifications",
+   "url": "/admin/content/notifications",
+   "email": "logistics@example.com",
+   "shot": "shots/260.jpg",
+   "status": 200,
+   "chars": 15814
+  },
+  {
+   "order": 261,
+   "route": "/admin/operations/notices",
+   "url": "/admin/operations/notices",
+   "email": "logistics@example.com",
+   "shot": "shots/261.jpg",
+   "status": 200,
+   "chars": 2152
+  },
+  {
+   "order": 262,
+   "route": "/admin/operations/track-and-trace",
+   "url": "/admin/operations/track-and-trace",
+   "email": "logistics@example.com",
+   "shot": "shots/262.jpg",
+   "status": 200,
+   "chars": 1887
+  },
+  {
+   "order": 263,
+   "route": "/admin/sales/shipments",
+   "url": "/admin/sales/shipments",
+   "email": "logistics@example.com",
+   "shot": "shots/263.jpg",
+   "status": 200,
+   "chars": 2206
+  },
+  {
+   "order": 264,
+   "route": "/admin/system/notification-log",
+   "url": "/admin/system/notification-log",
+   "email": "logistics@example.com",
+   "shot": "shots/264.jpg",
+   "status": 200,
+   "chars": 3655
+  },
+  {
+   "order": 265,
+   "route": "/admin/configuration/return-rules",
+   "url": "/admin/configuration/return-rules",
+   "email": "support@example.com",
+   "shot": "shots/265.jpg",
+   "status": 200,
+   "chars": 4929
+  },
+  {
+   "order": 266,
+   "route": "/admin/reports/returns",
+   "url": "/admin/reports/returns",
+   "email": "support@example.com",
+   "shot": "shots/266.jpg",
+   "status": 200,
+   "chars": 2008
+  },
+  {
+   "order": 267,
+   "route": "/admin/sales/cases",
+   "url": "/admin/sales/cases",
+   "email": "support@example.com",
+   "shot": "shots/267.jpg",
+   "status": 200,
+   "chars": 2566
+  },
+  {
+   "order": 268,
+   "route": "/admin/sales/returns",
+   "url": "/admin/sales/returns",
+   "email": "support@example.com",
+   "shot": "shots/268.jpg",
+   "status": 200,
+   "chars": 2743
+  },
+  {
+   "order": 269,
+   "route": "/admin/configuration/support",
+   "url": "/admin/configuration/support",
+   "email": "support@example.com",
+   "shot": "shots/269.jpg",
+   "status": 200,
+   "chars": 4485
+  },
+  {
+   "order": 270,
+   "route": "/admin/content/ready-made-answers",
+   "url": "/admin/content/ready-made-answers",
+   "email": "support@example.com",
+   "shot": "shots/270.jpg",
+   "status": 200,
+   "chars": 2045
+  },
+  {
+   "order": 271,
+   "route": "/admin/customers/account-managers",
+   "url": "/admin/customers/account-managers",
+   "email": "support@example.com",
+   "shot": "shots/271.jpg",
+   "status": 200,
+   "chars": 2307
+  },
+  {
+   "order": 272,
+   "route": "/admin/customers/at-a-glance",
+   "url": "/admin/customers/at-a-glance",
+   "email": "support@example.com",
+   "shot": "shots/272.jpg",
+   "status": 200,
+   "chars": 2119
+  },
+  {
+   "order": 273,
+   "route": "/admin/customers/complaints",
+   "url": "/admin/customers/complaints",
+   "email": "support@example.com",
+   "shot": "shots/273.jpg",
+   "status": 200,
+   "chars": 2684
+  },
+  {
+   "order": 274,
+   "route": "/admin/customers/feedback",
+   "url": "/admin/customers/feedback",
+   "email": "support@example.com",
+   "shot": "shots/274.jpg",
+   "status": 200,
+   "chars": 2362
+  },
+  {
+   "order": 275,
+   "route": "/admin/customers/fraud-referrals",
+   "url": "/admin/customers/fraud-referrals",
+   "email": "support@example.com",
+   "shot": "shots/275.jpg",
+   "status": 200,
+   "chars": 2184
+  },
+  {
+   "order": 276,
+   "route": "/admin/customers/support-tickets",
+   "url": "/admin/customers/support-tickets",
+   "email": "support@example.com",
+   "shot": "shots/276.jpg",
+   "status": 200,
+   "chars": 2288
+  },
+  {
+   "order": 277,
+   "route": "/admin/reports/support",
+   "url": "/admin/reports/support",
+   "email": "support@example.com",
+   "shot": "shots/277.jpg",
+   "status": 200,
+   "chars": 2066
+  },
+  {
+   "order": 278,
+   "route": "/admin/configuration/assistant",
+   "url": "/admin/configuration/assistant",
+   "email": "risk@example.com",
+   "shot": "shots/278.jpg",
+   "status": 200,
+   "chars": 3582
+  },
+  {
+   "order": 279,
+   "route": "/admin/configuration/translation-approvals",
+   "url": "/admin/configuration/translation-approvals",
+   "email": "risk@example.com",
+   "shot": "shots/279.jpg",
+   "status": 200,
+   "chars": 3315
+  },
+  {
+   "order": 280,
+   "route": "/admin/customers/document-checks",
+   "url": "/admin/customers/document-checks",
+   "email": "risk@example.com",
+   "shot": "shots/280.jpg",
+   "status": 200,
+   "chars": 2487
+  },
+  {
+   "order": 281,
+   "route": "/admin/system/ai-register",
+   "url": "/admin/system/ai-register",
+   "email": "risk@example.com",
+   "shot": "shots/281.jpg",
+   "status": 200,
+   "chars": 2625
+  },
+  {
+   "order": 282,
+   "route": "/admin/customers/egov-agency",
+   "url": "/admin/customers/egov-agency",
+   "email": "agency.officer@example.com",
+   "shot": "shots/282.jpg",
+   "status": 200,
+   "chars": 3366
+  },
+  {
+   "order": 283,
+   "route": "/admin/reports/egov-remittance",
+   "url": "/admin/reports/egov-remittance",
+   "email": "agency.officer@example.com",
+   "shot": "shots/283.jpg",
+   "status": 200,
+   "chars": 2339
+  },
+  {
+   "order": 284,
+   "route": "/admin/sales/egov-applications",
+   "url": "/admin/sales/egov-applications",
+   "email": "agency.officer@example.com",
+   "shot": "shots/284.jpg",
+   "status": 200,
+   "chars": 2669
+  },
+  {
+   "order": 285,
+   "route": "/admin/sales/egov-counter",
+   "url": "/admin/sales/egov-counter",
+   "email": "agency.officer@example.com",
+   "shot": "shots/285.jpg",
+   "status": 200,
+   "chars": 2600
+  },
+  {
+   "order": 286,
+   "route": "/admin",
+   "url": "/admin",
+   "email": "admin@example.com",
+   "shot": "shots/286.jpg",
+   "status": 200,
+   "chars": 1717
+  },
+  {
+   "order": 287,
+   "route": "/admin/catalog/bulk-edit",
+   "url": "/admin/catalog/bulk-edit",
+   "email": "admin@example.com",
+   "shot": "shots/287.jpg",
+   "status": 200,
+   "chars": 2044
+  },
+  {
+   "order": 288,
+   "route": "/admin/catalog/products",
+   "url": "/admin/catalog/products",
+   "email": "admin@example.com",
+   "shot": "shots/288.jpg",
+   "status": 200,
+   "chars": 3021
+  },
+  {
+   "order": 289,
+   "route": "/admin/configuration/acl",
+   "url": "/admin/configuration/acl",
+   "email": "admin@example.com",
+   "shot": "shots/289.jpg",
+   "status": 200,
+   "chars": 40013
+  },
+  {
+   "order": 290,
+   "route": "/admin/configuration/currencies",
+   "url": "/admin/configuration/currencies",
+   "email": "admin@example.com",
+   "shot": "shots/290.jpg",
+   "status": 200,
+   "chars": 2720
+  },
+  {
+   "order": 291,
+   "route": "/admin/configuration/feature-registry",
+   "url": "/admin/configuration/feature-registry",
+   "email": "admin@example.com",
+   "shot": "shots/291.jpg",
+   "status": 200,
+   "chars": 36509
+  },
+  {
+   "order": 292,
+   "route": "/admin/configuration/languages",
+   "url": "/admin/configuration/languages",
+   "email": "admin@example.com",
+   "shot": "shots/292.jpg",
+   "status": 200,
+   "chars": 3241
+  },
+  {
+   "order": 293,
+   "route": "/admin/configuration/packs",
+   "url": "/admin/configuration/packs",
+   "email": "admin@example.com",
+   "shot": "shots/293.jpg",
+   "status": 200,
+   "chars": 4233
+  },
+  {
+   "order": 294,
+   "route": "/admin/configuration/payment-methods",
+   "url": "/admin/configuration/payment-methods",
+   "email": "admin@example.com",
+   "shot": "shots/294.jpg",
+   "status": 200,
+   "chars": 3161
+  },
+  {
+   "order": 295,
+   "route": "/admin/configuration/settings",
+   "url": "/admin/configuration/settings",
+   "email": "admin@example.com",
+   "shot": "shots/295.jpg",
+   "status": 200,
+   "chars": 44527
+  },
+  {
+   "order": 296,
+   "route": "/admin/configuration/shipping-methods",
+   "url": "/admin/configuration/shipping-methods",
+   "email": "admin@example.com",
+   "shot": "shots/296.jpg",
+   "status": 200,
+   "chars": 3310
+  },
+  {
+   "order": 297,
+   "route": "/admin/configuration/stores",
+   "url": "/admin/configuration/stores",
+   "email": "admin@example.com",
+   "shot": "shots/297.jpg",
+   "status": 200,
+   "chars": 3279
+  },
+  {
+   "order": 298,
+   "route": "/admin/configuration/widgets",
+   "url": "/admin/configuration/widgets",
+   "email": "admin@example.com",
+   "shot": "shots/298.jpg",
+   "status": 200,
+   "chars": 2983
+  },
+  {
+   "order": 299,
+   "route": "/admin/console",
+   "url": "/admin/console",
+   "email": "admin@example.com",
+   "shot": "shots/299.jpg",
+   "status": 200,
+   "chars": 2015
+  },
+  {
+   "order": 300,
+   "route": "/admin/content/locale-resources",
+   "url": "/admin/content/locale-resources",
+   "email": "admin@example.com",
+   "shot": "shots/300.jpg",
+   "status": 200,
+   "chars": 28801,
+   "refused": true
+  },
+  {
+   "order": 301,
+   "route": "/admin/customers/roles",
+   "url": "/admin/customers/roles",
+   "email": "admin@example.com",
+   "shot": "shots/301.jpg",
+   "status": 200,
+   "chars": 3031
+  },
+  {
+   "order": 302,
+   "route": "/admin/customers/vendors",
+   "url": "/admin/customers/vendors",
+   "email": "admin@example.com",
+   "shot": "shots/302.jpg",
+   "status": 200,
+   "chars": 2519
+  },
+  {
+   "order": 303,
+   "route": "/admin/plugins",
+   "url": "/admin/plugins",
+   "email": "admin@example.com",
+   "shot": "shots/303.jpg",
+   "status": 200,
+   "chars": 5141
+  },
+  {
+   "order": 304,
+   "route": "/admin/sales/checkout-exceptions",
+   "url": "/admin/sales/checkout-exceptions",
+   "email": "admin@example.com",
+   "shot": "shots/304.jpg",
+   "status": 200,
+   "chars": 2660
+  },
+  {
+   "order": 305,
+   "route": "/admin/sales/orders",
+   "url": "/admin/sales/orders",
+   "email": "admin@example.com",
+   "shot": "shots/305.jpg",
+   "status": 200,
+   "chars": 2820
+  },
+  {
+   "order": 306,
+   "route": "/admin/sales/orders/:orderNumber",
+   "url": "/admin/sales/orders/MP-2026-000002",
+   "email": "admin@example.com",
+   "shot": "shots/306.jpg",
+   "status": 200,
+   "chars": 4330
+  },
+  {
+   "order": 307,
+   "route": "/admin/sales/payments",
+   "url": "/admin/sales/payments",
+   "email": "admin@example.com",
+   "shot": "shots/307.jpg",
+   "status": 200,
+   "chars": 2345
+  },
+  {
+   "order": 308,
+   "route": "/admin/sales/shipment-list",
+   "url": "/admin/sales/shipment-list",
+   "email": "admin@example.com",
+   "shot": "shots/308.jpg",
+   "status": 200,
+   "chars": 1565
+  },
+  {
+   "order": 309,
+   "route": "/admin/system/extension-register",
+   "url": "/admin/system/extension-register",
+   "email": "admin@example.com",
+   "shot": "shots/309.jpg",
+   "status": 200,
+   "chars": 14330
+  },
+  {
+   "order": 310,
+   "route": "/admin/system/log",
+   "url": "/admin/system/log",
+   "email": "admin@example.com",
+   "shot": "shots/310.jpg",
+   "status": 200,
+   "chars": 2398
+  },
+  {
+   "order": 311,
+   "route": "/admin/system/maintenance",
+   "url": "/admin/system/maintenance",
+   "email": "admin@example.com",
+   "shot": "shots/311.jpg",
+   "status": 200,
+   "chars": 2057
+  },
+  {
+   "order": 312,
+   "route": "/admin/system/schedule-tasks",
+   "url": "/admin/system/schedule-tasks",
+   "email": "admin@example.com",
+   "shot": "shots/312.jpg",
+   "status": 200,
+   "chars": 2564
+  }
+ ]
+}

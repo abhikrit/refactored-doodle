@@ -1,0 +1,520 @@
+<title>Malawi Post Demonstration Manual</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: a fixed people rail on the left, a scrolling run of numbered demonstration steps on
+     the right; one column at phone width. */
+  :root {
+    --bg: #f6f8f7; --panel: #ffffff; --panel-2: #eef2f0;
+    --ink: #15201e; --muted: #5a6a67; --line: #d6ddda; --line-soft: #e7ebe9;
+    --accent: #0d6354; --accent-ink: #ffffff; --accent-soft: #e2efec;
+    --warn: #8a5214; --warn-soft: #f6ecdd; --ok: #1f5f45; --stop: #8a2f28;
+    --display: 'Space Grotesk', 'Trebuchet MS', sans-serif;
+    --body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0e1413; --panel: #151c1b; --panel-2: #1b2322;
+      --ink: #e7ecea; --muted: #94a3a0; --line: #2a3432; --line-soft: #222b2a;
+      --accent: #3fae9c; --accent-ink: #06201c; --accent-soft: #16302c;
+      --warn: #d49a53; --warn-soft: #2b2316; --ok: #5cbf99; --stop: #e08f87;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0e1413; --panel: #151c1b; --panel-2: #1b2322;
+    --ink: #e7ecea; --muted: #94a3a0; --line: #2a3432; --line-soft: #222b2a;
+    --accent: #3fae9c; --accent-ink: #06201c; --accent-soft: #16302c;
+    --warn: #d49a53; --warn-soft: #2b2316; --ok: #5cbf99; --stop: #e08f87;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--body); line-height: 1.55; }
+  h1, h2, h3, h4 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.2; }
+  p { margin: 0; }
+  a { color: var(--accent); }
+  code, .mono { font-family: var(--mono); font-size: 0.86em; }
+
+  .wrap { max-width: 1320px; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+  /* masthead */
+  .top { background: var(--panel); border-bottom: 1px solid var(--line); }
+  .top .wrap { padding-block: 26px 20px; }
+  .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-size: clamp(26px, 4.4vw, 40px); margin-top: 8px; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); max-width: 68ch; margin-top: 10px; font-size: 15px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .fact { background: var(--panel-2); border: 1px solid var(--line-soft); border-radius: 3px;
+    padding: 7px 10px; font-size: 12px; min-width: 0; }
+  .fact b { font-family: var(--mono); font-weight: 500; font-size: 12px; color: var(--ink); display: block; }
+  .fact span { color: var(--muted); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .tabs { display: flex; gap: 2px; margin-top: 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .tab { appearance: none; background: none; border: 1px solid transparent; border-bottom: none;
+    font-family: var(--display); font-weight: 600; font-size: 14px; color: var(--muted);
+    padding: 9px 14px; border-radius: 3px 3px 0 0; cursor: pointer; }
+  .tab[aria-selected="true"] { background: var(--bg); border-color: var(--line); color: var(--ink);
+    margin-bottom: -1px; padding-bottom: 10px; }
+  .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* body grid */
+  .grid { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 26px; align-items: start; }
+  .grid > * { min-width: 0; }
+  @media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+  .main .wrap, .cast { padding: 0; }
+  .shell { padding-block: 24px 60px; }
+
+  .rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+  @media (max-width: 900px) { .rail { position: static; } }
+  .rail h3 { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+    font-family: var(--mono); font-weight: 500; margin-bottom: 8px; }
+  .who { display: flex; flex-direction: column; gap: 3px; max-height: 62vh; overflow-y: auto; }
+  @media (max-width: 900px) { .who { max-height: none; flex-direction: row; flex-wrap: wrap; } }
+  .who button { appearance: none; text-align: left; background: var(--panel); border: 1px solid var(--line-soft);
+    border-left: 3px solid transparent; border-radius: 3px; padding: 8px 10px; cursor: pointer;
+    color: var(--ink); font-family: var(--body); font-size: 13px; min-width: 0; }
+  .who button:hover { border-color: var(--line); }
+  .who button[aria-current="true"] { border-left-color: var(--accent); background: var(--accent-soft); }
+  .who button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .who .nm { font-weight: 600; display: block; }
+  .who .mt { color: var(--muted); font-size: 11px; font-family: var(--mono); }
+
+  .search { width: 100%; margin-bottom: 12px; padding: 9px 11px; border: 1px solid var(--line);
+    border-radius: 3px; background: var(--panel); color: var(--ink); font-family: var(--body); font-size: 14px; }
+  .search:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+
+  /* chapter header */
+  .chapter { background: var(--panel); border: 1px solid var(--line); border-radius: 4px;
+    padding: 18px 18px 16px; margin-bottom: 20px; }
+  .chapter h2 { font-size: 22px; }
+  .chapter .role { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .creds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .cred { font-family: var(--mono); font-size: 12px; background: var(--panel-2); border: 1px solid var(--line-soft);
+    border-radius: 3px; padding: 5px 8px; }
+  .chapter p.note { color: var(--muted); font-size: 13.5px; margin-top: 12px; max-width: 70ch; }
+
+  /* a step */
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 4px;
+    margin-bottom: 16px; overflow: hidden; }
+  .step > header { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px;
+    border-bottom: 1px solid var(--line-soft); flex-wrap: wrap; }
+  .num { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--accent-ink);
+    background: var(--accent); border-radius: 3px; padding: 3px 7px; flex: none; }
+  .step .hd { flex: 1 1 260px; min-width: 0; }
+  .step h4 { font-size: 16px; }
+  .step .path { font-family: var(--mono); font-size: 12px; color: var(--muted); word-break: break-all; margin-top: 3px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .chip { font-size: 11px; font-family: var(--mono); border: 1px solid var(--line); border-radius: 999px;
+    padding: 2px 8px; color: var(--muted); }
+  .chip.on { border-color: var(--accent); color: var(--accent); }
+  .chip.hold { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
+  .chip.gap { border-color: var(--stop); color: var(--stop); }
+
+  .shot { display: block; width: 100%; border-top: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--line-soft); background: var(--panel-2); }
+  .shot img { display: block; width: 100%; max-width: 100%; height: auto; }
+  .nocap { padding: 20px 16px; color: var(--muted); font-size: 13.5px; background: var(--warn-soft);
+    border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
+  .body { padding: 14px 16px 16px; display: grid; gap: 14px; }
+  .body > * { min-width: 0; }
+  .lbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 5px; }
+  .says { font-size: 14px; }
+  .feat { border-left: 2px solid var(--line); padding-left: 12px; margin-bottom: 12px; }
+  .feat:last-child { margin-bottom: 0; }
+  .feat .fn { font-weight: 600; font-size: 14px; }
+  .feat .fid { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+  .feat ul { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--ink); }
+  .feat li { margin-bottom: 3px; }
+  .frs { display: grid; gap: 7px; }
+  .fr { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; font-size: 13.5px;
+    border-top: 1px solid var(--line-soft); padding-top: 7px; }
+  .fr:first-child { border-top: none; padding-top: 0; }
+  .fr .id { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+  .fr .must { display: block; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  @media (max-width: 460px) { .fr { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+
+  /* requirement index */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tscroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  th { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); background: var(--panel-2); position: sticky; top: 0; }
+  td.k { font-family: var(--mono); color: var(--accent); white-space: nowrap; }
+  td .shown { font-size: 12px; color: var(--muted); }
+  .jump { appearance: none; background: none; border: none; color: var(--accent); cursor: pointer;
+    font-family: var(--mono); font-size: 12px; padding: 0; text-decoration: underline; white-space: normal; text-align: left; }
+  .counts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .count { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; min-width: 0; }
+  .count b { font-family: var(--display); font-size: 22px; display: block; font-variant-numeric: tabular-nums; }
+  .count span { font-size: 11px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+
+  .loading { padding: 40px 0; color: var(--muted); font-size: 14px; }
+  .bar { height: 3px; background: var(--panel-2); border-radius: 2px; overflow: hidden; margin-top: 10px; max-width: 320px; }
+  .bar i { display: block; height: 100%; width: 30%; background: var(--accent); }
+  .prose { max-width: 72ch; display: grid; gap: 12px; font-size: 14.5px; }
+  .prose h3 { font-size: 17px; margin-top: 6px; }
+  .prose ol, .prose ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+  .foot { color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 14px; margin-top: 28px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="top">
+  <div class="wrap">
+    <p class="eyebrow">Product to project delivery · prototype demonstration</p>
+    <h1>Malawi Post Demonstration Manual</h1>
+    <p class="sub" id="sub">Every page of the prototype, in the order a demonstration runs, signed in as the
+      person who shows it, with what the page does and the Malawi Post requirements it answers.</p>
+    <div class="facts" id="facts"></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="t-how" aria-selected="false" aria-controls="v-how">How to use this</button>
+      <button class="tab" role="tab" id="t-walk" aria-selected="true" aria-controls="v-walk">Walkthrough</button>
+      <button class="tab" role="tab" id="t-req" aria-selected="false" aria-controls="v-req">Requirements</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap shell">
+  <section id="v-how" role="tabpanel" aria-labelledby="t-how" hidden>
+    <div class="prose" id="how"></div>
+  </section>
+
+  <section id="v-walk" role="tabpanel" aria-labelledby="t-walk">
+    <div class="grid">
+      <aside class="rail">
+        <input class="search" id="q" type="search" placeholder="Filter: page, module, feature, FR…" aria-label="Filter pages">
+        <h3>Who is signed in</h3>
+        <div class="who" id="who"></div>
+      </aside>
+      <div id="steps"><p class="loading">Loading the manual…<span class="bar"><i></i></span></p></div>
+    </div>
+  </section>
+
+  <section id="v-req" role="tabpanel" aria-labelledby="t-req" hidden>
+    <div class="counts" id="rcounts"></div>
+    <input class="search" id="rq" type="search" placeholder="Filter requirements: number, words, module…" aria-label="Filter requirements" style="max-width:420px">
+    <div class="tscroll"><table id="rtab"><thead><tr>
+      <th style="width:88px">Number</th><th style="width:76px">Priority</th><th>What Malawi Post asked for</th>
+      <th style="width:200px">Demonstrated on</th></tr></thead><tbody></tbody></table></div>
+    <p class="foot" id="rfoot"></p>
+  </section>
+</div>
+
+<script>
+const E = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const esc = (s) => String(s ?? '');
+let M = null, who = null;
+
+async function boot() {
+  const res = await fetch('manual.json');
+  M = await res.json();
+  renderFacts(); renderHow(); renderWho(); renderSteps(); renderReq();
+}
+
+function renderFacts() {
+  const f = document.getElementById('facts');
+  const t = M.totals;
+  const rows = [
+    ['Pages', `${t.captured} of ${t.pages} captured`],
+    ['People', `${t.people} logins`],
+    ['Modules', `${t.modules} of 24`],
+    ['Configuration pack', M.pack],
+    ['Demonstration order', M.orderNumber || 'none placed'],
+    ['Tracking number', M.trackingNumber || 'none'],
+    ['Requirements answered on a page', `${t.demonstrated} of ${t.requirements}`],
+    ['Captured on', M.builtOn],
+  ];
+  for (const [k, v] of rows) {
+    const d = E('div', 'fact');
+    d.append(E('span', null, k), E('b', null, v));
+    f.append(d);
+  }
+}
+
+function renderHow() {
+  const t = M.totals;
+  const h = document.getElementById('how');
+  const blocks = [
+    ['h3', 'What this is'],
+    ['p', `A run through every page of the prototype, ${t.pages} in all, grouped by the person who signs in to use it and ordered the way a demonstration would go: the shopper's own journey first, then the seller, the counter agent, and then the back office module by module. Each step carries the screenshot taken from the running prototype, what that page is for, and the Malawi Post requirements the features on it answer.`],
+    ['h3', 'How to run the demonstration'],
+    ['ol', [
+      'Open the prototype and apply the Malawi Post configuration pack. Everything in this manual was captured on that pack.',
+      'Work down the people in the left-hand rail in order. Sign in with the e-mail and password shown at the top of each chapter.',
+      'Follow the numbered steps. The number is the order of the whole demonstration, so step 1 to the last step is one continuous script.',
+      'At each step, the screenshot is what the page looked like. Read the "What this page is for" line aloud, then point at the requirement numbers underneath to connect it to the tender.',
+      'Switch to the Requirements tab to answer "where do you show FR-nnn?" — it lists every requirement and the steps that demonstrate it.',
+    ]],
+    ['h3', 'One order runs through the whole demonstration'],
+    ['p', M.orderNumber
+      ? `The shopper's journey was run for real before the capture: two items from two different sellers in one cart, one for home delivery and one for collection at a post office, paid once by mobile money. It produced order ${M.orderNumber}, which was then dispatched to produce tracking number ${M.trackingNumber}. Every later page that shows an order, a payment or a shipment is showing that same order, so the demonstration holds together.`
+      : `The shopper's journey could not be completed during the capture, so the order, payment and shipment pages show empty states. ${M.journeyNote || ''}`],
+    ['h3', 'What the labels mean'],
+    ['ul', [
+      '"Native" or "Native pages extended" means the screen is a nopCommerce 5.00.1 screen replicated as it is; "New" means the specification asks for a screen the platform does not have.',
+      '"Prototype default — decision pending" marks a feature whose decision is still open. The prototype builds the option the specification proposes and says so, rather than inventing an answer.',
+      '"Specification row not paired" means this page has not been matched to a numbered screen row of the specification by hand. The page is real and was captured; what is missing is the verified pairing, so no requirement is claimed from it.',
+      'A page can answer correctly with nothing in it. An empty list is a working page with no records behind it yet, not a broken one.',
+    ]],
+    ['h3', 'What this manual does not claim'],
+    ['ul', [
+      `Requirements are only attributed to a page where the pairing between the page and the specification's own screen row has been verified by hand: ${t.rowsVerified} of ${t.pages} pages. The rest are shown with their module, and no requirement is counted from them.`,
+      `${t.demonstrated} requirements are answered on a paired page. A further ${t.viaModule} are reached only through the module that owns them, which tells you where to go in the demonstration but does not prove the page shows it. ${t.nowhere} are not reached at all.`,
+      'The prototype holds synthetic data only, and every external system (mobile money, carriers, tax, banks) is a mock behind the interface the specification defines.',
+      'A requirement with no step against it is not demonstrated by this manual. That is a gap in the demonstration, and the Requirements tab lists them plainly.',
+    ]],
+  ];
+  for (const [tag, content] of blocks) {
+    if (tag === 'ol' || tag === 'ul') {
+      const l = E(tag);
+      for (const li of content) l.append(E('li', null, li));
+      h.append(l);
+    } else h.append(E(tag, null, content));
+  }
+}
+
+function renderWho() {
+  const w = document.getElementById('who');
+  w.innerHTML = '';
+  const all = E('button', null);
+  all.append(E('span', 'nm', 'Everyone, in order'));
+  all.append(E('span', 'mt', `steps 1–${M.totals.pages}`));
+  all.setAttribute('aria-current', who === null ? 'true' : 'false');
+  all.onclick = () => { who = null; renderWho(); renderSteps(); };
+  w.append(all);
+  for (const c of M.chapters) {
+    const b = E('button', null);
+    b.append(E('span', 'nm', c.person));
+    b.append(E('span', 'mt', `steps ${c.from}–${c.to} · ${c.pageCount} pages · ${c.frCount} FRs`));
+    b.setAttribute('aria-current', who === c.email ? 'true' : 'false');
+    b.onclick = () => { who = c.email; renderWho(); renderSteps(); window.scrollTo({ top: 0 }); };
+    w.append(b);
+  }
+}
+
+function matches(p, q) {
+  if (!q) return true;
+  const hay = [p.route, p.area, p.areaName, p.person, p.surface, p.stageName,
+    ...p.features.map((f) => `${f.id} ${f.name}`), ...p.frs.map((f) => `${f.frId} ${f.text}`)].join(' ').toLowerCase();
+  return hay.includes(q);
+}
+
+function renderSteps() {
+  const host = document.getElementById('steps');
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  host.innerHTML = '';
+  const chapters = who ? M.chapters.filter((c) => c.email === who) : M.chapters;
+  let shown = 0;
+  for (const c of chapters) {
+    const pages = M.pages.filter((p) => p.email === c.email && matches(p, q));
+    if (!pages.length) continue;
+    host.append(chapterCard(c, pages.length));
+    for (const p of pages) { host.append(stepCard(p)); shown += 1; }
+  }
+  if (!shown) host.append(E('p', 'loading', `No page matches “${q}”.`));
+}
+
+function chapterCard(c, showing) {
+  const d = E('section', 'chapter');
+  d.id = `who-${c.email}`;
+  d.append(E('p', 'eyebrow', `Steps ${c.from}–${c.to}`));
+  d.append(E('h2', null, c.person));
+  d.append(E('p', 'role', (c.roles || []).join(', ') || 'no role recorded'));
+  const creds = E('div', 'creds');
+  creds.append(E('span', 'cred', c.email), E('span', 'cred', `password: ${c.password}`));
+  for (const s of c.surfaces) creds.append(E('span', 'cred', s));
+  d.append(creds);
+  const bits = [];
+  bits.push(`${c.pageCount} pages${showing !== c.pageCount ? ` (${showing} shown by the filter)` : ''}, ${c.capturedCount} captured.`);
+  if (c.whoBasis) bits.push(`Why this person: ${c.whoBasis}.`);
+  if (c.moduleNames.length) bits.push(`Modules named on these pages: ${c.moduleNames.join('; ')}.`);
+  if (c.frCount) bits.push(`${c.frCount} Malawi Post requirements are answered on these pages.`);
+  d.append(E('p', 'note', bits.join(' ')));
+  return d;
+}
+
+function stepCard(p) {
+  const s = E('article', 'step');
+  s.id = `step-${p.order}`;
+  const h = E('header');
+  h.append(E('span', 'num', String(p.order)));
+  const hd = E('div', 'hd');
+  hd.append(E('h4', null, p.rows[0]?.screen ? p.rows[0].screen : titleFor(p)));
+  hd.append(E('p', 'path', p.url === p.route ? p.route : `${p.route}  →  ${p.url}`));
+  const chips = E('div', 'chips');
+  chips.append(E('span', 'chip', p.surface));
+  if (p.area) chips.append(E('span', 'chip on', `${p.area} — ${p.areaName}`));
+  if (p.stageName) chips.append(E('span', 'chip', `Stage ${p.stage}: ${p.stageName}`));
+  for (const r of p.rows) chips.append(E('span', 'chip', `${r.id} · ${r.nativeOrNew}`));
+  if (!p.rowVerified) chips.append(E('span', 'chip gap', 'specification row not paired'));
+  for (const l of p.heldLabels) chips.append(E('span', 'chip hold', l));
+  hd.append(chips);
+  h.append(hd);
+  s.append(h);
+
+  if (p.captured) {
+    const fig = E('div', 'shot');
+    const img = E('img');
+    img.src = p.shot; img.loading = 'lazy'; img.decoding = 'async';
+    img.alt = `Screenshot of ${p.route} as ${p.person}`;
+    fig.append(img);
+    s.append(fig);
+  } else {
+    s.append(E('p', 'nocap', `No screenshot: ${p.notCapturedWhy}`));
+  }
+
+  const b = E('div', 'body');
+  const what = E('div');
+  what.append(E('p', 'lbl', 'What this page is for'));
+  what.append(E('p', 'says', describe(p)));
+  b.append(what);
+
+  if (p.features.length) {
+    const fb = E('div');
+    fb.append(E('p', 'lbl', `Features on this screen (${p.features.length})`));
+    for (const f of p.features) {
+      const d = E('div', 'feat');
+      const t = E('p');
+      t.append(E('span', 'fn', f.name), document.createTextNode(' '), E('span', 'fid', `${f.id} · ${f.phase}${f.external ? ' · external system, mocked' : ''}`));
+      d.append(t);
+      if (f.summary) d.append(E('p', 'says', f.summary));
+      if (f.does.length) {
+        const ul = E('ul');
+        for (const x of f.does) ul.append(E('li', null, x));
+        d.append(ul);
+      }
+      if (f.held) d.append(E('p', 'lbl', f.holdLabel));
+      fb.append(d);
+    }
+    b.append(fb);
+  }
+
+  if (p.frs.length) {
+    const rb = E('div');
+    rb.append(E('p', 'lbl', `Malawi Post requirements answered here (${p.frs.length})`));
+    const g = E('div', 'frs');
+    for (const r of p.frs) {
+      const row = E('div', 'fr');
+      const id = E('div');
+      id.append(E('span', 'id', r.frId));
+      if (r.priority) id.append(E('span', 'must', r.priority));
+      row.append(id, E('div', null, r.text));
+      g.append(row);
+    }
+    rb.append(g);
+    b.append(rb);
+  }
+
+  s.append(b);
+  return s;
+}
+
+function titleFor(p) {
+  const seg = p.route.split('/').filter(Boolean).pop() || 'home';
+  return seg.replace(/^:/, '').replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
+}
+
+function describe(p) {
+  const bits = [];
+  bits.push(`${p.person} opens ${p.route} on the ${p.surface.toLowerCase()}.`);
+  if (p.rowVerified) {
+    const r = p.rows[0];
+    bits.push(`It replicates the specification's own screen row “${r.screen}” (${r.id}, ${r.nativeOrNew}).`);
+  } else if (p.area) {
+    bits.push(`It belongs to module ${p.area} — ${p.areaName}${p.moduleFeatureCount ? `, which carries ${p.moduleFeatureCount} features` : ''}. No numbered screen row of the specification has been paired with this page by hand, so no requirement is claimed from it.`);
+  } else {
+    bits.push('It is one of the native nopCommerce administration screens, which the screen register does not place in any module.');
+  }
+  if (p.captured && p.httpStatus) {
+    bits.push(p.chars != null && p.chars < 400
+      ? `When captured it answered (HTTP ${p.httpStatus}) with little on it — a working page with no records behind it yet.`
+      : `When captured it answered (HTTP ${p.httpStatus}) and showed information.`);
+  }
+  return bits.join(' ');
+}
+
+function renderReq() {
+  const t = M.totals;
+  const c = document.getElementById('rcounts');
+  for (const [v, k] of [
+    [t.requirements, 'Malawi Post requirements'],
+    [t.numberedFrs, 'numbered FR-nnn'],
+    [t.demonstrated, 'answered on a paired page'],
+    [t.viaModule, 'reached through a module only'],
+    [t.nowhere, 'not reached at all'],
+    [`${t.mustDemonstrated} / ${t.must}`, 'Must-have on a paired page'],
+  ]) {
+    const d = E('div', 'count');
+    d.append(E('b', null, String(v)), E('span', null, k));
+    c.append(d);
+  }
+  const draw = () => {
+    const q = document.getElementById('rq').value.trim().toLowerCase();
+    const tb = document.querySelector('#rtab tbody');
+    tb.innerHTML = '';
+    const rows = M.requirementIndex.filter((r) => !q
+      || `${r.frId} ${r.text} ${r.area} ${r.actor} ${(r.features || []).join(' ')}`.toLowerCase().includes(q));
+    for (const r of rows.slice(0, 500)) {
+      const tr = E('tr');
+      tr.append(E('td', 'k', r.frId));
+      tr.append(E('td', null, r.priority || '—'));
+      const td = E('td');
+      td.append(E('div', null, r.text));
+      if (r.area) td.append(E('div', 'shown', `${r.area}${(r.features || []).length ? ` · ${r.features.join(', ')}` : ''}`));
+      tr.append(td);
+      const d = E('td');
+      if (r.demonstratedOn.length) {
+        for (const x of r.demonstratedOn.slice(0, 6)) {
+          const b = E('button', 'jump', `step ${x.order} · ${x.person}`);
+          b.onclick = () => goStep(x);
+          d.append(b, document.createElement('br'));
+        }
+        if (r.demonstratedOn.length > 6) d.append(E('span', 'shown', `+${r.demonstratedOn.length - 6} more`));
+      } else if ((r.modules || []).length) {
+        for (const m of r.modules) {
+          const b = E('button', 'jump', `module ${m.area}, steps ${m.from}\u2013${m.to}`);
+          b.onclick = () => goStep(m.firstPage);
+          d.append(b, document.createElement('br'));
+        }
+        d.append(E('span', 'shown', 'module level, no paired screen row'));
+      } else {
+        d.append(E('span', 'shown', 'not reached in this manual'));
+      }
+      tr.append(d);
+      tb.append(tr);
+    }
+    document.getElementById('rfoot').textContent =
+      `${rows.length} requirement${rows.length === 1 ? '' : 's'} match${rows.length === 1 ? 'es' : ''}${rows.length > 500 ? ' — showing the first 500' : ''}. `
+      + 'A requirement is attributed to a page only where the pairing between page and specification row has been verified by hand. '
+      + 'Where it has not, the manual points at the module that owns the requirement\u2019s features and says so: that shows where to go in the demonstration without claiming the page proves it.';
+  };
+  document.getElementById('rq').addEventListener('input', draw);
+  draw();
+}
+
+function goStep(x) {
+  who = x.email;
+  tab('walk');
+  document.getElementById('q').value = '';
+  renderWho(); renderSteps();
+  const el = document.getElementById(`step-${x.order}`);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function tab(name) {
+  for (const n of ['how', 'walk', 'req']) {
+    const b = document.getElementById(`t-${n}`);
+    const v = document.getElementById(`v-${n}`);
+    const on = n === name;
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    v.hidden = !on;
+  }
+}
+for (const n of ['how', 'walk', 'req']) document.getElementById(`t-${n}`).onclick = () => tab(n);
+document.getElementById('q').addEventListener('input', renderSteps);
+boot();
+</script>
