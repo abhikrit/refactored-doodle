@@ -1,0 +1,699 @@
+<title>Prototype Feature Walkthrough</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: a fixed module rail on the left, one module's detail on the right; both stack at phone width. */
+  :root {
+    --paper: #f7f6f3;
+    --card: #ffffff;
+    --ink: #16181d;
+    --ink-soft: #4a4f5a;
+    --ink-faint: #767d8a;
+    --rule: #dcdad4;
+    --rule-soft: #e9e7e2;
+    --accent: #b23226;
+    --accent-soft: #f6e6e3;
+    --good: #2e6b43;
+    --good-soft: #e3efe6;
+    --warn: #8a5a12;
+    --warn-soft: #f7eeda;
+    --flat: #5a6070;
+    --flat-soft: #e8e9ec;
+    --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+    --font-body: "Public Sans", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #14161a;
+      --card: #1b1e24;
+      --ink: #eceef2;
+      --ink-soft: #b2b8c4;
+      --ink-faint: #868d9b;
+      --rule: #2e333c;
+      --rule-soft: #262a32;
+      --accent: #f08573;
+      --accent-soft: #3a2320;
+      --good: #7fc395;
+      --good-soft: #1e2f24;
+      --warn: #e0b060;
+      --warn-soft: #302617;
+      --flat: #9aa2b1;
+      --flat-soft: #24282f;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #14161a;
+    --card: #1b1e24;
+    --ink: #eceef2;
+    --ink-soft: #b2b8c4;
+    --ink-faint: #868d9b;
+    --rule: #2e333c;
+    --rule-soft: #262a32;
+    --accent: #f08573;
+    --accent-soft: #3a2320;
+    --good: #7fc395;
+    --good-soft: #1e2f24;
+    --warn: #e0b060;
+    --warn-soft: #302617;
+    --flat: #9aa2b1;
+    --flat-soft: #24282f;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0 56px;
+  }
+  h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; text-wrap: balance; margin: 0; }
+  p { margin: 0; }
+  a { color: var(--accent); }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ---- masthead ---- */
+  header.top { padding-block: 40px 28px; border-bottom: 2px solid var(--ink); }
+  .eyebrow {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--ink-faint); margin-bottom: 14px;
+  }
+  header.top h1 { font-size: clamp(30px, 5.5vw, 46px); line-height: 1.04; letter-spacing: -.02em; font-weight: 700; }
+  .standfirst { margin-top: 14px; max-width: 62ch; color: var(--ink-soft); font-size: 16px; }
+  .provenance {
+    margin-top: 18px; font-size: 12.5px; color: var(--ink-faint);
+    border-left: 2px solid var(--rule); padding-left: 12px; max-width: 62ch;
+  }
+
+  /* ---- the chain ---- */
+  .chain { margin-block: 32px; }
+  .chain h2 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); font-family: var(--font-mono); font-weight: 500; }
+  .chain-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: stretch; }
+  .link-step {
+    flex: 1 1 180px; min-width: 0; background: var(--card);
+    border: 1px solid var(--rule); border-radius: 3px; padding: 14px 16px;
+    position: relative;
+  }
+  .link-step .n {
+    font-family: var(--font-mono); font-size: 10.5px; color: var(--accent);
+    letter-spacing: .1em; display: block; margin-bottom: 6px;
+  }
+  .link-step strong { font-family: var(--font-display); font-size: 15px; display: block; }
+  .link-step span.d { font-size: 13px; color: var(--ink-soft); display: block; margin-top: 4px; }
+
+  /* ---- caveat ---- */
+  .caveat {
+    background: var(--warn-soft); border: 1px solid var(--rule);
+    border-left: 3px solid var(--warn); border-radius: 3px;
+    padding: 16px 18px; margin-block: 28px; max-width: 84ch;
+  }
+  .caveat h3 { font-size: 15px; margin-bottom: 7px; }
+  .caveat p { font-size: 14px; color: var(--ink-soft); }
+  .caveat p + p { margin-top: 8px; }
+
+  /* ---- mode switch + search ---- */
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    margin-block: 28px 20px; padding-block: 16px; border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .seg { display: flex; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
+  .seg button {
+    font-family: var(--font-body); font-size: 13.5px; font-weight: 500;
+    padding: 8px 15px; border: 0; background: var(--card); color: var(--ink-soft); cursor: pointer;
+  }
+  .seg button + button { border-left: 1px solid var(--rule); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .seg button:focus-visible, input:focus-visible, .rail button:focus-visible, .fr-row:focus-visible,
+  .feat summary:focus-visible, .jump:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .search { flex: 1 1 240px; min-width: 0; display: flex; gap: 8px; align-items: center; }
+  .search input {
+    flex: 1 1 auto; min-width: 0; font-family: var(--font-body); font-size: 14px;
+    padding: 8px 11px; border: 1px solid var(--rule); border-radius: 3px;
+    background: var(--card); color: var(--ink);
+  }
+  .search label { font-size: 12px; color: var(--ink-faint); font-family: var(--font-mono); letter-spacing: .06em; text-transform: uppercase; }
+
+  /* ---- two panes ---- */
+  .panes { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 28px; align-items: start; }
+  @media (max-width: 860px) { .panes { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+  .detail { min-width: 0; }
+
+  .rail { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  @media (max-width: 860px) {
+    .rail {
+      flex-direction: row; overflow-x: auto; scroll-snap-type: x mandatory;
+      gap: 6px; padding-bottom: 8px;
+    }
+    .rail button { scroll-snap-align: start; flex: 0 0 auto; }
+  }
+  .rail button {
+    display: flex; align-items: baseline; gap: 8px; width: 100%;
+    text-align: left; background: transparent; border: 0; border-left: 2px solid transparent;
+    padding: 7px 10px; cursor: pointer; font-family: var(--font-body); font-size: 13.5px;
+    color: var(--ink-soft); border-radius: 0 3px 3px 0;
+  }
+  @media (max-width: 860px) {
+    .rail button { border-left: 0; border-bottom: 2px solid transparent; border-radius: 3px; width: auto; }
+  }
+  .rail button:hover { background: var(--rule-soft); color: var(--ink); }
+  .rail button[aria-current="true"] { background: var(--card); border-left-color: var(--accent); color: var(--ink); font-weight: 600; }
+  @media (max-width: 860px) { .rail button[aria-current="true"] { border-bottom-color: var(--accent); border-left-color: transparent; } }
+  .wave-head {
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: .13em; text-transform: uppercase;
+    color: var(--accent); padding: 14px 10px 5px; border-bottom: 1px solid var(--rule-soft);
+    margin-bottom: 3px;
+  }
+  .wave-head:first-child { padding-top: 2px; }
+  @media (max-width: 860px) {
+    .wave-head {
+      flex: 0 0 auto; align-self: center; border-bottom: 0; padding: 0 2px 0 10px;
+      border-left: 1px solid var(--rule); white-space: nowrap; margin-bottom: 0;
+    }
+    .wave-head:first-child { border-left: 0; padding-left: 0; }
+  }
+  .rail .code { font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint); flex: 0 0 auto; }
+  .rail .nm { flex: 1 1 auto; min-width: 0; }
+  .rail .ct { font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint); flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+  @media (max-width: 860px) { .rail .nm { display: none; } .rail .code { font-size: 12.5px; color: inherit; } }
+
+  /* ---- module detail ---- */
+  .mod-head { border-bottom: 1px solid var(--rule); padding-bottom: 18px; }
+  .mod-head .code-big { font-family: var(--font-mono); font-size: 12px; color: var(--accent); letter-spacing: .1em; }
+  .mod-head h2 { font-size: clamp(21px, 3.4vw, 29px); margin-top: 6px; line-height: 1.14; letter-spacing: -.01em; }
+  .mod-head .scope { margin-top: 10px; font-size: 14px; color: var(--ink-soft); max-width: 70ch; }
+
+  .figs { display: flex; flex-wrap: wrap; gap: 0; margin-top: 18px; border: 1px solid var(--rule); border-radius: 3px; background: var(--card); overflow: hidden; }
+  .fig { flex: 1 1 110px; min-width: 0; padding: 12px 14px; border-right: 1px solid var(--rule-soft); }
+  .fig:last-child { border-right: 0; }
+  .fig b { font-family: var(--font-display); font-size: 21px; display: block; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .fig span { font-size: 11.5px; color: var(--ink-faint); display: block; margin-top: 3px; line-height: 1.35; }
+
+  section.blk { margin-top: 34px; }
+  section.blk > h3 {
+    font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--ink-faint); font-weight: 500; padding-bottom: 8px; border-bottom: 1px solid var(--rule-soft);
+  }
+  section.blk > .lead { font-size: 13.5px; color: var(--ink-soft); margin-top: 10px; max-width: 76ch; }
+
+  /* logins */
+  .people { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .person {
+    background: var(--card); border: 1px solid var(--rule); border-radius: 3px;
+    padding: 9px 12px; min-width: 0;
+  }
+  .person b { font-family: var(--font-display); font-size: 13.5px; display: block; }
+  .person code { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-faint); display: block; margin-top: 2px; word-break: break-all; }
+
+  /* screens */
+  .scroll-x { overflow-x: auto; margin-top: 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; min-width: 520px; }
+  th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--rule-soft); vertical-align: top; }
+  th { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); font-weight: 500; border-bottom-color: var(--rule); }
+  td.sid { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-faint); white-space: nowrap; }
+  td.surf { white-space: nowrap; color: var(--ink-soft); }
+
+  /* features */
+  .feat { border: 1px solid var(--rule); border-radius: 3px; background: var(--card); margin-top: 10px; }
+  .feat summary {
+    cursor: pointer; padding: 13px 15px; display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline;
+    list-style: none;
+  }
+  .feat summary::-webkit-details-marker { display: none; }
+  .feat summary .fid { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-faint); }
+  .feat summary .fname { font-family: var(--font-display); font-size: 15.5px; font-weight: 600; min-width: 0; }
+  .feat summary .chev { font-family: var(--font-mono); font-size: 12px; color: var(--ink-faint); }
+  .feat[open] summary .chev { color: var(--accent); }
+  .feat summary .fwhat { grid-column: 2 / 4; font-size: 13.5px; color: var(--ink-soft); }
+  @media (max-width: 560px) {
+    .feat summary { grid-template-columns: minmax(0, 1fr) auto; }
+    .feat summary .fid { grid-column: 1 / 3; }
+    .feat summary .fwhat { grid-column: 1 / 3; }
+  }
+  .feat .body { padding: 0 15px 15px; border-top: 1px solid var(--rule-soft); margin-top: 2px; padding-top: 13px; }
+  .feat .body h4 { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); font-weight: 500; margin-bottom: 6px; }
+  .feat .body h4 + * { margin-bottom: 14px; }
+  .feat .body ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--ink-soft); }
+  .feat .body li + li { margin-top: 4px; }
+  .feat .body p.why { font-size: 13.5px; color: var(--ink-soft); }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+  .tag {
+    font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .05em;
+    padding: 3px 7px; border-radius: 2px; background: var(--flat-soft); color: var(--flat);
+    white-space: nowrap;
+  }
+  .tag.ok { background: var(--good-soft); color: var(--good); }
+  .tag.hold { background: var(--warn-soft); color: var(--warn); }
+  .tag.ext { background: var(--accent-soft); color: var(--accent); }
+
+  .jump {
+    font-family: var(--font-mono); font-size: 11px; padding: 3px 7px; border-radius: 2px;
+    background: var(--accent-soft); color: var(--accent); border: 0; cursor: pointer; white-space: nowrap;
+    max-width: 100%;
+  }
+  /* a module name is long prose, not a short code: let it wrap instead of pushing the page wide */
+  .jump.wide { white-space: normal; text-align: left; line-height: 1.4; }
+  .jump:hover { text-decoration: underline; }
+  .reqs-inline { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+
+  /* requirement view */
+  .fr-row {
+    border: 1px solid var(--rule); border-radius: 3px; background: var(--card);
+    padding: 13px 15px; margin-top: 9px; display: block; width: 100%; text-align: left;
+    cursor: pointer; font-family: var(--font-body); color: inherit;
+  }
+  .fr-row .hdr { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+  .fr-row .ref { font-family: var(--font-mono); font-size: 12.5px; font-weight: 500; color: var(--accent); }
+  .fr-row .dom { font-size: 11.5px; color: var(--ink-faint); font-family: var(--font-mono); letter-spacing: .05em; }
+  .fr-row .asked { font-size: 14px; margin-top: 6px; }
+  .fr-row .ans { font-size: 13px; color: var(--ink-soft); margin-top: 7px; }
+  .fr-row .ans b { font-weight: 600; color: var(--ink); }
+  .empty { color: var(--ink-faint); font-size: 14px; margin-top: 16px; }
+
+  .loading { padding-block: 40px; color: var(--ink-faint); font-family: var(--font-mono); font-size: 13px; }
+  footer { margin-top: 48px; padding-top: 22px; border-top: 2px solid var(--ink); font-size: 13px; color: var(--ink-soft); }
+  footer p + p { margin-top: 9px; }
+  footer .max { max-width: 80ch; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Supplier walkthrough &middot; prototype build</div>
+    <h1>How 434 features answer Malawi Post</h1>
+    <p class="standfirst">
+      A guided tour of the prototype, module by module. For each of the 24 business areas: who signs
+      in, what screens they land on, what every feature does in plain words, and which of Malawi
+      Post's requirements that module answers. Read it in either direction &mdash; start from a module,
+      or start from a requirement number and see what answers it.
+    </p>
+    <p class="provenance">
+      Malawi Post issued <strong>350 numbered functional requirements</strong> (FR-001 to FR-350, no
+      gaps) plus 61 further requirements covering hosting, training, security and delivery &mdash; 411
+      in all, of which 148 are marked &ldquo;must have&rdquo;. This page is our own walkthrough of what we
+      built. It is not a Malawi Post publication, and every description is taken from the written
+      specification rather than written for this page.
+    </p>
+  </header>
+
+  <div class="chain">
+    <h2>How to read any module</h2>
+    <div class="chain-row">
+      <div class="link-step">
+        <span class="n">STEP 1</span>
+        <strong>A person signs in</strong>
+        <span class="d">Each module lists the demo accounts that use it. Every password is <span class="mono">demo</span>.</span>
+      </div>
+      <div class="link-step">
+        <span class="n">STEP 2</span>
+        <strong>They land on a screen</strong>
+        <span class="d">The screens are listed per module, and marked as standard shop software or built new for this product.</span>
+      </div>
+      <div class="link-step">
+        <span class="n">STEP 3</span>
+        <strong>The screen runs features</strong>
+        <span class="d">Each feature says what it does, who it is for, and how many of its written pass-or-fail conditions pass.</span>
+      </div>
+      <div class="link-step">
+        <span class="n">STEP 4</span>
+        <strong>Features answer requirements</strong>
+        <span class="d">Each feature names the Malawi Post requirement numbers it helps satisfy. Click one to read it.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="chain" style="margin-top:34px">
+    <h2>The seven stages the 24 modules fall into</h2>
+    <p style="margin-top:10px;font-size:14px;color:var(--ink-soft);max-width:76ch">
+      This grouping is the specification's own, not ours. It is the simplest way to tell the story:
+      each stage only makes sense once the one before it exists.
+    </p>
+    <div class="chain-row" style="margin-top:14px">
+      <div class="link-step"><span class="n">STAGE 1</span><strong>Foundation</strong>
+        <span class="d">One platform serving more than one postal client: who may sign in, what each may do, what gets recorded.</span></div>
+      <div class="link-step"><span class="n">STAGE 2</span><strong>Catalogue</strong>
+        <span class="d">Getting sellers on board and goods listed, stocked and findable.</span></div>
+      <div class="link-step"><span class="n">STAGE 3</span><strong>Buy</strong>
+        <span class="d">Basket, checkout, paying, and the order that results.</span></div>
+      <div class="link-step"><span class="n">STAGE 4</span><strong>Fulfil</strong>
+        <span class="d">Getting the parcel to the customer, telling them where it is, and taking it back if it is wrong.</span></div>
+      <div class="link-step"><span class="n">STAGE 5</span><strong>Engage and run</strong>
+        <span class="d">Helping customers, promoting the shop, and seeing how the business is doing.</span></div>
+      <div class="link-step"><span class="n">STAGE 6</span><strong>Reach</strong>
+        <span class="d">Reaching people who are not on a web browser, and connecting to other systems.</span></div>
+      <div class="link-step"><span class="n">STAGE 7</span><strong>Verticals</strong>
+        <span class="d">The things a post office does that a shop does not: government services, financial products, bookable services.</span></div>
+    </div>
+  </div>
+
+  <div class="caveat">
+    <h3>One thing to say out loud when you present this</h3>
+    <p>
+      A feature can be completely finished and still show an empty screen. The demo site is loaded
+      with a product catalogue, staff accounts, roles, prices and settings &mdash; but with no orders,
+      payments, deliveries, support tickets, discounts or returns put through it yet. So the screens
+      that list those things are correct, built and tested, and empty.
+    </p>
+    <p>
+      That is why each module shows two separate figures: how many of its written conditions pass,
+      and how many of its pages had anything on them when we last checked the live site. Loading
+      example records is a data task, not new software &mdash; but until it is done, nothing
+      transactional can be shown end to end.
+    </p>
+  </div>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Choose how to browse">
+      <button id="mode-mod" aria-pressed="true">Browse by module</button>
+      <button id="mode-req" aria-pressed="false">Look up a requirement</button>
+    </div>
+    <div class="search">
+      <label for="q" id="qlab">Filter</label>
+      <input id="q" type="search" placeholder="Feature name, or a requirement number like FR-026" autocomplete="off">
+    </div>
+  </div>
+
+  <div id="app"><p class="loading" id="status">Loading the feature register&hellip;</p></div>
+
+  <footer>
+    <p class="max" id="foot-totals"></p>
+    <p class="max">
+      Where a feature says a decision is still open, it is built the way the written specification
+      recommends and the screen says so in plain words. Where it says an outside service is
+      represented by a stand-in, the feature can be shown end to end but has not yet been proved
+      against the real mobile-money, courier or tax service.
+    </p>
+    <p class="max">
+      Nobody has yet tested the parts of the system that write rather than read: placing an order,
+      submitting a return, raising a ticket, approving a listing. Several &ldquo;must have&rdquo;
+      claims rest on behaviour that has not been observed on the live site.
+    </p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var app = document.getElementById('app');
+  var statusEl = document.getElementById('status');
+  var q = document.getElementById('q');
+  var qlab = document.getElementById('qlab');
+  var bMod = document.getElementById('mode-mod');
+  var bReq = document.getElementById('mode-req');
+  var DATA = null, mode = 'mod', current = null, filter = '';
+
+  var RESERVED = { settings: 1, sidebar: 1, customize: 1, upgrade: 1, downloads: 1 };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  fetch('walkthrough.json')
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (!r.body) return r.json();
+      var reader = r.body.getReader(), chunks = [], got = 0;
+      return (function pump() {
+        return reader.read().then(function (res) {
+          if (res.done) {
+            var all = new Uint8Array(got), at = 0;
+            for (var i = 0; i < chunks.length; i++) { all.set(chunks[i], at); at += chunks[i].length; }
+            return JSON.parse(new TextDecoder().decode(all));
+          }
+          chunks.push(res.value); got += res.value.length;
+          statusEl.textContent = 'Loading the feature register… ' + Math.round(got / 1024) + ' KB';
+          return pump();
+        });
+      })();
+    })
+    .then(function (d) { DATA = d; boot(); })
+    .catch(function (e) {
+      statusEl.textContent = 'The feature register could not be loaded (' + e.message + ').';
+    });
+
+  function boot() {
+    var t = DATA.totals;
+    document.getElementById('foot-totals').textContent =
+      t.features + ' features across ' + t.areas + ' business areas, ' + t.screens +
+      ' screens and ' + t.logins + ' demo logins. ' + t.conditionsPassing + ' of ' + t.conditions +
+      ' written pass-or-fail conditions pass their automatic check. ' + t.held +
+      ' features are built while a business decision stays open and ' + t.external +
+      ' use a stand-in for an outside service. On the live site, ' + t.liveContent + ' of ' +
+      t.livePages + ' pages had information on them when last checked.';
+
+    var h = (location.hash || '').replace(/^#/, '').toLowerCase();
+    if (h === 'requirements') { mode = 'req'; }
+    else if (h && !RESERVED[h]) {
+      var hit = DATA.areas.filter(function (a) { return a.code.toLowerCase() === h; })[0];
+      if (hit) current = hit.code;
+    }
+    if (!current) current = DATA.areas[0].code;
+    setMode(mode, true);
+  }
+
+  function setMode(m, quiet) {
+    mode = m;
+    bMod.setAttribute('aria-pressed', String(m === 'mod'));
+    bReq.setAttribute('aria-pressed', String(m === 'req'));
+    qlab.textContent = m === 'mod' ? 'Filter features' : 'Find a requirement';
+    q.placeholder = m === 'mod'
+      ? 'Feature name, or a requirement number like FR-026'
+      : 'Requirement number, or words from the requirement';
+    if (!quiet) { filter = ''; q.value = ''; }
+    if (m === 'req' && !quiet) { try { location.hash = 'requirements'; } catch (e) {} }
+    render();
+  }
+
+  bMod.addEventListener('click', function () { setMode('mod'); });
+  bReq.addEventListener('click', function () { setMode('req'); });
+  q.addEventListener('input', function () {
+    filter = q.value.trim().toLowerCase();
+    // typing a requirement number while browsing modules switches to the lookup
+    if (mode === 'mod' && /^(fr|req)[\s-]/i.test(q.value.trim())) { mode = 'req'; setModeChrome(); }
+    render();
+  });
+  function setModeChrome() {
+    bMod.setAttribute('aria-pressed', String(mode === 'mod'));
+    bReq.setAttribute('aria-pressed', String(mode === 'req'));
+  }
+
+  window.addEventListener('hashchange', function () {
+    var h = (location.hash || '').replace(/^#/, '').toLowerCase();
+    if (h === 'requirements') { mode = 'req'; setModeChrome(); render(); return; }
+    var hit = DATA && DATA.areas.filter(function (a) { return a.code.toLowerCase() === h; })[0];
+    if (hit) { current = hit.code; mode = 'mod'; setModeChrome(); render(); }
+  });
+
+  function go(code) {
+    current = code; mode = 'mod'; filter = ''; q.value = '';
+    setModeChrome();
+    try { location.hash = code.toLowerCase(); } catch (e) { render(); }
+    render();
+    window.scrollTo({ top: document.querySelector('.panes').offsetTop - 12, behavior: 'smooth' });
+  }
+
+  function showReq(ref) {
+    mode = 'req'; filter = String(ref).toLowerCase(); q.value = ref;
+    setModeChrome(); render();
+    window.scrollTo({ top: document.querySelector('.controls').offsetTop - 12, behavior: 'smooth' });
+  }
+
+  function render() { mode === 'mod' ? renderModules() : renderRequirements(); }
+
+  /* ------------------------------------------------------------------ modules */
+  function renderModules() {
+    var a = DATA.areas.filter(function (x) { return x.code === current; })[0] || DATA.areas[0];
+    // grouped by the seven stages the specification itself puts the modules in
+    var rail = '', lastWave = null;
+    DATA.areas.forEach(function (x) {
+      if (x.wave !== lastWave) {
+        rail += '<div class="wave-head">' + esc(x.wave) + '. ' + esc(x.waveName) + '</div>';
+        lastWave = x.wave;
+      }
+      rail += '<button data-code="' + x.code + '" aria-current="' + (x.code === a.code) + '">' +
+        '<span class="code">' + esc(x.code) + '</span>' +
+        '<span class="nm">' + esc(x.name) + '</span>' +
+        '<span class="ct">' + x.featureCount + '</span></button>';
+    });
+
+    var feats = a.features.filter(function (f) {
+      if (!filter) return true;
+      return (f.name + ' ' + f.what + ' ' + f.id + ' ' + f.who + ' ' + f.reqs.join(' ')).toLowerCase().indexOf(filter) > -1;
+    });
+
+    var live = a.liveContent == null ? '&mdash;' : a.liveContent + '<span style="font-size:13px;color:var(--ink-faint)">/' + a.livePages + '</span>';
+
+    var html = '<div class="panes"><nav class="rail" aria-label="Business areas">' + rail + '</nav><div class="detail">' +
+      '<div class="mod-head"><div class="code-big">' + esc(a.code) + ' &middot; MODULE ' +
+        (DATA.areas.map(function (x) { return x.code; }).indexOf(a.code) + 1) + ' OF ' + DATA.areas.length + '</div>' +
+      '<h2>' + esc(a.name) + '</h2>' +
+      '<p class="scope" style="margin-top:8px"><span class="mono" style="font-size:11.5px;color:var(--ink-faint)">STAGE ' +
+        esc(a.wave) + ' OF 7 &middot; ' + esc(String(a.waveName).toUpperCase()) + '</span></p>' +
+      (a.fullName !== a.name ? '<p class="scope">Covers: ' + esc(a.fullName.replace(/^[^(]*\(/, '').replace(/\)$/, '')) + '</p>' : '') +
+      '</div>' +
+      '<div class="figs">' +
+        '<div class="fig"><b>' + a.featureCount + '</b><span>features in this module</span></div>' +
+        '<div class="fig"><b>' + a.conditionsPassing + '<span style="font-size:13px;color:var(--ink-faint)">/' + a.conditions + '</span></b><span>written conditions passing</span></div>' +
+        '<div class="fig"><b>' + a.frCount + '</b><span>Malawi Post requirements answered</span></div>' +
+        '<div class="fig"><b>' + a.mustCount + '</b><span>of those are &ldquo;must have&rdquo;</span></div>' +
+        '<div class="fig"><b>' + live + '</b><span>live pages with information on them</span></div>' +
+      '</div>';
+
+    // who signs in
+    html += '<section class="blk"><h3>Who signs in to use this</h3>';
+    if (a.logins.length) {
+      html += '<p class="lead">These demo accounts are the ones the specification says use this module. The password for every one of them is <span class="mono">demo</span>.</p><div class="people">';
+      html += a.logins.map(function (l) {
+        return '<div class="person"><b>' + esc(l.name) + '</b><code>' + esc(l.email) + '</code></div>';
+      }).join('');
+      html += '</div>';
+    } else {
+      html += '<p class="lead">The specification names no particular role for this module: it runs behind the other modules rather than having staff of its own.</p>';
+    }
+    html += '</section>';
+
+    // screens
+    html += '<section class="blk"><h3>Screens they land on &middot; ' + a.screens.length + '</h3>' +
+      '<p class="lead">&ldquo;Standard&rdquo; means the screen already exists in the shop software we build on and is reused as it is. &ldquo;New&rdquo; means it was designed for this product because nothing equivalent existed.</p>';
+    if (a.screens.length) {
+      html += '<div class="scroll-x"><table><thead><tr><th>Ref</th><th>Where</th><th>Screen</th><th>Standard or new</th></tr></thead><tbody>' +
+        a.screens.map(function (s) {
+          return '<tr><td class="sid">' + esc(s.id) + '</td><td class="surf">' + esc(s.surface) +
+            '</td><td>' + esc(s.screen) + '</td><td class="surf">' + esc(s.nativeOrNew) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    } else {
+      html += '<p class="lead">No screen of its own: this module’s work shows up inside other modules’ screens.</p>';
+    }
+    html += '</section>';
+
+    // features
+    html += '<section class="blk"><h3>What each feature does &middot; ' +
+      (filter ? feats.length + ' of ' + a.featureCount + ' shown' : a.featureCount) + '</h3>' +
+      '<p class="lead">Click any feature to see what it does step by step, why it matters, and the Malawi Post requirement numbers it helps answer.</p>';
+    if (!feats.length) {
+      html += '<p class="empty">Nothing in this module matches &ldquo;' + esc(q.value) + '&rdquo;.</p>';
+    }
+    html += feats.map(function (f) {
+      var tags = '';
+      if (f.conditions) {
+        tags += '<span class="tag ' + (f.passing === f.conditions ? 'ok' : 'hold') + '">' +
+          f.passing + '/' + f.conditions + ' conditions pass</span>';
+      }
+      if (f.held) tags += '<span class="tag hold">decision still open</span>';
+      if (f.external) tags += '<span class="tag ext">outside service stood in for</span>';
+      tags += '<span class="tag">' + (f.phase === 'P1' ? 'first release' : f.phase === 'P2' ? 'second release' : f.phase === 'P3' ? 'third release' : esc(f.phase || '')) + '</span>';
+
+      var reqChips = f.reqs.length
+        ? '<div class="reqs-inline">' + f.reqs.map(function (r) {
+            return '<button class="jump" data-req="' + esc(r) + '">' + esc(r) + '</button>';
+          }).join('') + '</div>'
+        : '<p class="why">None directly &mdash; this feature supports the product generally, or serves the other client rather than Malawi Post.</p>';
+
+      return '<details class="feat"><summary>' +
+        '<span class="fid">' + esc(f.id) + '</span>' +
+        '<span class="fname">' + esc(f.name) + '</span>' +
+        '<span class="chev">&#9662;</span>' +
+        '<span class="fwhat">' + esc(f.what) + '</span>' +
+        '</summary><div class="body">' +
+        (f.does.length ? '<h4>What it does, step by step</h4><ul>' + f.does.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+        (f.why ? '<h4>Why it matters</h4><p class="why">' + esc(f.why) + '</p>' : '') +
+        (f.who ? '<h4>Who uses it</h4><p class="why">' + esc(f.who) + '</p>' : '') +
+        '<h4>Malawi Post requirements it helps answer' + (f.reqs.length ? ' &middot; ' + f.reqs.length : '') + '</h4>' + reqChips +
+        '<div class="tags">' + tags + '</div>' +
+        '</div></details>';
+    }).join('');
+    html += '</section>';
+
+    // requirements answered by the module
+    if (a.frNumbers.length) {
+      html += '<section class="blk"><h3>Every Malawi Post requirement this module touches &middot; ' + a.frNumbers.length + '</h3>' +
+        '<p class="lead">Click a number to read what Malawi Post asked for and our answer.</p><div class="reqs-inline" style="margin-top:12px">' +
+        a.frNumbers.map(function (r) { return '<button class="jump" data-req="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') +
+        '</div></section>';
+    }
+
+    html += '</div></div>';
+    app.innerHTML = html;
+
+    Array.prototype.forEach.call(app.querySelectorAll('.rail button'), function (b) {
+      b.addEventListener('click', function () { go(b.getAttribute('data-code')); });
+    });
+    wireReqChips();
+  }
+
+  function wireReqChips() {
+    Array.prototype.forEach.call(app.querySelectorAll('.jump[data-req]'), function (b) {
+      b.addEventListener('click', function () { showReq(b.getAttribute('data-req')); });
+    });
+  }
+
+  /* ------------------------------------------------------------- requirements */
+  function renderRequirements() {
+    var rows = DATA.requirements;
+    if (filter) {
+      var needle = filter.replace(/\s+/g, '');
+      rows = rows.filter(function (r) {
+        return (r.ref + ' ' + r.id).toLowerCase().replace(/\s+/g, '').indexOf(needle) > -1 ||
+          (r.asked + ' ' + r.domain + ' ' + r.actor).toLowerCase().indexOf(filter) > -1;
+      });
+    }
+    var shown = rows.slice(0, 120);
+    var nameOf = {};
+    DATA.areas.forEach(function (a) { nameOf[a.code] = a.name; });
+
+    var html = '<section class="blk" style="margin-top:4px"><h3>Malawi Post requirements &middot; ' +
+      (filter ? rows.length + ' of ' + DATA.requirements.length + ' match' : DATA.requirements.length) + '</h3>' +
+      '<p class="lead">Each one shows what Malawi Post asked for, our answer, and which modules and features answer it. Click a module name to jump to its walkthrough.</p>';
+
+    if (!rows.length) {
+      html += '<p class="empty">No requirement matches &ldquo;' + esc(q.value) + '&rdquo;. Try a number like FR-026, or a word such as refund.</p>';
+    }
+
+    html += shown.map(function (r) {
+      var mods = r.areas.map(function (c) {
+        return "<button class=\"jump wide\" data-code=\"" + esc(c) + "\">" + esc(nameOf[c] || c) + "</button>";
+      }).join(' ');
+      var feats = r.features.length
+        ? r.features.map(function (f) { return esc(f); }).join(', ')
+        : 'none — met by the way the project is run rather than by a screen';
+      return '<div class="fr-row"><div class="hdr">' +
+        '<span class="ref">' + esc(r.ref) + '</span>' +
+        (r.priority ? '<span class="dom">' + esc(r.priority) + '</span>' : '') +
+        (r.domain ? '<span class="dom">' + esc(r.domain) + '</span>' : '') +
+        (r.actor ? '<span class="dom">for the ' + esc(r.actor) + '</span>' : '') +
+        '</div>' +
+        '<p class="asked">' + esc(r.asked) + '</p>' +
+        '<p class="ans"><b>Our answer:</b> ' + esc(r.answer) + '</p>' +
+        '<p class="ans"><b>Delivered by:</b> <span class="mono" style="font-size:12px">' + feats + '</span></p>' +
+        (mods ? '<div class="reqs-inline"><span class="dom" style="align-self:center">in</span> ' + mods + '</div>' : '') +
+        '</div>';
+    }).join('');
+
+    if (rows.length > shown.length) {
+      html += '<p class="empty">Showing the first ' + shown.length + ' of ' + rows.length +
+        '. Type a number or a word above to narrow it down.</p>';
+    }
+    html += '</section>';
+    app.innerHTML = html;
+
+    Array.prototype.forEach.call(app.querySelectorAll('.jump[data-code]'), function (b) {
+      b.addEventListener('click', function () { go(b.getAttribute('data-code')); });
+    });
+  }
+})();
+</script>
